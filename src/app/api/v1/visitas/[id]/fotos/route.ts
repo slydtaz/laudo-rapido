@@ -7,6 +7,7 @@ import {
   extrairDataUrl,
   ImagemInvalida,
   salvarFoto,
+  TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES,
   TamanhoMidiaExcedido,
 } from '@/lib/storage/client'
 import { visitaDoTenant } from '@/lib/visita/acesso'
@@ -40,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   let imagem: { mime: string; buffer: Buffer }
   try {
-    imagem = extrairDataUrl(dados.data.dataUrl)
+    imagem = extrairDataUrl(dados.data.dataUrl, TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES)
   } catch (erro) {
     if (erro instanceof TamanhoMidiaExcedido) {
       return Response.json({ erro: erro.message }, { status: 413 })
