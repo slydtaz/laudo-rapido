@@ -36,6 +36,24 @@ export async function criarToken(usuarioId: string, tipo: TipoToken): Promise<st
   return token
 }
 
+/** Verifica a validade sem consumir o token nem alterar seu estado. */
+export async function tokenAtivo(token: string, tipo: TipoToken): Promise<boolean> {
+  const [linha] = await db
+    .select({ id: tokensAuth.id })
+    .from(tokensAuth)
+    .where(
+      and(
+        eq(tokensAuth.id, hashToken(token)),
+        eq(tokensAuth.tipo, tipo),
+        isNull(tokensAuth.usadoEm),
+        gt(tokensAuth.expiraEm, new Date()),
+      ),
+    )
+    .limit(1)
+
+  return Boolean(linha)
+}
+
 /**
  * Consome o token atomicamente; devolve o usuário uma única vez. O cliente
  * opcional permite que o consumo e a mudança que ele autoriza ocorram na mesma
