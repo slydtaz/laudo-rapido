@@ -12,7 +12,7 @@ export const ptBR = {
   tamanhoTexto: 'Tamanho do texto',
 
   homeEyebrow: 'Visita técnica',
-  homeTitulo: 'LaudoRápido',
+  homeTitulo: 'Visitas técnicas, do campo ao laudo.',
   homeSubtitulo: 'Laudos de visita técnica direto do campo, mesmo sem internet.',
   homeAcao: 'Registrar nova visita',
   homeOffline: 'Sem conexão. Seus registros ficam salvos no aparelho.',
@@ -263,7 +263,7 @@ const en: DicionarioTextos = {
   tamanhoTexto: 'Text size',
 
   homeEyebrow: 'Field service',
-  homeTitulo: 'LaudoRápido',
+  homeTitulo: 'Field visits, from capture to report.',
   homeSubtitulo: 'Field service reports, even without internet.',
   homeAcao: 'Register a new visit',
   homeOffline: 'Offline. Your records stay on this device.',
@@ -511,7 +511,7 @@ const es: DicionarioTextos = {
   tamanhoTexto: 'Tamaño del texto',
 
   homeEyebrow: 'Visita técnica',
-  homeTitulo: 'LaudoRápido',
+  homeTitulo: 'Visitas técnicas, del campo al informe.',
   homeSubtitulo: 'Informes de visita técnica desde el campo, incluso sin internet.',
   homeAcao: 'Registrar una nueva visita',
   homeOffline: 'Sin conexión. Tus registros quedan guardados en el dispositivo.',
@@ -759,7 +759,7 @@ const fr: DicionarioTextos = {
   tamanhoTexto: 'Taille du texte',
 
   homeEyebrow: 'Intervention terrain',
-  homeTitulo: 'LaudoRápido',
+  homeTitulo: 'Des visites terrain jusqu’au rapport.',
   homeSubtitulo: 'Des rapports de visite technique sur le terrain, même sans internet.',
   homeAcao: 'Enregistrer une nouvelle visite',
   homeOffline: 'Hors ligne. Vos données restent sur cet appareil.',
@@ -1007,7 +1007,7 @@ const de: DicionarioTextos = {
   tamanhoTexto: 'Schriftgröße',
 
   homeEyebrow: 'Außendienst',
-  homeTitulo: 'LaudoRápido',
+  homeTitulo: 'Technische Besuche, vom Einsatz bis zum Bericht.',
   homeSubtitulo: 'Technische Besuchsberichte direkt vom Feld – auch ohne Internet.',
   homeAcao: 'Neuen Besuch erfassen',
   homeOffline: 'Offline. Ihre Einträge bleiben auf diesem Gerät.',
