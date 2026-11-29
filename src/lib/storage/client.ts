@@ -10,12 +10,10 @@ export const MIMES_FOTO: Readonly<Record<string, string>> = {
   'image/webp': 'webp',
 }
 
-export const TAMANHO_MAXIMO_FOTO_BYTES = 3 * 1024 * 1024
+export const TAMANHO_MAXIMO_FOTO_BYTES = 4 * 1024 * 1024
+export const TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES = 3 * 1024 * 1024
 export const TAMANHO_MAXIMO_ASSINATURA_BYTES = 1 * 1024 * 1024
 export const TAMANHO_MAXIMO_SYNC_BYTES = 4 * 1024 * 1024
-export const MAX_FOTO_DATA_URL_CHARS = Math.ceil(TAMANHO_MAXIMO_FOTO_BYTES / 3) * 4 + 64
-export const MAX_ASSINATURA_DATA_URL_CHARS =
-  Math.ceil(TAMANHO_MAXIMO_ASSINATURA_BYTES / 3) * 4 + 64
 
 const MAX_PIXELS_IMAGEM = 25_000_000
 const MAX_LADO_IMAGEM = 8_000
