@@ -4,9 +4,6 @@ import { acessoOuErro } from '@/lib/auth/acesso'
 import type { VisitaLocal } from '@/lib/offline/queue'
 import {
   ImagemInvalida,
-  MIMES_FOTO,
-  TAMANHO_MAXIMO_ASSINATURA_BYTES,
-  TAMANHO_MAXIMO_FOTO_BYTES,
   TAMANHO_MAXIMO_SYNC_BYTES,
   TamanhoMidiaExcedido,
   validarMimeFoto,
