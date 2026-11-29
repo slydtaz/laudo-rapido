@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm'
 import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
 import type { VisitaLocal } from '../offline/queue'
+import { validarModeloDaEmpresa } from './service'
 import {
   normalizarAssinatura,
   salvarAssinatura,
@@ -37,6 +38,7 @@ export async function sincronizarLote(
 
   for (const item of itens) {
     const resultado = await db.transaction(async (tx) => {
+      await validarModeloDaEmpresa(item.modeloId, empresaId, tx)
       const token = randomBytes(24).toString('base64url')
       const inseridas = await tx
         .insert(visitas)
