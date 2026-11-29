@@ -23,6 +23,13 @@ export async function POST(req: Request) {
   }
 
   if (email) {
+    const limiteIp = await registrarTentativa(
+      chaveTentativa(ipDaRequisicao(req), 'senha-esqueci'),
+    )
+    if (limiteIp.bloqueado) {
+      return Response.json({ erro: MENSAGEM_BLOQUEIO }, { status: 429 })
+    }
+
     const { bloqueado } = await registrarTentativa(
       chaveTentativa(ipDaRequisicao(req), email),
     )
