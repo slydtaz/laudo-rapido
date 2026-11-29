@@ -3,13 +3,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   criarToken,
+  criarTokenComCooldown,
   consumirToken,
   gerarToken,
   hashToken,
   podeEmitirToken,
 } from '../src/lib/auth/tokens'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { empresas, usuarios } from '../src/lib/db/schema'
+import { empresas, tokensAuth, usuarios } from '../src/lib/db/schema'
 
 afterEach(() => setBancoAtivo(undefined))
 
@@ -37,6 +38,19 @@ describe('tokens de uso único', () => {
     expect(linhas).toHaveLength(1)
     expect(linhas[0].id).toBe(hashToken(token))
     expect(linhas[0].id).not.toBe(token)
+  })
+
+  it('serializa emissões concorrentes e respeita o cooldown por usuário', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const usuarioId = await usuarioDeTeste()
+
+    const emitidos = await Promise.all(
+      Array.from({ length: 8 }, () => criarTokenComCooldown(usuarioId, 'verificar_email')),
+    )
+
+    expect(emitidos.filter(Boolean)).toHaveLength(1)
+    expect(await db.select().from(tokensAuth)).toHaveLength(1)
+    await expect(criarTokenComCooldown(usuarioId, 'verificar_email')).resolves.toBeNull()
   })
 
   it('consome o token uma única vez e só no tipo correto', async () => {

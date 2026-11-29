@@ -123,6 +123,28 @@ describe('rotas de registro, verificação e recuperação', () => {
     expect(await inexistente.json()).toEqual({ ok: true })
   })
 
+  it('limita reenvios de verificação por IP mesmo alternando e-mails', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const ip = '203.0.113.41'
+    const status: number[] = []
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const resposta = await reenviar(post({ email: `desconhecido-${tentativa}@exemplo.local` }, undefined, ip))
+      status.push(resposta.status)
+    }
+    expect(status).toEqual([...Array(9).fill(202), 429])
+  })
+
+  it('limita solicitações de recuperação por IP mesmo alternando e-mails', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const ip = '203.0.113.42'
+    const status: number[] = []
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const resposta = await esqueci(post({ email: `desconhecido-${tentativa}@exemplo.local` }, undefined, ip))
+      status.push(resposta.status)
+    }
+    expect(status).toEqual([...Array(9).fill(202), 429])
+  })
+
   it('responde 202 idêntico no esqueci-senha, sem enumeração', async () => {
     setBancoAtivo(await criarBancoTeste())
     const { email } = await usuarioExistente()
