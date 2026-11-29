@@ -3,7 +3,12 @@ import { z } from 'zod'
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { assinaturas } from '@/lib/db/schema'
-import { extrairDataUrl, normalizarAssinatura, salvarAssinatura } from '@/lib/storage/client'
+import {
+  ImagemInvalida,
+  normalizarAssinatura,
+  salvarAssinatura,
+  TamanhoMidiaExcedido,
+} from '@/lib/storage/client'
 import { visitaDoTenant } from '@/lib/visita/acesso'
 
 const assinaturaSchema = z.object({
@@ -32,18 +37,29 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return Response.json({ erro: 'Dados da assinatura inválidos.' }, { status: 400 })
   }
 
+  let png: Buffer
   try {
-    extrairDataUrl(dados.data.dataUrl)
-  } catch {
+    png = await normalizarAssinatura(dados.data.dataUrl)
+  } catch (erro) {
+    if (erro instanceof TamanhoMidiaExcedido) {
+      return Response.json({ erro: erro.message }, { status: 413 })
+    }
+    if (erro instanceof ImagemInvalida) {
+      return Response.json({ erro: erro.message }, { status: 400 })
+    }
     return Response.json({ erro: 'Imagem inválida.' }, { status: 400 })
   }
 
-  let png: Buffer
   let url: string
   try {
-    png = await normalizarAssinatura(dados.data.dataUrl)
     url = await salvarAssinatura(id, png)
-  } catch {
+  } catch (erro) {
+    if (erro instanceof TamanhoMidiaExcedido) {
+      return Response.json({ erro: erro.message }, { status: 413 })
+    }
+    if (erro instanceof ImagemInvalida) {
+      return Response.json({ erro: erro.message }, { status: 400 })
+    }
     return Response.json(
       { erro: 'Falha ao salvar a assinatura.' },
       { status: 502 },

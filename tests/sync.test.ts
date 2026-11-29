@@ -17,6 +17,7 @@ import { COOKIE_SESSAO, criarSessao } from '../src/lib/auth/session'
 import { sincronizarLote } from '../src/lib/visita/sync'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { listarVisitas } from '../src/lib/visita/service'
+import { TAMANHO_MAXIMO_FOTO_BYTES, TamanhoMidiaExcedido } from '../src/lib/storage/client'
 import { assinaturas, empresas, fotos, usuarios, visitas } from '../src/lib/db/schema'
 
 beforeEach(() => {
@@ -46,8 +47,6 @@ describe('sincronização', () => {
         .returning()
       const token = await criarSessao(usuario.id, empresa.id)
 
-      // Espelha o `metadado` JSON enviado pelo aparelho, com um campo extra
-      // injetado (tentativa de definir o tenant pelo cliente).
       const req = new Request('http://localhost/api/v1/visitas/sync', {
         method: 'POST',
         headers: {
@@ -92,9 +91,26 @@ describe('sincronização', () => {
     expect(r1.entregas[0].clientId).toBe(base.clientId)
     expect(r1.entregas[0].visitaId).toBe(lista[0].id)
     expect(r1.entregas[0].token).toBe(lista[0].token)
-    // O retry precisa recuperar exatamente o mesmo link de entrega.
     expect(r2.entregas[0]).toEqual(r1.entregas[0])
     expect(lista[0].capturadoEm.toISOString()).toBe('2026-11-17T08:30:00.000Z')
+  })
+
+  it('rejeita arquivo acima do limite antes de chamar o storage', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const [empresa] = await db.insert(empresas).values({ nome: 'Empresa com mídia' }).returning()
+    const clientId = '66666666-6666-4666-8666-666666666666'
+    const item = {
+      ...base,
+      clientId,
+      fotos: [{
+        blob: new Blob([new Uint8Array(TAMANHO_MAXIMO_FOTO_BYTES + 1)], { type: 'image/png' }),
+        capturadoEm: new Date('2026-11-17T09:15:00Z'),
+      }],
+    }
+
+    await expect(sincronizarLote([item], empresa.id)).rejects.toBeInstanceOf(TamanhoMidiaExcedido)
+    expect(mocks.salvarFoto).not.toHaveBeenCalled()
+    expect(await db.select().from(visitas).where(eq(visitas.empresaId, empresa.id))).toHaveLength(0)
   })
 
   it('faz rollback quando o upload falha e conclui na nova tentativa', async () => {
@@ -138,7 +154,6 @@ describe('sincronização', () => {
     const [empresa] = await db.insert(empresas).values({ nome: 'Empresa com assinatura' }).returning()
     const clientId = '77777777-7777-4777-8777-777777777777'
 
-    // PNG 2400×800 com canal alfa, como o canvas de um tablet com DPR 3.
     const pngAlto = await sharp({
       create: {
         width: 2400,
