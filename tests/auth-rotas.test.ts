@@ -182,7 +182,7 @@ describe('limite de tentativas nas rotas públicas de autenticação', () => {
     expect(respostas).toEqual([...Array(9).fill(400), 429])
   })
 
-  it('compartilha o limite entre login e esqueci-senha para o mesmo IP e e-mail', async () =>
+  it('compartilha o limite entre login e esqueci-senha para o mesmo IP e e-mail', async () => {
     setBancoAtivo(await criarBancoTeste())
     const { email } = await usuarioExistente()
     const ip = '203.0.113.11'
