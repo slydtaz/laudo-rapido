@@ -6,8 +6,10 @@ import {
   encerrarSessao,
   extrairTokenCookie,
   lerSessao,
+  hashTokenSessao,
 } from '../src/lib/auth/session'
-import { criarBancoTeste, setBancoAtivo } from '../src/lib/db/client'
+import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
+import { sessoes } from '../src/lib/db/schema'
 import { POST } from '../src/app/api/v1/auth/logout/route'
 
 afterEach(() => setBancoAtivo(undefined))
@@ -37,6 +39,41 @@ describe('logout', () => {
     await encerrarSessao(reqComToken(token))
 
     await expect(lerSessao(reqComToken(token))).resolves.toBeNull()
+  })
+
+  it('migra uma sessão legada em texto puro para hash no primeiro acesso', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const token = 'token-legado-que-ja-estava-no-cookie'
+    await db.insert(sessoes).values({
+      id: token,
+      usuarioId: 'u-1',
+      empresaId: 'e-1',
+      expiraEm: new Date(Date.now() + 60_000),
+    })
+
+    await expect(lerSessao(reqComToken(token))).resolves.toEqual({
+      usuarioId: 'u-1',
+      empresaId: 'e-1',
+    })
+
+    const [armazenada] = await db.select().from(sessoes)
+    expect(armazenada.id).toBe(hashTokenSessao(token))
+    expect(armazenada.id).not.toBe(token)
+  })
+
+  it('remove uma sessão legada em texto puro ao fazer logout', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const token = 'token-legado-para-logout'
+    await db.insert(sessoes).values({
+      id: token,
+      usuarioId: 'u-1',
+      empresaId: 'e-1',
+      expiraEm: new Date(Date.now() + 60_000),
+    })
+
+    await encerrarSessao(reqComToken(token))
+
+    expect(await db.select().from(sessoes)).toHaveLength(0)
   })
 
   it('é idempotente sem cookie e com token desconhecido', async () => {

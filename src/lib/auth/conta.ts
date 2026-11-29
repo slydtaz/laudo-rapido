@@ -4,6 +4,7 @@ import { db } from '../db/client'
 import { empresas, sessoes, usuarios } from '../db/schema'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
+import { hashTokenSessao } from './session'
 import {
   consumirToken,
   criarTokenComCooldown,
@@ -333,8 +334,15 @@ export async function trocarSenha(
     .update(usuarios)
     .set({ senhaHash: await hashSenha(senhaNova) })
     .where(eq(usuarios.id, usuarioId))
+  const tokenAtualHash = tokenAtual ? hashTokenSessao(tokenAtual) : ''
   await db
     .delete(sessoes)
-    .where(and(eq(sessoes.usuarioId, usuarioId), ne(sessoes.id, tokenAtual ?? '')))
+    .where(
+      and(
+        eq(sessoes.usuarioId, usuarioId),
+        ne(sessoes.id, tokenAtual ?? ''),
+        ne(sessoes.id, tokenAtualHash),
+      ),
+    )
   return { ok: true }
 }
