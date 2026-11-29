@@ -1,6 +1,6 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
-import { and, eq, gt } from 'drizzle-orm'
+import { and, eq, gt, inArray } from 'drizzle-orm'
 
 import { db } from '../db/client'
 import { sessoes } from '../db/schema'
@@ -13,6 +13,14 @@ export const DURACAO_SESSAO_SEGUNDOS = 60 * 60 * 24 * 7
 
 /** Identidade autenticada e o tenant (empresa) a que ela pertence. */
 export type Sessao = { usuarioId: string; empresaId: string }
+
+/**
+ * O token aleatório tem 256 bits de entropia. Apenas seu SHA-256 é persistido;
+ * a versão bruta continua existindo somente no cookie HttpOnly do navegador.
+ */
+export function hashTokenSessao(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
 
 function extrairCookie(cabecalho: string | null, nome: string): string | null {
   if (!cabecalho) {
@@ -38,7 +46,7 @@ export async function criarSessao(usuarioId: string, empresaId: string): Promise
   const token = randomBytes(32).toString('base64url')
   const expiraEm = new Date(Date.now() + DURACAO_SESSAO_SEGUNDOS * 1000)
 
-  await db.insert(sessoes).values({ id: token, usuarioId, empresaId, expiraEm })
+  await db.insert(sessoes).values({ id: hashTokenSessao(token), usuarioId, empresaId, expiraEm })
 
   return token
 }
@@ -58,13 +66,43 @@ export async function lerSessao(req: Request): Promise<Sessao | null> {
     return null
   }
 
+  const tokenHash = hashTokenSessao(token)
+  const agora = new Date()
+
   const [sessao] = await db
     .select({ usuarioId: sessoes.usuarioId, empresaId: sessoes.empresaId })
     .from(sessoes)
-    .where(and(eq(sessoes.id, token), gt(sessoes.expiraEm, new Date())))
+    .where(and(eq(sessoes.id, tokenHash), gt(sessoes.expiraEm, agora)))
     .limit(1)
 
-  return sessao ?? null
+  if (sessao) return sessao
+
+  // Migração transparente: sessões criadas antes desta versão ainda guardam
+  // o token bruto. O primeiro acesso válido troca o identificador pelo hash.
+  const [legada] = await db
+    .select({ usuarioId: sessoes.usuarioId, empresaId: sessoes.empresaId })
+    .from(sessoes)
+    .where(and(eq(sessoes.id, token), gt(sessoes.expiraEm, agora)))
+    .limit(1)
+
+  if (!legada) return null
+
+  const [migrada] = await db
+    .update(sessoes)
+    .set({ id: tokenHash })
+    .where(and(eq(sessoes.id, token), gt(sessoes.expiraEm, agora)))
+    .returning({ usuarioId: sessoes.usuarioId, empresaId: sessoes.empresaId })
+
+  if (migrada) return migrada
+
+  // Outra requisição concorrente pode ter migrado a mesma sessão primeiro.
+  const [migradaPorOutraRequisicao] = await db
+    .select({ usuarioId: sessoes.usuarioId, empresaId: sessoes.empresaId })
+    .from(sessoes)
+    .where(and(eq(sessoes.id, tokenHash), gt(sessoes.expiraEm, agora)))
+    .limit(1)
+
+  return migradaPorOutraRequisicao ?? null
 }
 
 /**
@@ -77,5 +115,5 @@ export async function encerrarSessao(req: Request): Promise<void> {
   if (!token) {
     return
   }
-  await db.delete(sessoes).where(eq(sessoes.id, token))
+  await db.delete(sessoes).where(inArray(sessoes.id, [token, hashTokenSessao(token)]))
 }
