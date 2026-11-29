@@ -4,11 +4,16 @@ import { and, eq } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
-// Import apenas de tipo: `sync.ts` roda no servidor e não deve carregar o Dexie.
 import type { VisitaLocal } from '../offline/queue'
-import { normalizarAssinatura, salvarAssinatura, salvarFoto } from '../storage/client'
+import {
+  normalizarAssinatura,
+  salvarAssinatura,
+  salvarFoto,
+  validarMimeFoto,
+  validarTamanhoAssinatura,
+  validarTamanhoFoto,
+} from '../storage/client'
 
-/** Link de entrega devolvido ao aparelho para cada visita sincronizada. */
 export type EntregaSync = { clientId: string; visitaId: string; token: string }
 
 export type ResultadoLote = {
@@ -18,19 +23,9 @@ export type ResultadoLote = {
 }
 
 /**
- * Insere um lote de visitas do aparelho no tenant informado e devolve as
- * contagens e os links de entrega (inclusive para reenvios).
- *
- * `clientId` (UUIDv4 do cliente) + `empresaId` é a única chave de
- * idempotência: `onConflictDoNothing` transforma reenvios em duplicatas sem
- * erro, e `capturadoEm` é propagado como recebido — nunca substituído por now().
- *
  * Cada item roda em uma transação: insert da visita e toda a mídia são
- * atômicos. Se o upload ao R2 ou qualquer insert falhar, a transação faz
- * rollback e a exceção sobe — a rota responde 502 e `sincronizarFila` mantém a
- * pendência. Na nova tentativa a visita não existe, então é criada de novo e a
- * mídia é enviada (RNF-02, sem perda de fotos/assinatura). Duplicatas legítimas
- * não refazem upload e devolvem o token original da visita já existente.
+ * atômicos. O servidor valida tamanho, formato real e dimensões antes de
+ * persistir fotos/assinaturas; falhas preservam a pendência offline.
  */
 export async function sincronizarLote(
   itens: VisitaLocal[],
@@ -57,7 +52,6 @@ export async function sincronizarLote(
         .onConflictDoNothing({ target: [visitas.empresaId, visitas.clientId] })
         .returning()
 
-      // Duplicata: nada de mídia é reenviado; recupera o link original.
       if (inseridas.length === 0) {
         const [existente] = await tx
           .select({ id: visitas.id, token: visitas.token })
@@ -71,11 +65,9 @@ export async function sincronizarLote(
       return { criou: true, visitaId: inseridas[0].id, token }
     })
 
-    if (resultado.criou) {
-      criadas++
-    } else {
-      duplicadas++
-    }
+    if (resultado.criou) criadas++
+    else duplicadas++
+
     if (resultado.visitaId && resultado.token) {
       entregas.push({
         clientId: item.clientId,
@@ -90,15 +82,17 @@ export async function sincronizarLote(
 
 async function salvarMidia(tx: Banco, visitaId: string, item: VisitaLocal): Promise<void> {
   for (const foto of item.fotos) {
+    validarTamanhoFoto(foto.blob.size)
+    validarMimeFoto(foto.blob.type)
     const buffer = Buffer.from(await foto.blob.arrayBuffer())
     const url = await salvarFoto(visitaId, buffer, foto.blob.type)
     await tx.insert(fotos).values({ visitaId, url, capturadoEm: foto.capturadoEm })
   }
 
   if (item.assinatura) {
-    // O caminho offline também passa pela normalização do servidor: o Blob
-    // gerado no canvas vira data URL e é achatado/redimensionado uma única vez.
+    validarTamanhoAssinatura(item.assinatura.size)
     const mime = item.assinatura.type || 'image/png'
+    validarMimeFoto(mime)
     const bytes = Buffer.from(await item.assinatura.arrayBuffer())
     const dataUrl = `data:${mime};base64,${bytes.toString('base64')}`
     const png = await normalizarAssinatura(dataUrl)

@@ -10,28 +10,172 @@ export const MIMES_FOTO: Readonly<Record<string, string>> = {
   'image/webp': 'webp',
 }
 
-const DATA_URL_BASE64 = /^data:([^;,]+);base64,([A-Za-z0-9+/=\s]+)$/s
+export const TAMANHO_MAXIMO_FOTO_BYTES = 4 * 1024 * 1024
+export const TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES = 3 * 1024 * 1024
+export const TAMANHO_MAXIMO_ASSINATURA_BYTES = 1 * 1024 * 1024
+export const TAMANHO_MAXIMO_SYNC_BYTES = 4 * 1024 * 1024
 
-/**
- * Decodifica um data URL (`data:image/png;base64,...`) em Buffer + MIME.
- * Compartilhado pela normalização de assinatura e pelas rotas de upload.
- */
-export function extrairDataUrl(dataUrl: string): { mime: string; buffer: Buffer } {
-  const correspondencia = DATA_URL_BASE64.exec(dataUrl.trim())
-  if (!correspondencia) {
-    throw new Error('Imagem inválida: esperado um data URL em base64.')
-  }
-  return {
-    mime: correspondencia[1],
-    buffer: Buffer.from(correspondencia[2], 'base64'),
+const MAX_PIXELS_IMAGEM = 25_000_000
+const MAX_LADO_IMAGEM = 8_000
+const MAX_LADO_FOTO_NORMALIZADA = 2_048
+
+export class TamanhoMidiaExcedido extends Error {
+  constructor(message = 'O arquivo excede o tamanho máximo permitido.') {
+    super(message)
+    this.name = 'TamanhoMidiaExcedido'
   }
 }
 
+export class ImagemInvalida extends Error {
+  constructor(message = 'A imagem é inválida ou não corresponde ao formato declarado.') {
+    super(message)
+    this.name = 'ImagemInvalida'
+  }
+}
+
+type FormatoImagem = 'jpeg' | 'png' | 'webp'
+
+const FORMATO_POR_MIME: Record<string, FormatoImagem> = {
+  'image/jpeg': 'jpeg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+
+export function validarMimeFoto(mime: string): void {
+  if (!Object.hasOwn(MIMES_FOTO, mime)) {
+    throw new ImagemInvalida('Formato de imagem não suportado.')
+  }
+}
+
+export function validarTamanhoFoto(tamanho: number): void {
+  if (!Number.isFinite(tamanho) || tamanho <= 0 || tamanho > TAMANHO_MAXIMO_FOTO_BYTES) {
+    throw new TamanhoMidiaExcedido('Cada foto deve ter até 3 MiB.')
+  }
+}
+
+export function validarTamanhoAssinatura(tamanho: number): void {
+  if (
+    !Number.isFinite(tamanho) ||
+    tamanho <= 0 ||
+    tamanho > TAMANHO_MAXIMO_ASSINATURA_BYTES
+  ) {
+    throw new TamanhoMidiaExcedido('A assinatura deve ter até 1 MiB.')
+  }
+}
+
+const DATA_URL_BASE64 = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/i
+
 /**
- * Cliente de storage construído sob demanda: importar este módulo não exige
- * credenciais e a validação de MIME de `salvarFoto` acontece antes de qualquer
- * acesso ao storage. O R2 é o padrão; os overrides permitem qualquer storage
- * S3-compatible (ex.: Supabase Storage) sem ramificação por provedor.
+ * Decodifica um data URL com limite aplicado antes da alocação do Buffer.
+ * O base64 também precisa ser canônico, evitando que Buffer aceite bytes
+ * parciais ou caracteres inválidos silenciosamente.
+ */
+export function extrairDataUrl(
+  dataUrl: string,
+  maxBytes = TAMANHO_MAXIMO_FOTO_BYTES,
+): { mime: string; buffer: Buffer } {
+  const maxChars = Math.ceil(maxBytes / 3) * 4 + 64
+  if (dataUrl.length > maxChars) {
+    throw new TamanhoMidiaExcedido()
+  }
+
+  const correspondencia = DATA_URL_BASE64.exec(dataUrl.trim())
+  if (!correspondencia) {
+    throw new ImagemInvalida('Imagem inválida: esperado um data URL base64 JPEG, PNG ou WebP.')
+  }
+
+  const base64 = correspondencia[2]
+  if (base64.length % 4 !== 0) {
+    throw new ImagemInvalida('Conteúdo base64 inválido.')
+  }
+  const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0
+  const tamanhoEstimado = (base64.length / 4) * 3 - padding
+  if (tamanhoEstimado > maxBytes) {
+    throw new TamanhoMidiaExcedido()
+  }
+
+  const buffer = Buffer.from(base64, 'base64')
+  if (buffer.length !== tamanhoEstimado || buffer.toString('base64') !== base64) {
+    throw new ImagemInvalida('Conteúdo base64 inválido.')
+  }
+
+  return { mime: correspondencia[1].toLowerCase(), buffer }
+}
+
+async function validarImagem(
+  buffer: Buffer,
+  mime: string,
+  limiteBytes: number,
+): Promise<FormatoImagem> {
+  if (!buffer.length || buffer.length > limiteBytes) {
+    throw new TamanhoMidiaExcedido()
+  }
+  validarMimeFoto(mime)
+
+  const metadados = await sharp(buffer, {
+    limitInputPixels: MAX_PIXELS_IMAGEM,
+    failOn: 'error',
+  }).metadata().catch(() => {
+    throw new ImagemInvalida('Não foi possível decodificar a imagem.')
+  })
+
+  const formatoEsperado = FORMATO_POR_MIME[mime]
+  if (metadados.format !== formatoEsperado) {
+    throw new ImagemInvalida('O conteúdo da imagem não corresponde ao MIME declarado.')
+  }
+  if (
+    !metadados.width ||
+    !metadados.height ||
+    metadados.width > MAX_LADO_IMAGEM ||
+    metadados.height > MAX_LADO_IMAGEM ||
+    metadados.width * metadados.height > MAX_PIXELS_IMAGEM
+  ) {
+    throw new ImagemInvalida('As dimensões da imagem excedem o limite permitido.')
+  }
+  return formatoEsperado
+}
+
+/** Decodifica, confere o formato real e remove metadados reprocessando a foto. */
+export async function normalizarFoto(
+  buffer: Buffer,
+  mime: string,
+): Promise<{ buffer: Buffer; mime: string }> {
+  const formato = await validarImagem(buffer, mime, TAMANHO_MAXIMO_FOTO_BYTES)
+  const pipeline = sharp(buffer, {
+    limitInputPixels: MAX_PIXELS_IMAGEM,
+    failOn: 'error',
+  })
+    .rotate()
+    .resize({
+      width: MAX_LADO_FOTO_NORMALIZADA,
+      height: MAX_LADO_FOTO_NORMALIZADA,
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
+
+  let normalizada: Buffer
+  try {
+    switch (formato) {
+      case 'jpeg':
+        normalizada = await pipeline.jpeg({ quality: 85 }).toBuffer()
+        break
+      case 'png':
+        normalizada = await pipeline.png({ compressionLevel: 9 }).toBuffer()
+        break
+      case 'webp':
+        normalizada = await pipeline.webp({ quality: 85 }).toBuffer()
+        break
+    }
+  } catch {
+    throw new ImagemInvalida('Não foi possível reprocessar a imagem.')
+  }
+
+  return { buffer: normalizada, mime }
+}
+
+/**
+ * Cliente de storage construído sob demanda. As credenciais continuam fora do
+ * código versionado; a URL pública será tratada numa alteração separada.
  */
 function clienteR2() {
   const accountId = (process.env.R2_ACCOUNT_ID || '').trim()
@@ -43,8 +187,6 @@ function clienteR2() {
 
   const endpoint =
     overrideEndpoint || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : '')
-  // Com endpoint customizado, a base pública deve ser explícita: derivá-la do
-  // accountId do R2 geraria uma URL que não existe no provedor escolhido.
   const basePublica =
     overridePublico || (!overrideEndpoint && accountId ? `https://${bucket}.${accountId}.r2.dev` : '')
 
@@ -55,7 +197,10 @@ function clienteR2() {
   }
 
   const urlEndpoint = new URL(endpoint)
-  if (urlEndpoint.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(urlEndpoint.hostname)) {
+  if (
+    urlEndpoint.protocol !== 'https:' &&
+    !['localhost', '127.0.0.1'].includes(urlEndpoint.hostname)
+  ) {
     throw new Error('Storage: R2_ENDPOINT deve usar HTTPS (exceto localhost em desenvolvimento).')
   }
 
@@ -87,32 +232,52 @@ async function enviar(chave: string, corpo: Buffer, mime: string): Promise<strin
 }
 
 /**
- * Envia uma foto ao storage e devolve a URL pública. Formatos fora da lista
- * permitida são rejeitados antes de ler qualquer variável de ambiente.
+ * Valida a assinatura binária e reprocessa a imagem antes do armazenamento.
+ * A chave usa extensão/MIME determinados a partir do conteúdo conferido.
  */
-export async function salvarFoto(visitaId: string, buffer: Buffer, mime: string): Promise<string> {
-  if (!Object.hasOwn(MIMES_FOTO, mime)) {
-    throw new Error(`Formato de imagem não suportado: ${mime}.`)
-  }
-  const extensao = MIMES_FOTO[mime]
+export async function salvarFoto(
+  visitaId: string,
+  buffer: Buffer,
+  mime: string,
+): Promise<string> {
+  const normalizada = await normalizarFoto(buffer, mime)
+  const extensao = MIMES_FOTO[normalizada.mime]
   const chave = `visitas/${visitaId}/fotos/${randomUUID()}.${extensao}`
-  return enviar(chave, buffer, mime)
+  return enviar(chave, normalizada.buffer, normalizada.mime)
 }
 
 /**
- * Normaliza a assinatura desenhada em canvas (inclusive em DPR alto) para um
- * PNG opaco de no máximo 1200×400, mantendo a proporção original.
+ * Normaliza a assinatura desenhada em canvas, incluindo dados offline.
+ * Exige formato real correspondente ao MIME e limita bytes/pixels antes do
+ * resize para 1200×400.
  */
 export async function normalizarAssinatura(dataUrl: string): Promise<Buffer> {
-  const { buffer } = extrairDataUrl(dataUrl)
-  return sharp(buffer)
-    .flatten({ background: { r: 255, g: 255, b: 255 } })
-    .resize(1200, 400, { fit: 'inside', withoutEnlargement: true })
-    .png()
-    .toBuffer()
+  const { buffer, mime } = extrairDataUrl(dataUrl, TAMANHO_MAXIMO_ASSINATURA_BYTES)
+  await validarImagem(buffer, mime, TAMANHO_MAXIMO_ASSINATURA_BYTES)
+
+  try {
+    return await sharp(buffer, {
+      limitInputPixels: MAX_PIXELS_IMAGEM,
+      failOn: 'error',
+    })
+      .rotate()
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .resize(1200, 400, { fit: 'inside', withoutEnlargement: true })
+      .png()
+      .toBuffer()
+  } catch {
+    throw new ImagemInvalida('Não foi possível normalizar a assinatura.')
+  }
 }
 
-/** Envia a assinatura já normalizada ao storage e devolve a URL pública. */
+/** Envia a assinatura já normalizada pelo servidor. */
 export async function salvarAssinatura(visitaId: string, png: Buffer): Promise<string> {
+  if (!png.length || png.length > 2 * 1024 * 1024) {
+    throw new TamanhoMidiaExcedido('A assinatura normalizada excede o tamanho permitido.')
+  }
+  const formato = await validarImagem(png, 'image/png', 2 * 1024 * 1024)
+  if (formato !== 'png') {
+    throw new ImagemInvalida('A assinatura deve ser um PNG.')
+  }
   return enviar(`visitas/${visitaId}/assinatura.png`, png, 'image/png')
 }

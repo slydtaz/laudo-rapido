@@ -3,7 +3,13 @@ import { z } from 'zod'
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { fotos } from '@/lib/db/schema'
-import { extrairDataUrl, MIMES_FOTO, salvarFoto } from '@/lib/storage/client'
+import {
+  extrairDataUrl,
+  ImagemInvalida,
+  salvarFoto,
+  TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES,
+  TamanhoMidiaExcedido,
+} from '@/lib/storage/client'
 import { visitaDoTenant } from '@/lib/visita/acesso'
 
 const fotoSchema = z.object({
@@ -35,18 +41,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   let imagem: { mime: string; buffer: Buffer }
   try {
-    imagem = extrairDataUrl(dados.data.dataUrl)
-  } catch {
+    imagem = extrairDataUrl(dados.data.dataUrl, TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES)
+  } catch (erro) {
+    if (erro instanceof TamanhoMidiaExcedido) {
+      return Response.json({ erro: erro.message }, { status: 413 })
+    }
     return Response.json({ erro: 'Imagem inválida.' }, { status: 400 })
-  }
-  if (!Object.hasOwn(MIMES_FOTO, imagem.mime)) {
-    return Response.json({ erro: 'Formato de imagem não suportado.' }, { status: 400 })
   }
 
   let url: string
   try {
     url = await salvarFoto(id, imagem.buffer, imagem.mime)
-  } catch {
+  } catch (erro) {
+    if (erro instanceof TamanhoMidiaExcedido) {
+      return Response.json({ erro: erro.message }, { status: 413 })
+    }
+    if (erro instanceof ImagemInvalida) {
+      return Response.json({ erro: erro.message }, { status: 400 })
+    }
     return Response.json(
       { erro: 'Falha ao enviar a foto para o armazenamento.' },
       { status: 502 },
