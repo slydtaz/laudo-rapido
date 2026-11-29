@@ -10,7 +10,7 @@ import {
   validarTamanhoAssinatura,
   validarTamanhoFoto,
 } from '@/lib/storage/client'
-import { criarVisitaSchema } from '@/lib/visita/service'
+import { criarVisitaSchema, ModeloNaoEncontrado } from '@/lib/visita/service'
 import { sincronizarLote } from '@/lib/visita/sync'
 
 const itemMultipartSchema = criarVisitaSchema.extend({
@@ -108,6 +108,9 @@ export async function POST(req: Request) {
   try {
     sincronizacao = await sincronizarLote(itens, acesso.empresaId)
   } catch (erro) {
+    if (erro instanceof ModeloNaoEncontrado) {
+      return Response.json({ erro: 'Modelo de visita não encontrado.' }, { status: 404 })
+    }
     if (erro instanceof TamanhoMidiaExcedido) {
       return Response.json({ erro: erro.message }, { status: 413 })
     }
