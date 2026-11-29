@@ -1,10 +1,16 @@
 import { z } from 'zod'
 
 import { redefinirSenha } from '@/lib/auth/conta'
+import {
+  MENSAGEM_BLOQUEIO,
+  chaveTentativa,
+  ipDaRequisicao,
+  registrarTentativa,
+} from '@/lib/auth/rate-limit'
 
 const esquema = z.object({
-  token: z.string().min(1),
-  senha: z.string().min(8),
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  senha: z.string().min(8).max(128),
 })
 
 export async function POST(req: Request) {
@@ -21,6 +27,15 @@ export async function POST(req: Request) {
       { ok: false, erro: 'Informe um link válido e uma senha de pelo menos 8 caracteres.' },
       { status: 400 },
     )
+  }
+
+  // O limite é por IP, independente do token informado. Isso impede que
+  // tokens inválidos sejam usados para consumir CPU em tentativas ilimitadas.
+  const { bloqueado } = await registrarTentativa(
+    chaveTentativa(ipDaRequisicao(req), 'redefinicao-senha'),
+  )
+  if (bloqueado) {
+    return Response.json({ ok: false, erro: MENSAGEM_BLOQUEIO }, { status: 429 })
   }
 
   const resultado = await redefinirSenha(dados.data.token, dados.data.senha)
