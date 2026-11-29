@@ -53,8 +53,8 @@ async function itensDoMultipart(req: Request): Promise<VisitaLocal[]> {
   }
 
   const arquivos = Array.from(form.entries()).filter(
-    ([campo, valor]): valor is [string, File] =>
-      campo !== 'lote' && typeof valor !== 'string',
+    (entrada): entrada is [string, File] =>
+      entrada[0] !== 'lote' && typeof entrada[1] !== 'string',
   )
   if (arquivos.length !== camposUnicos.size || arquivos.some(([campo]) => !camposUnicos.has(campo))) {
     throw new ImagemInvalida('O formulário contém arquivos ausentes, duplicados ou não referenciados.')
