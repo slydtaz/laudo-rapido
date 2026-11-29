@@ -185,8 +185,9 @@ describe('sincronização', () => {
           'content-type': 'application/json',
         },
         body: JSON.stringify([{
-          ...base,
           clientId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          dados: base.dados,
+          capturadoEm: base.capturadoEm.toISOString(),
           modeloId: modeloB.id,
         }]),
       }))
