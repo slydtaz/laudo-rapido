@@ -6,6 +6,7 @@ import { verificarSenha } from '@/lib/auth/password'
 import {
   MENSAGEM_BLOQUEIO,
   chaveTentativa,
+  chaveTentativaConta,
   ipDaRequisicao,
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
@@ -31,11 +32,13 @@ export async function POST(req: Request) {
     return Response.json({ erro: 'E-mail ou senha inválidos.' }, { status: 400 })
   }
 
-  // Limite antes da verificação Argon2: barras também o abuso de CPU.
-  const { bloqueado } = await registrarTentativa(
-    chaveTentativa(ipDaRequisicao(req), dados.data.email),
-  )
-  if (bloqueado) {
+  // O limite por conta continua valendo mesmo que o solicitante alterne IPs.
+  const ip = ipDaRequisicao(req)
+  const [limiteIpConta, limiteConta] = await Promise.all([
+    registrarTentativa(chaveTentativa(ip, dados.data.email)),
+    registrarTentativa(chaveTentativaConta(dados.data.email, 'login')),
+  ])
+  if (limiteIpConta.bloqueado || limiteConta.bloqueado) {
     return Response.json({ erro: MENSAGEM_BLOQUEIO }, { status: 429 })
   }
 
@@ -45,13 +48,11 @@ export async function POST(req: Request) {
     .where(eq(usuarios.email, dados.data.email))
     .limit(1)
 
-  // Resposta genérica: não revela se o e-mail existe.
   if (!usuario?.senhaHash || !(await verificarSenha(dados.data.senha, usuario.senhaHash))) {
     return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
   }
 
   const token = await criarSessao(usuario.id, usuario.empresaId)
-
   const resposta = Response.json({ ok: true })
   resposta.headers.append('Set-Cookie', definirCookieSessao(token))
   return resposta

@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto'
+
 import { sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db/client'
@@ -8,29 +10,51 @@ export const JANELA_TENTATIVAS_MINUTOS = 15
 export const LIMITE_TENTATIVAS = 10
 export const MENSAGEM_BLOQUEIO = 'Muitas tentativas. Tente novamente em instantes.'
 
+type FinalidadeConta = 'login' | 'senha-esqueci' | 'reenviar-verificacao'
+
+/** Prefere o segredo dedicado; usa a credencial obrigatória do banco como fallback. */
+function segredoRateLimit(): string {
+  const segredo = process.env.SESSION_SECRET?.trim() || process.env.DATABASE_URL?.trim()
+  if (!segredo) {
+    throw new Error('Configure SESSION_SECRET ou DATABASE_URL para proteger o rate limit.')
+  }
+  return segredo
+}
+
+function derivarChave(escopo: string, valor: string): string {
+  return createHmac('sha256', segredoRateLimit())
+    .update(`laudo-rapido:rate-limit:v1:${escopo}:${valor}`)
+    .digest('hex')
+}
+
 /** Primeiro valor de x-forwarded-for é o cliente original; o resto é proxy. */
 export function ipDaRequisicao(req: Request): string | null {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
 }
 
-/**
- * Chave opaca por IP + e-mail. O e-mail segue a mesma normalização da
- * allowlist (trim + minúsculas) e a ausência de IP vira `desconhecido`.
- * A chave nunca é registrada em log.
- */
+/** Chave HMAC por IP + e-mail, sem gravar os valores originais no banco. */
 export function chaveTentativa(ip: string | null, email: string): string {
   const origem = ip?.trim() || 'desconhecido'
-  return `${origem}:${email.trim().toLowerCase()}`
+  return derivarChave('ip-email', `${origem}:${email.trim().toLowerCase()}`)
+}
+
+/** Chave HMAC por conta e finalidade, efetiva mesmo quando o IP muda. */
+export function chaveTentativaConta(email: string, finalidade: FinalidadeConta): string {
+  return derivarChave(`conta:${finalidade}`, email.trim().toLowerCase())
 }
 
 /**
- * Conta uma tentativa de forma atômica e devolve `bloqueado` quando o limite
- * da janela foi atingido. A janela recomeça na primeira tentativa seguinte ao
- * vencimento dos 15 minutos; o contador de uma chave não afeta outro.
+ * Conta tentativas atomicamente. Remove chaves legadas em texto puro e
+ * registros com mais de 24 horas, limitando a retenção da tabela.
  */
 export async function registrarTentativa(
   chave: string,
 ): Promise<{ bloqueado: boolean }> {
+  await db.delete(tentativasLogin).where(
+    sql`${tentativasLogin.criadoEm} < now() - interval '24 hours'
+      OR ${tentativasLogin.chave} !~ '^[0-9a-f]{64}$'`,
+  )
+
   const expirada = sql`${tentativasLogin.criadoEm} < now() - (${JANELA_TENTATIVAS_MINUTOS} * interval '1 minute')`
 
   const [linha] = await db
@@ -45,6 +69,5 @@ export async function registrarTentativa(
     })
     .returning({ tentativas: tentativasLogin.tentativas })
 
-  // Falha fechada: se o banco não devolver a contagem, trata como bloqueado.
   return { bloqueado: (linha?.tentativas ?? LIMITE_TENTATIVAS) >= LIMITE_TENTATIVAS }
 }
