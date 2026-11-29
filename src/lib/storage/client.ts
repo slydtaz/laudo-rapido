@@ -117,6 +117,9 @@ export function extrairChaveStorage(referencia: string): string {
   if (valor.startsWith('visitas/')) {
     return validarChaveObjeto(valor)
   }
+  if (!/^https:\/\//i.test(valor)) {
+    throw new ImagemInvalida('Referência de mídia inválida.')
+  }
 
   const { basePublica } = configuracaoR2()
   if (!basePublica) {
