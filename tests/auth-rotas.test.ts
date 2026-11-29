@@ -14,9 +14,11 @@ import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, usuarios } from '../src/lib/db/schema'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
+const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
 
 beforeEach(() => {
   process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
+  process.env.SESSION_SECRET = 'test-secret-for-rate-limit-32-bytes'
 })
 
 afterEach(() => {
@@ -26,6 +28,8 @@ afterEach(() => {
   } else {
     process.env.EMAIL_PERMITIDO = EMAIL_PERMITIDO_ORIGINAL
   }
+  if (SESSION_SECRET_ORIGINAL === undefined) delete process.env.SESSION_SECRET
+  else process.env.SESSION_SECRET = SESSION_SECRET_ORIGINAL
 })
 
 function post(corpo: unknown, token?: string, ip?: string): Request {
@@ -191,6 +195,45 @@ describe('limite de tentativas nas rotas públicas de autenticação', () => {
     }
 
     expect(statuses).toEqual([...Array(9).fill(401), 429])
+  })
+
+  it('limita login por conta mesmo quando o solicitante alterna IPs', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { email } = await usuarioExistente()
+    const statuses: number[] = []
+
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const ip = `203.0.113.${50 + tentativa}`
+      statuses.push((await login(post({ email, senha: 'senha-errada' }, undefined, ip))).status)
+    }
+
+    expect(statuses).toEqual([...Array(9).fill(401), 429])
+  })
+
+  it('limita reenvio de verificação por conta mesmo alternando IPs', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { email } = await usuarioExistente()
+    const statuses: number[] = []
+
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const ip = `203.0.113.${70 + tentativa}`
+      statuses.push((await reenviar(post({ email }, undefined, ip))).status)
+    }
+
+    expect(statuses).toEqual([...Array(9).fill(202), 429])
+  })
+
+  it('limita recuperação de senha por conta mesmo alternando IPs', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { email } = await usuarioExistente()
+    const statuses: number[] = []
+
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const ip = `203.0.113.${90 + tentativa}`
+      statuses.push((await esqueci(post({ email }, undefined, ip))).status)
+    }
+
+    expect(statuses).toEqual([...Array(9).fill(202), 429])
   })
 
   it('limita tentativas de redefinição inválidas por IP', async () => {
