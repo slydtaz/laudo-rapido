@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 
+import { emailPermitido } from '@/lib/auth/allowlist'
 import {
   cookieOAuthExpirado,
   definirCookieSessao,
@@ -55,6 +56,12 @@ export async function GET(req: Request) {
     return comCookieLimpo(
       Response.json({ erro: 'Não foi possível confirmar a identidade do Google.' }, { status: 400 }),
     )
+  }
+
+  // A allowlist é aplicada antes de qualquer criação/vínculo no banco.
+  // A tela neutra não revela se o e-mail foi reconhecido ou não.
+  if (!emailPermitido(perfil.email)) {
+    return redirecionar(new URL('/em-desenvolvimento', url.origin), 303, [cookieOAuthExpirado()])
   }
 
   const vinculo = await vincularOuCriarGoogle(perfil)

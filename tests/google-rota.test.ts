@@ -13,6 +13,7 @@ import { empresas, usuarios } from '../src/lib/db/schema'
 const CHAVES = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] as const
 const ambienteOriginal: Record<string, string | undefined> = {}
 const noOriginal = process.env.NODE_ENV
+const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
 
 beforeEach(() => {
   for (const chave of CHAVES) {
@@ -20,11 +21,14 @@ beforeEach(() => {
     delete process.env[chave]
   }
   process.env.NODE_ENV = 'test'
+  process.env.EMAIL_PERMITIDO = 'demo.google@exemplo.local'
 })
 
 afterEach(() => {
   setBancoAtivo(undefined)
   process.env.NODE_ENV = noOriginal
+  if (EMAIL_PERMITIDO_ORIGINAL === undefined) delete process.env.EMAIL_PERMITIDO
+  else process.env.EMAIL_PERMITIDO = EMAIL_PERMITIDO_ORIGINAL
   for (const chave of CHAVES) {
     if (ambienteOriginal[chave] === undefined) delete process.env[chave]
     else process.env[chave] = ambienteOriginal[chave]
@@ -143,6 +147,36 @@ describe('rotas do OAuth com Google', () => {
       .from(usuarios)
       .where(eq(usuarios.email, 'demo.google@exemplo.local'))
     expect(registro.googleSub).toBe('google-demo-sub')
+  })
+
+  it('bloqueia Google fora da allowlist antes de criar empresa ou conta', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    process.env.EMAIL_PERMITIDO = 'outro@exemplo.local'
+    const { cookie, state } = fluxo()
+
+    const resposta = await callbackGoogle(
+      req(`/api/v1/auth/google/callback?code=demo-code&state=${state}`, cookie),
+    )
+
+    expect(resposta.status).toBe(303)
+    expect(resposta.headers.get('location')).toBe('http://localhost/em-desenvolvimento')
+    expect(resposta.headers.getSetCookie().join(' | ')).not.toContain(`${COOKIE_SESSAO}=`)
+    expect(await db.select().from(usuarios)).toHaveLength(0)
+    expect(await db.select().from(empresas)).toHaveLength(0)
+  })
+
+  it('falha fechado quando EMAIL_PERMITIDO não está configurado', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    delete process.env.EMAIL_PERMITIDO
+    const { cookie, state } = fluxo()
+
+    const resposta = await callbackGoogle(
+      req(`/api/v1/auth/google/callback?code=demo-code&state=${state}`, cookie),
+    )
+
+    expect(resposta.status).toBe(303)
+    expect(resposta.headers.get('location')).toBe('http://localhost/em-desenvolvimento')
+    expect(await db.select().from(usuarios)).toHaveLength(0)
   })
 
   it('conta local não verificada recebe erro sem sessão', async () => {
