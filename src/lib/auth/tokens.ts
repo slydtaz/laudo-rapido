@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { and, desc, eq, gt, isNull } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
-import { tokensAuth } from '../db/schema'
+import { tokensAuth, usuarios } from '../db/schema'
 
 export type TipoToken = 'verificar_email' | 'redefinir_senha'
 
@@ -52,6 +52,48 @@ export async function tokenAtivo(token: string, tipo: TipoToken): Promise<boolea
     .limit(1)
 
   return Boolean(linha)
+}
+
+/**
+ * Emite um token respeitando o cooldown sob lock da linha do usuário.
+ * O lock serializa requisições concorrentes sem bloquear outros usuários.
+ */
+export async function criarTokenComCooldown(
+  usuarioId: string,
+  tipo: TipoToken,
+): Promise<string | null> {
+  const token = gerarToken()
+  return db.transaction(async (tx) => {
+    const [usuario] = await tx
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1)
+      .for('update')
+
+    if (!usuario) {
+      return null
+    }
+
+    const [ultimo] = await tx
+      .select({ criadoEm: tokensAuth.criadoEm })
+      .from(tokensAuth)
+      .where(and(eq(tokensAuth.usuarioId, usuarioId), eq(tokensAuth.tipo, tipo)))
+      .orderBy(desc(tokensAuth.criadoEm))
+      .limit(1)
+
+    if (ultimo?.criadoEm && Date.now() - ultimo.criadoEm.getTime() < COOLDOWN_TOKEN_SEGUNDOS * 1000) {
+      return null
+    }
+
+    await tx.insert(tokensAuth).values({
+      id: hashToken(token),
+      usuarioId,
+      tipo,
+      expiraEm: new Date(Date.now() + VALIDADE_TOKEN_SEGUNDOS[tipo] * 1000),
+    })
+    return token
+  })
 }
 
 /**
