@@ -49,7 +49,13 @@ export default function HomePage() {
 
   return (
     <main className="space-y-6 sm:space-y-8">
-      <section className="card reveal p-6 sm:p-10">
+      <section className="card home-hero reveal p-6 sm:p-10">
+        <div className="home-hero-status mb-5 flex justify-end">
+          <span className="chip max-w-full text-right">
+            <span aria-hidden="true" className={`status-dot ${online ? 'online' : 'offline'}`} />
+            <span className="truncate">{online ? t('homeOnline') : t('homeOffline')}</span>
+          </span>
+        </div>
         <h1 className="max-w-xl">{t('homeTitulo')}</h1>
         <p className="reveal-2 mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
           {t('homeSubtitulo')}
