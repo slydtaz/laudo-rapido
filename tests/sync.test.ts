@@ -95,6 +95,45 @@ describe('sincronização', () => {
     expect(lista[0].capturadoEm.toISOString()).toBe('2026-11-17T08:30:00.000Z')
   })
 
+  it('rejeita referências duplicadas ao mesmo blob multipart', async () => {
+    const emailPermitidoOriginal = process.env.EMAIL_PERMITIDO
+    process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
+    try {
+      setBancoAtivo(await criarBancoTeste())
+      const [empresa] = await db.insert(empresas).values({ nome: 'Empresa multipart' }).returning()
+      const [usuario] = await db
+        .insert(usuarios)
+        .values({ empresaId: empresa.id, email: 'macedoartur1250@gmail.com' })
+        .returning()
+      const token = await criarSessao(usuario.id, empresa.id)
+      const form = new FormData()
+      const capturadoEm = '2026-11-17T08:30:00.000Z'
+      form.set('lote', JSON.stringify([{
+        clientId: '88888888-8888-4888-8888-888888888888',
+        dados: base.dados,
+        capturadoEm,
+        fotos: [
+          { campo: 'foto_0', capturadoEm },
+          { campo: 'foto_0', capturadoEm },
+        ],
+      }]))
+      form.set('foto_0', new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }))
+
+      const resposta = await postSync(new Request('http://localhost/api/v1/visitas/sync', {
+        method: 'POST',
+        headers: { cookie: `${COOKIE_SESSAO}=${token}` },
+        body: form,
+      }))
+
+      expect(resposta.status).toBe(400)
+      expect(mocks.salvarFoto).not.toHaveBeenCalled()
+      expect(await db.select().from(visitas)).toHaveLength(0)
+    } finally {
+      if (emailPermitidoOriginal === undefined) delete process.env.EMAIL_PERMITIDO
+      else process.env.EMAIL_PERMITIDO = emailPermitidoOriginal
+    }
+  })
+
   it('rejeita arquivo acima do limite antes de chamar o storage', async () => {
     setBancoAtivo(await criarBancoTeste())
     const [empresa] = await db.insert(empresas).values({ nome: 'Empresa com mídia' }).returning()
