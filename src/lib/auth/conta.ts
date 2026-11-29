@@ -6,8 +6,7 @@ import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import {
   consumirToken,
-  criarToken,
-  podeEmitirToken,
+  criarTokenComCooldown,
   tokenAtivo,
   type TipoToken,
 } from './tokens'
@@ -57,10 +56,8 @@ async function emitirLink(
   email: string,
   tipo: TipoToken,
 ): Promise<ResultadoEnvio | null> {
-  if (!(await podeEmitirToken(usuarioId, tipo))) {
-    return null
-  }
-  const token = await criarToken(usuarioId, tipo)
+  const token = await criarTokenComCooldown(usuarioId, tipo)
+  if (!token) return null
   return enviarLink({ tipo, token, email })
 }
 
