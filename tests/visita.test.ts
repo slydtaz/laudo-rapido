@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { criarVisitaSchema, criarVisita, listarVisitas } from '../src/lib/visita/service'
+import { criarVisitaSchema, criarVisita, listarVisitas, ModeloNaoEncontrado } from '../src/lib/visita/service'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { empresas } from '../src/lib/db/schema'
+import { empresas, modelosVisita, visitas } from '../src/lib/db/schema'
 
 afterEach(() => setBancoAtivo(undefined))
 
@@ -43,6 +43,25 @@ describe('domínio de visitas', () => {
       novaVisita('11111111-1111-4111-8111-111111111111'),
     )
     expect(result.success).toBe(true)
+  })
+
+  it('rejeita associar um modelo de outra empresa', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const [empresaA] = await db.insert(empresas).values({ nome: 'Empresa A' }).returning()
+    const [empresaB] = await db.insert(empresas).values({ nome: 'Empresa B' }).returning()
+    const [modeloB] = await db
+      .insert(modelosVisita)
+      .values({ empresaId: empresaB.id, nome: 'Modelo exclusivo B', campos: [] })
+      .returning()
+
+    await expect(
+      criarVisita(
+        { ...novaVisita('55555555-5555-4555-8555-555555555555'), modeloId: modeloB.id },
+        empresaA.id,
+      ),
+    ).rejects.toBeInstanceOf(ModeloNaoEncontrado)
+
+    expect(await db.select().from(visitas)).toHaveLength(0)
   })
 
   it('isola visitas por empresa', async () => {
