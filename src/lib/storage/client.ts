@@ -112,15 +112,12 @@ async function validarImagem(
   }
   validarMimeFoto(mime)
 
-  let metadados: sharp.Metadata
-  try {
-    metadados = await sharp(buffer, {
-      limitInputPixels: MAX_PIXELS_IMAGEM,
-      failOn: 'error',
-    }).metadata()
-  } catch {
+  const metadados = await sharp(buffer, {
+    limitInputPixels: MAX_PIXELS_IMAGEM,
+    failOn: 'error',
+  }).metadata().catch(() => {
     throw new ImagemInvalida('Não foi possível decodificar a imagem.')
-  }
+  })
 
   const formatoEsperado = FORMATO_POR_MIME[mime]
   if (metadados.format !== formatoEsperado) {
