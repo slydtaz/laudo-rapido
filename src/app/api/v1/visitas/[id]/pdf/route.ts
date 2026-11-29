@@ -4,6 +4,7 @@ import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { assinaturas, empresas, fotos, visitas } from '@/lib/db/schema'
 import { gerarPdf } from '@/lib/pdf/laudo'
+import { prepararMidiaPdf } from '@/lib/pdf/preparar-midia'
 import { visitaDoTenant } from '@/lib/visita/acesso'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -31,18 +32,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       .limit(1),
   ])
 
-  const bytes = await gerarPdf({
+  const laudo = await prepararMidiaPdf({
     ...visita,
     fotos: fotosDaVisita,
     assinatura: assinatura ?? null,
-    // Sem linha na empresa (somente neste tenant), o gerador usa o fallback.
     nomePrestador: empresa?.nome,
   })
+  const bytes = await gerarPdf(laudo)
 
   return new Response(bytes, {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': 'inline',
+      'Cache-Control': 'private, no-store',
     },
   })
 }

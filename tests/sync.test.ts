@@ -173,7 +173,7 @@ describe('sincronização', () => {
     await expect(sincronizarLote([item], empresa.id)).rejects.toThrow('R2 indisponível')
     expect(await db.select().from(visitas).where(onde)).toHaveLength(0)
 
-    mocks.salvarFoto.mockResolvedValue('https://r2.example/foto.png')
+    mocks.salvarFoto.mockResolvedValue('visitas/v-1/fotos/foto.png')
     const resultado = await sincronizarLote([item], empresa.id)
     expect(resultado.criadas).toBe(1)
     expect(resultado.duplicadas).toBe(0)
@@ -211,7 +211,7 @@ describe('sincronização', () => {
       fotos: [],
       assinatura: new Blob([pngAlto], { type: 'image/png' }),
     }
-    mocks.salvarAssinatura.mockResolvedValue('https://r2.example/assinatura.png')
+    mocks.salvarAssinatura.mockResolvedValue('visitas/v-1/assinatura.png')
 
     const resultado = await sincronizarLote([item], empresa.id)
     expect(resultado.criadas).toBe(1)
