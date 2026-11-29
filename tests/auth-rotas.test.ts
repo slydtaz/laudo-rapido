@@ -136,6 +136,12 @@ describe('rotas de registro, verificação e recuperação', () => {
     expect(await inexistente.json()).toEqual({ ok: true })
   })
 
+  it('recusa senha fora do limite máximo antes de acessar o token', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const resposta = await redefinir(post({ token: 'x'.repeat(43), senha: 'a'.repeat(129) }, undefined, '203.0.113.30'))
+    expect(resposta.status).toBe(400)
+  })
+
   it('redefine a senha pela rota e recusa token reutilizado', async () => {
     setBancoAtivo(await criarBancoTeste())
     const { id } = await usuarioExistente()
@@ -163,6 +169,17 @@ describe('limite de tentativas nas rotas públicas de autenticação', () => {
     }
 
     expect(statuses).toEqual([...Array(9).fill(401), 429])
+  })
+
+  it('limita tentativas de redefinição inválidas por IP', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const ip = '203.0.113.31'
+    const respostas: number[] = []
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const resposta = await redefinir(post({ token: 'x'.repeat(43), senha: 'senha-nova-123' }, undefined, ip))
+      respostas.push(resposta.status)
+    }
+    expect(respostas).toEqual([...Array(9).fill(400), 429])
   })
 
   it('compartilha o limite entre login e esqueci-senha para o mesmo IP e e-mail', async () => {

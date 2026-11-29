@@ -8,6 +8,7 @@ import {
   consumirToken,
   criarToken,
   podeEmitirToken,
+  tokenAtivo,
   type TipoToken,
 } from './tokens'
 
@@ -167,7 +168,12 @@ export async function redefinirSenha(
   if (senhaNova.length < 8) {
     return { ok: false, erro: SENHA_CURTA }
   }
-  // Hash antes da transação: um erro de Argon2 não pode queimar o token.
+  // Tokens inválidos são rejeitados antes do trabalho caro do Argon2.
+  // A transação abaixo consome novamente de forma atômica para impedir replay.
+  if (!(await tokenAtivo(token, 'redefinir_senha'))) {
+    return { ok: false, erro: LINK_INVALIDO }
+  }
+  // Hash antes da transação: um erro de Argon2 não pode queimar um token válido.
   const senhaHash = await hashSenha(senhaNova)
   const usuarioId = await db.transaction(async (tx) => {
     const id = await consumirToken(token, 'redefinir_senha', tx)
