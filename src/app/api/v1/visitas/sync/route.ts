@@ -23,11 +23,11 @@ const itemMultipartSchema = criarVisitaSchema.extend({
 const loteMultipartSchema = z.array(itemMultipartSchema)
 
 function blobDoCampo(form: FormData, campo: string): Blob {
-  const valor = form.get(campo)
-  if (!valor || typeof valor === 'string') {
-    throw new ImagemInvalida(`Arquivo ausente no campo ${campo}.`)
+  const valores = form.getAll(campo)
+  if (valores.length !== 1 || typeof valores[0] === 'string') {
+    throw new ImagemInvalida(`Arquivo ausente ou duplicado no campo ${campo}.`)
   }
-  return valor as Blob
+  return valores[0] as Blob
 }
 
 async function itensDoJson(req: Request): Promise<VisitaLocal[]> {
@@ -43,10 +43,24 @@ async function itensDoMultipart(req: Request): Promise<VisitaLocal[]> {
   }
 
   const lote = loteMultipartSchema.parse(JSON.parse(campoLote))
-  const arquivos = Array.from(form.values()).filter(
-    (valor): valor is File => typeof valor !== 'string',
+  const camposReferenciados = lote.flatMap((item) => [
+    ...item.fotos.map((foto) => foto.campo),
+    ...(item.assinaturaCampo ? [item.assinaturaCampo] : []),
+  ])
+  const camposUnicos = new Set(camposReferenciados)
+  if (camposUnicos.size !== camposReferenciados.length) {
+    throw new ImagemInvalida('Cada campo de arquivo deve ser referenciado uma única vez.')
+  }
+
+  const arquivos = Array.from(form.entries()).filter(
+    ([campo, valor]): valor is [string, File] =>
+      campo !== 'lote' && typeof valor !== 'string',
   )
-  const totalBytes = arquivos.reduce((total, arquivo) => total + arquivo.size, 0)
+  if (arquivos.length !== camposUnicos.size || arquivos.some(([campo]) => !camposUnicos.has(campo))) {
+    throw new ImagemInvalida('O formulário contém arquivos ausentes, duplicados ou não referenciados.')
+  }
+
+  const totalBytes = arquivos.reduce((total, [, arquivo]) => total + arquivo.size, 0)
   if (totalBytes > TAMANHO_MAXIMO_SYNC_BYTES) {
     throw new TamanhoMidiaExcedido('O lote de mídia deve ter até 4 MiB no total.')
   }
