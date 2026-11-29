@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { hashSenha, verificarSenha } from '../src/lib/auth/password'
 import { criarSessao, hashTokenSessao, lerSessao } from '../src/lib/auth/session'
-import { db } from '../src/lib/db/client'
+import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { sessoes } from '../src/lib/db/schema'
-import { criarBancoTeste, setBancoAtivo } from '../src/lib/db/client'
 
 afterEach(() => setBancoAtivo(undefined))
 
