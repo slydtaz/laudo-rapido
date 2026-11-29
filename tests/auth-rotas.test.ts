@@ -182,6 +182,38 @@ describe('rotas de registro, verificação e recuperação', () => {
   })
 })
 
+describe('login com senha e confirmação de e-mail', () => {
+  it('normaliza o e-mail para minúsculas e espaços antes de autenticar', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { id, email } = await usuarioExistente()
+    await db
+      .update(usuarios)
+      .set({ emailVerificadoEm: new Date() })
+      .where(eq(usuarios.id, id))
+
+    const resposta = await login(
+      post({ email: `  ${email.toUpperCase()}  `, senha: 'senha-antiga-123' }, undefined, '203.0.113.101'),
+    )
+
+    expect(resposta.status).toBe(200)
+    expect(resposta.headers.get('set-cookie')).toContain('sessao=')
+    expect(await resposta.json()).toEqual({ ok: true })
+  })
+
+  it('não emite sessão quando a senha está correta mas o e-mail não foi verificado', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { email } = await usuarioExistente()
+
+    const resposta = await login(
+      post({ email, senha: 'senha-antiga-123' }, undefined, '203.0.113.102'),
+    )
+
+    expect(resposta.status).toBe(401)
+    expect(await resposta.json()).toEqual({ erro: 'E-mail ou senha incorretos.' })
+    expect(resposta.headers.get('set-cookie')).toBeNull()
+  })
+})
+
 describe('limite de tentativas nas rotas públicas de autenticação', () => {
   it('devolve 429 na 10ª tentativa de login com senha errada', async () => {
     setBancoAtivo(await criarBancoTeste())

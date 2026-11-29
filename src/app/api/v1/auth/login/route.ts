@@ -15,7 +15,7 @@ import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
 
 const esquemaLogin = z.object({
-  email: z.email(),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   senha: z.string().min(1),
 })
 
@@ -49,6 +49,12 @@ export async function POST(req: Request) {
     .limit(1)
 
   if (!usuario?.senhaHash || !(await verificarSenha(dados.data.senha, usuario.senhaHash))) {
+    return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
+  }
+
+  // O endereço precisa ser confirmado antes de emitir qualquer sessão.
+  // A resposta é a mesma de senha incorreta para não revelar o estado da conta.
+  if (!usuario.emailVerificadoEm) {
     return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
   }
 
