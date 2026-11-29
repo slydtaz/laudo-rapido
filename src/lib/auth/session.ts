@@ -14,13 +14,13 @@ export const DURACAO_SESSAO_SEGUNDOS = 60 * 60 * 24 * 7
 /** Identidade autenticada e o tenant (empresa) a que ela pertence. */
 export type Sessao = { usuarioId: string; empresaId: string }
 
-  /**
-   * O token aleatório tem 256 bits de entropia. Apenas seu SHA-256 é persistido;
-   * a versão bruta continua existindo somente no cookie HttpOnly do navegador.
-   */
-  export function hashTokenSessao(token: string): string {
-    return createHash('sha256').update(token).digest('hex')
-  }
+/**
+ * O token aleatório tem 256 bits de entropia. Apenas seu SHA-256 é persistido;
+ * a versão bruta continua existindo somente no cookie HttpOnly do navegador.
+ */
+export function hashTokenSessao(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
 
 function extrairCookie(cabecalho: string | null, nome: string): string | null {
   if (!cabecalho) {
