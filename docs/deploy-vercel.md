@@ -26,12 +26,16 @@ painel da Vercel; nenhum segredo é registrado neste arquivo.
 | `R2_SECRET_ACCESS_KEY` | valor fornecido pelo dono |
 | `R2_BUCKET` | valor fornecido pelo dono |
 | `R2_ENDPOINT` | valor fornecido pelo dono |
-| `R2_PUBLIC_BASE` | valor fornecido pelo dono |
+| `R2_PUBLIC_BASE` | Opcional para migrar referências antigas em URL; novas mídias usam chaves privadas. |
 | `R2_REGION` | valor fornecido pelo dono |
 | `R2_FORCE_PATH_STYLE` | valor fornecido pelo dono |
 
 A URI de redirecionamento acima também precisa ser cadastrada no Google Cloud Console pelo dono (não feito aqui).
 Produção não usa `localhost`: a aplicação falha fechado sem `GOOGLE_REDIRECT_URI`.
+
+## Armazenamento privado de mídia
+
+Novas fotos e assinaturas são gravadas como chaves de objeto, sem URLs públicas no banco. As rotas de PDF leem a mídia do R2 no servidor e incorporam os bytes ao PDF. `R2_PUBLIC_BASE` só é necessária enquanto existirem registros antigos que guardem URLs; ela deve corresponder exatamente ao domínio antigo usado para essas URLs. Depois de publicar a aplicação atualizada e confirmar que os laudos antigos continuam abrindo, desative o domínio público `r2.dev` do bucket e qualquer domínio customizado público no Cloudflare Dashboard. A API da Cloudflare precisa ter R2 habilitado para verificar ou alterar esses controles.
 
 ## Passos (somente após confirmação explícita do dono)
 

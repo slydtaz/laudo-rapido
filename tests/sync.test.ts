@@ -173,7 +173,7 @@ describe('sincronização', () => {
     await expect(sincronizarLote([item], empresa.id)).rejects.toThrow('R2 indisponível')
     expect(await db.select().from(visitas).where(onde)).toHaveLength(0)
 
-    mocks.salvarFoto.mockResolvedValue('https://r2.example/foto.png')
+    mocks.salvarFoto.mockResolvedValue('visitas/v-1/fotos/foto.png')
     const resultado = await sincronizarLote([item], empresa.id)
     expect(resultado.criadas).toBe(1)
     expect(resultado.duplicadas).toBe(0)
@@ -182,7 +182,7 @@ describe('sincronização', () => {
     expect(visita).toBeDefined()
     const fotosSalvas = await db.select().from(fotos).where(eq(fotos.visitaId, visita.id))
     expect(fotosSalvas).toHaveLength(1)
-    expect(fotosSalvas[0].url).toBe('https://r2.example/foto.png')
+    expect(fotosSalvas[0].url).toBe('visitas/v-1/fotos/foto.png')
     expect(fotosSalvas[0].capturadoEm.toISOString()).toBe('2026-11-17T09:15:00.000Z')
     expect(await db.select().from(assinaturas).where(eq(assinaturas.visitaId, visita.id))).toHaveLength(0)
     expect(mocks.salvarFoto).toHaveBeenCalledTimes(2)
@@ -211,7 +211,7 @@ describe('sincronização', () => {
       fotos: [],
       assinatura: new Blob([pngAlto], { type: 'image/png' }),
     }
-    mocks.salvarAssinatura.mockResolvedValue('https://r2.example/assinatura.png')
+    mocks.salvarAssinatura.mockResolvedValue('visitas/v-1/assinatura.png')
 
     const resultado = await sincronizarLote([item], empresa.id)
     expect(resultado.criadas).toBe(1)
@@ -233,6 +233,6 @@ describe('sincronização', () => {
       .from(assinaturas)
       .where(eq(assinaturas.visitaId, visita.id))
     expect(assinaturasSalvas).toHaveLength(1)
-    expect(assinaturasSalvas[0].url).toBe('https://r2.example/assinatura.png')
+    expect(assinaturasSalvas[0].url).toBe('visitas/v-1/assinatura.png')
   })
 })
