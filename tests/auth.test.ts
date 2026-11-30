@@ -121,8 +121,26 @@ describe('auth', () => {
       }),
     )
 
-    expect(resposta.status).toBe(401)
+    // O schema estrito rejeita os campos de autoridade extras antes de avaliar a senha.
+    expect(resposta.status).toBe(400)
     expect(resposta.headers.get('set-cookie')).toBeNull()
+
+    // Sem os campos falsos, a senha errada continua sendo recusada pelo Argon2 no servidor.
+    const tentativaSemCamposExtras = await login(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '192.0.2.200',
+        },
+        body: JSON.stringify({
+          email: 'responsavel@exemplo.local',
+          senha: 'senha-incorreta',
+        }),
+      }),
+    )
+    expect(tentativaSemCamposExtras.status).toBe(401)
+    expect(tentativaSemCamposExtras.headers.get('set-cookie')).toBeNull()
   })
 
 
