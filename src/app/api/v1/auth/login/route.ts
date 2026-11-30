@@ -11,6 +11,7 @@ import {
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
 import { criarSessao } from '@/lib/auth/session'
+import { criarDesafioLogin2FA, doisFatoresAtivos } from '@/lib/auth/two-factor'
 import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
 
@@ -56,6 +57,11 @@ export async function POST(req: Request) {
   // A resposta é a mesma de senha incorreta para não revelar o estado da conta.
   if (!usuario.emailVerificadoEm) {
     return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
+  }
+
+  if (doisFatoresAtivos(usuario)) {
+    const desafio = await criarDesafioLogin2FA(usuario.id)
+    return Response.json({ ok: true, requer2FA: true, desafio })
   }
 
   const token = await criarSessao(usuario.id, usuario.empresaId)
