@@ -1,0 +1,26 @@
+import { z } from 'zod'
+
+import { acessoOuErro } from '@/lib/auth/acesso'
+import { confirmarConfiguracao2FA } from '@/lib/auth/two-factor'
+
+const esquema = z.object({ codigo: z.string().regex(/^\d{6}$/) }).strict()
+
+export async function POST(req: Request) {
+  const resultado = await acessoOuErro(req)
+  if ('resposta' in resultado) return resultado.resposta
+
+  let corpo: unknown
+  try { corpo = await req.json() } catch {
+    return Response.json({ erro: 'Corpo da requisição inválido.' }, { status: 400 })
+  }
+  const dados = esquema.safeParse(corpo)
+  if (!dados.success) return Response.json({ erro: 'Informe o código de seis dígitos do autenticador.' }, { status: 400 })
+
+  try {
+    const confirmacao = await confirmarConfiguracao2FA(resultado.acesso.usuarioId, dados.data.codigo)
+    if (!confirmacao.ok) return Response.json({ erro: confirmacao.erro }, { status: 400 })
+    return Response.json({ ok: true, codigosRecuperacao: confirmacao.codigosRecuperacao })
+  } catch {
+    return Response.json({ erro: 'Não foi possível confirmar o autenticador. Verifique a configuração do servidor.' }, { status: 503 })
+  }
+}
