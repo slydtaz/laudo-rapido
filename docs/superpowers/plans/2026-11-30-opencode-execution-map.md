@@ -37,6 +37,25 @@ Do not declare #13/#14 complete based only on CSS string assertions. Visual prev
 | #27 | `security/payment-webhook-readiness` | Payment/webhook trust boundary | Plan-only. First prove whether payment integration exists. If absent, record NOT APPLICABLE TODAY and do not add a provider. |
 | #15 | `feature/technical-attachments` | Separate technical attachments from photos/signatures | Feature plan-only. Implement secure allowlisted file handling, private storage, tenant ownership and offline sync; treat as feature work, not a substitute for #21 upload hardening. |
 
+## Histórico já verificado: não duplicar
+
+Os PRs abaixo estão fechados e merged; suas alterações já foram incorporadas em `main`:
+- #1 navegação compartilhada/acabamento visual
+- #2 redefinição de senha
+- #3 emissão atômica e throttling de tokens de e-mail
+- #4 allowlist Google antes de provisionar conta
+- #5 HMAC/privacidade de identificadores de rate-limit
+- #6 validação server-side de uploads
+- #7 mídia privada no R2 e resolução server-side para PDF
+- #8 hash de tokens de sessão em repouso
+- #9 e-mail verificado para login por senha
+- #10 ownership de tenant para modelos de visita
+- #11 remoção de payload sincronizado do armazenamento local
+- #19 autenticação/autorização server-authoritative
+- #23 contrato estrito de login contra propriedades forjadas
+
+Os PRs #18 e #22 estão fechados sem merge. Inspecione o motivo do fechamento e os diffs antes de reutilizar qualquer parte. Não reabra nem replique trabalho sem identificar uma pendência concreta.
+
 ## Additional existing branches to inspect before new work
 The repository already has branches named:
 - `security/hash-session-tokens`
