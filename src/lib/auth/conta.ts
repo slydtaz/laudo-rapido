@@ -1,6 +1,7 @@
 import { and, count, eq, gt, isNull, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
+import { enviarAvisoSeguranca } from './email'
 import { codigosRecuperacao, desafios2fa, empresas, sessoes, tokensAuth, usuarios } from '../db/schema'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
@@ -167,6 +168,7 @@ export async function redefinirSenha(
     .select({
       usuarioId: tokensAuth.usuarioId,
       id: usuarios.id,
+      email: usuarios.email,
       totpSegredoEnc: usuarios.totpSegredoEnc,
       totpAtivadoEm: usuarios.totpAtivadoEm,
       totpUltimoContador: usuarios.totpUltimoContador,
@@ -250,6 +252,7 @@ export async function redefinirSenha(
         : LINK_INVALIDO,
     }
   }
+  await enviarAvisoSeguranca(registro.email, 'senha_redefinida')
   return { ok: true }
 }
 
