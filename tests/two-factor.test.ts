@@ -140,9 +140,11 @@ describe('autenticador TOTP e recuperação', () => {
   it('não redefine senha de conta protegida apenas com o link enviado por e-mail', async () => {
     const { usuario, codigos } = await criarUsuarioProtegido()
     const token = await criarToken(usuario.id, 'redefinir_senha')
+    const desafioAntigo = await criarDesafioLogin2FA(usuario.id)
 
     await expect(redefinirSenha(token, 'senha-nova-segura')).resolves.toMatchObject({ ok: false })
     await expect(redefinirSenha(token, 'senha-nova-segura', codigos[1])).resolves.toEqual({ ok: true })
+    await expect(verificarDesafioLogin2FA(desafioAntigo, '000000')).resolves.toBeNull()
 
     const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
     expect(await verificarSenha('senha-nova-segura', atualizado.senhaHash!)).toBe(true)
