@@ -211,6 +211,15 @@ export async function verificarDesafioLogin2FA(
 }
 
 /** Verifica e consome o fator em operações sensíveis de uma sessão já autenticada. */
+export async function requer2FA(usuarioId: string): Promise<boolean> {
+  const [usuario] = await db
+    .select({ totpSegredoEnc: usuarios.totpSegredoEnc, totpAtivadoEm: usuarios.totpAtivadoEm })
+    .from(usuarios)
+    .where(eq(usuarios.id, usuarioId))
+    .limit(1)
+  return Boolean(usuario && doisFatoresAtivos(usuario))
+}
+
 export async function verificarFatorDaConta(
   usuarioId: string,
   codigo: string,
