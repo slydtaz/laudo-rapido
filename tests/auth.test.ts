@@ -8,11 +8,14 @@ import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, modelosVisita, sessoes, usuarios } from '../src/lib/db/schema'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
+const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
 
 afterEach(() => {
   setBancoAtivo(undefined)
   if (EMAIL_PERMITIDO_ORIGINAL === undefined) delete process.env.EMAIL_PERMITIDO
   else process.env.EMAIL_PERMITIDO = EMAIL_PERMITIDO_ORIGINAL
+  if (SESSION_SECRET_ORIGINAL === undefined) delete process.env.SESSION_SECRET
+  else process.env.SESSION_SECRET = SESSION_SECRET_ORIGINAL
 })
 
 describe('auth', () => {
@@ -90,6 +93,7 @@ describe('auth', () => {
   it('não aceita senha falsa só porque o navegador envia senhaValida=true', async () => {
     setBancoAtivo(await criarBancoTeste())
     process.env.EMAIL_PERMITIDO = 'responsavel@exemplo.local'
+    process.env.SESSION_SECRET = 'test-secret-for-rate-limit-32-bytes'
 
     const [empresa] = await db.insert(empresas).values({ nome: 'Empresa' }).returning()
     await db.insert(usuarios).values({
