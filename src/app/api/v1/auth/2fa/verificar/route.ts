@@ -8,6 +8,7 @@ import { emailPermitido } from '@/lib/auth/allowlist'
 import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
 import { verificarDesafioLogin2FA } from '@/lib/auth/two-factor'
+import { enviarAvisoSeguranca } from '@/lib/auth/email'
 
 const esquema = z.object({ codigo: z.string().trim().min(6).max(29) }).strict()
 
@@ -62,5 +63,8 @@ export async function POST(req: Request) {
   const resposta = Response.json({ ok: true })
   resposta.headers.append('Set-Cookie', definirCookieSessao(sessao))
   resposta.headers.append('Set-Cookie', cookieDesafio2FAExpirado())
+  if (/^[a-fA-F0-9]{4}(-[a-fA-F0-9]{4}){5}$/.test(dados.data.codigo)) {
+    await enviarAvisoSeguranca(usuario.email, 'codigo_recuperacao_usado')
+  }
   return resposta
 }
