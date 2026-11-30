@@ -13,6 +13,7 @@ export default function PaginaRedefinirSenha() {
   const [token, setToken] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
+  const [codigo2FA, setCodigo2FA] = useState('')
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState(false)
 
@@ -37,7 +38,7 @@ export default function PaginaRedefinirSenha() {
         const resposta = await fetch('/api/v1/auth/senha/redefinir', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, senha }),
+          body: JSON.stringify({ token, senha, ...(codigo2FA.trim() ? { codigo2fa: codigo2FA.trim() } : {}) }),
         })
         const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
         if (!resposta.ok) {
@@ -105,6 +106,12 @@ export default function PaginaRedefinirSenha() {
                 autoComplete="new-password"
                 className="input"
               />
+            </div>
+            <div>
+              <label htmlFor="codigo2fa" className="label">{t('redefinir2faCodigo')}</label>
+              <input id="codigo2fa" type="text" inputMode="text" autoComplete="one-time-code"
+                value={codigo2FA} onChange={(evento) => setCodigo2FA(evento.target.value)}
+                maxLength={29} className="input" />
             </div>
             <button type="submit" className="btn btn-primary w-full">
               {t('redefinirBotao')}
