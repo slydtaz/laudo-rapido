@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
+    // Desmonta os componentes após cada teste; sem isso o React pode agendar
+    // trabalho que roda depois do teardown do jsdom.
     setupFiles: ['tests/setup.ts'],
     // O PGlite (WASM) leva alguns segundos para iniciar e aplicar as migrações.
     testTimeout: 30_000,
