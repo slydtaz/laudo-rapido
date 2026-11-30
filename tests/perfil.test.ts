@@ -67,6 +67,8 @@ describe('perfil e troca de senha', () => {
       verificado: true,
       provedor: 'senha',
       criadoEm: expect.any(String),
+      doisFatoresAtivo: false,
+      codigosRecuperacaoRestantes: 0,
     })
   })
 
