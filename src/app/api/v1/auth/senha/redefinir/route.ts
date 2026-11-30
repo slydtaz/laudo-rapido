@@ -4,6 +4,7 @@ import { redefinirSenha } from '@/lib/auth/conta'
 import {
   MENSAGEM_BLOQUEIO,
   chaveTentativa,
+  chaveTentativaConta,
   ipDaRequisicao,
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
@@ -32,10 +33,11 @@ export async function POST(req: Request) {
 
   // O limite é por IP, independente do token informado. Isso impede que
   // tokens inválidos sejam usados para consumir CPU em tentativas ilimitadas.
-  const { bloqueado } = await registrarTentativa(
-    chaveTentativa(ipDaRequisicao(req), 'redefinicao-senha'),
-  )
-  if (bloqueado) {
+  const [limiteIp, limiteToken] = await Promise.all([
+    registrarTentativa(chaveTentativa(ipDaRequisicao(req), 'redefinicao-senha')),
+    registrarTentativa(chaveTentativaConta(dados.data.token, 'senha-redefinir')),
+  ])
+  if (limiteIp.bloqueado || limiteToken.bloqueado) {
     return Response.json({ ok: false, erro: MENSAGEM_BLOQUEIO }, { status: 429 })
   }
 
