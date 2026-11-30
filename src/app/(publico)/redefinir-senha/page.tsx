@@ -14,7 +14,6 @@ export default function PaginaRedefinirSenha() {
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
   const [codigo2FA, setCodigo2FA] = useState('')
-  const [codigo2FA, setCodigo2FA] = useState('')
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState(false)
 
@@ -109,19 +108,13 @@ export default function PaginaRedefinirSenha() {
               />
             </div>
             <div>
-              <label htmlFor="codigo2fa" className="label">{t('redefinir2faCodigo')}</label>
-              <input id="codigo2fa" type="text" inputMode="text" autoComplete="one-time-code"
-                value={codigo2FA} onChange={(evento) => setCodigo2FA(evento.target.value)}
-                maxLength={29} className="input" />
-            </div>
-            <div>
               <label htmlFor="codigo2fa" className="label">
                 {t('redefinir2faCodigo')}
               </label>
               <input
                 id="codigo2fa"
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="one-time-code"
                 value={codigo2FA}
                 onChange={(evento) => setCodigo2FA(evento.target.value)}
