@@ -4,6 +4,7 @@
 
 ALTER TABLE "usuarios" ADD COLUMN "totp_segredo_enc" text;
 ALTER TABLE "usuarios" ADD COLUMN "totp_pendente_enc" text;
+ALTER TABLE "usuarios" ADD COLUMN "totp_pendente_expira_em" timestamp;
 ALTER TABLE "usuarios" ADD COLUMN "totp_ativado_em" timestamp;
 ALTER TABLE "usuarios" ADD COLUMN "totp_ultimo_contador" integer;
 
