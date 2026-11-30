@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { definirCookieDesafio2fa, definirCookieSessao } from '@/lib/auth/cookie'
+import { definirCookieDesafio2FA, definirCookieSessao } from '@/lib/auth/cookie'
 import { verificarSenha } from '@/lib/auth/password'
 import {
   MENSAGEM_BLOQUEIO,
@@ -11,7 +11,6 @@ import {
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
 import { criarSessao } from '@/lib/auth/session'
-import { criarDesafioTotp } from '@/lib/auth/totp-service'
 import { criarDesafioLogin2FA, doisFatoresAtivos } from '@/lib/auth/two-factor'
 import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
@@ -62,15 +61,11 @@ export async function POST(req: Request) {
 
   if (doisFatoresAtivos(usuario)) {
     const desafio = await criarDesafioLogin2FA(usuario.id)
-    return Response.json({ ok: true, requer2FA: true, desafio })
-  }
-
-  if (usuario.totpAtivadoEm) {
-    const desafio = await criarDesafioTotp(usuario.id)
-    const resposta = Response.json({ twoFactorRequired: true })
-    resposta.headers.append('Set-Cookie', definirCookieDesafio2fa(desafio))
+    const resposta = Response.json({ ok: true, requer2FA: true })
+    resposta.headers.append('Set-Cookie', definirCookieDesafio2FA(desafio))
     return resposta
   }
+
 
   const token = await criarSessao(usuario.id, usuario.empresaId)
   const resposta = Response.json({ ok: true })
