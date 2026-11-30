@@ -598,7 +598,7 @@
 
 /* Console administrativo: superfície própria, mantendo os tokens dos dois temas. */
 @layer components {
-  .admin-shell { max-width: 90rem; padding-top: 2rem; padding-bottom: 4rem; }
+  .admin-shell { width: min(100% - 2rem, 90rem); max-width: 90rem; margin-inline: auto; padding-top: 2rem; padding-bottom: 4rem; }
   .admin-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1.25rem; flex-wrap:wrap; }
   .admin-panel { min-width:0; border:1px solid var(--line); border-radius:1rem; background:var(--surface); box-shadow:var(--shadow); }
   .admin-demo-banner { display:flex; align-items:center; gap:.85rem; padding:1rem 1.1rem; border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line)); border-radius:1rem; background:var(--accent-soft); color:var(--fg); }
