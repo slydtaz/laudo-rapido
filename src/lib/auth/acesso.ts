@@ -14,6 +14,33 @@ export type Acesso = { usuarioId: string; empresaId: string; email: string }
 /** Resposta padrão para sessão válida com e-mail fora da allowlist. */
 export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 
+const METODOS_COM_MUTACAO = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Defesa CSRF para rotas autenticadas por cookie. Browsers modernos enviam
+ * Origin em mutações fetch/form; quando enviado, precisa ser exatamente a
+ * origem da aplicação. Também recusamos o Fetch Metadata "cross-site".
+ *
+ * Origin ausente continua aceito para clientes nativos/integrações antigas,
+ * que não usam cookies automaticamente como um browser.
+ */
+export function origemDeMutacaoNaoConfiavel(req: Request): boolean {
+  if (!METODOS_COM_MUTACAO.has(req.method.toUpperCase())) return false
+
+  if (req.headers.get('sec-fetch-site')?.toLowerCase() === 'cross-site') {
+    return true
+  }
+
+  const origin = req.headers.get('origin')
+  if (!origin) return false
+
+  try {
+    return origin === 'null' || new URL(origin).origin !== new URL(req.url).origin
+  } catch {
+    return true
+  }
+}
+
 async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   // A sessão guarda `usuarioId` como texto; `usuarios.id` é uuid.
   // O tenant retornado precisa ser o tenant atual do usuário no banco.
