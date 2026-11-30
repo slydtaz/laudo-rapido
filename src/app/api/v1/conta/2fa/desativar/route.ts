@@ -5,6 +5,7 @@ import { acessoOuErro } from '@/lib/auth/acesso'
 import {
   MENSAGEM_BLOQUEIO,
   chaveTentativa,
+  chaveTentativaConta,
   ipDaRequisicao,
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
@@ -23,10 +24,11 @@ export async function POST(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
 
-  const limite = await registrarTentativa(
-    chaveTentativa(ipDaRequisicao(req), `2fa-${resultado.acesso.usuarioId}`),
-  )
-  if (limite.bloqueado) {
+  const [limite, limiteConta] = await Promise.all([
+    registrarTentativa(chaveTentativa(ipDaRequisicao(req), `2fa-${resultado.acesso.usuarioId}`)),
+    registrarTentativa(chaveTentativaConta(resultado.acesso.usuarioId, '2fa-desativar')),
+  ])
+  if (limite.bloqueado || limiteConta.bloqueado) {
     return Response.json({ erro: MENSAGEM_BLOQUEIO }, { status: 429 })
   }
 
