@@ -46,7 +46,7 @@ export async function iniciarConfiguracao2FA(
   const segredo = gerarSegredoTotp()
   await db
     .update(usuarios)
-    .set({ totpPendenteEnc: criptografarSegredoTotp(segredo) })
+    .set({ totpPendenteEnc: criptografarSegredoTotp(segredo), totpPendenteExpiraEm: new Date(Date.now() + 10 * 60_000) })
     .where(and(eq(usuarios.id, usuarioId), isNull(usuarios.totpAtivadoEm)))
 
   return { ok: true, segredo, uri: uriTotp(segredo, email) }
@@ -65,7 +65,7 @@ export async function confirmarConfiguracao2FA(
       .limit(1)
       .for('update')
 
-    if (!usuario || !usuario.totpPendenteEnc || usuario.totpAtivadoEm) {
+    if (!usuario || !usuario.totpPendenteEnc || usuario.totpAtivadoEm || !usuario.totpPendenteExpiraEm || usuario.totpPendenteExpiraEm.getTime() <= Date.now()) {
       return { ok: false as const, erro: 'Inicie a configuração novamente.' }
     }
 
@@ -80,6 +80,7 @@ export async function confirmarConfiguracao2FA(
       .set({
         totpSegredoEnc: usuario.totpPendenteEnc,
         totpPendenteEnc: null,
+        totpPendenteExpiraEm: null,
         totpAtivadoEm: new Date(),
         totpUltimoContador: contador,
       })
@@ -145,7 +146,7 @@ async function consumirFatorNoExecutor(
 ): Promise<boolean> {
   const valor = codigo.trim()
   if (/^\d{6}$/.test(valor)) return consumirTotp(executor, usuario, valor)
-  if (/^[a-fA-F0-9]{4}(-[a-fA-F0-9]{4}){3}$/.test(valor)) {
+  if (/^[a-fA-F0-9]{4}(-[a-fA-F0-9]{4}){5}$/.test(valor)) {
     return consumirCodigoRecuperacao(executor, usuario.id, valor)
   }
   return false
@@ -256,6 +257,7 @@ export async function desativar2FA(
       .set({
         totpSegredoEnc: null,
         totpPendenteEnc: null,
+        totpPendenteExpiraEm: null,
         totpAtivadoEm: null,
         totpUltimoContador: null,
       })
