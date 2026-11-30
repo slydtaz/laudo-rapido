@@ -57,6 +57,7 @@ export async function iniciarConfiguracao2FA(
 export async function confirmarConfiguracao2FA(
   usuarioId: string,
   codigo: string,
+  tokenAtual: string | null = null,
 ): Promise<{ ok: true; codigosRecuperacao: string[] } | { ok: false; erro: string }> {
   const codigos = gerarCodigosRecuperacao()
   return db.transaction(async (tx) => {
@@ -94,6 +95,14 @@ export async function confirmarConfiguracao2FA(
         hash: hashCodigoRecuperacao(codigoRecuperacao),
       })),
     )
+
+    // Ao ativar 2FA, revoga sessões antigas para que aparelhos já conectados
+    // não permaneçam autenticados sem passar pelo novo segundo fator.
+    const hashesSessao = tokenAtual ? [tokenAtual, hashTokenSessao(tokenAtual)] : ['']
+    await tx.delete(sessoes).where(and(
+      eq(sessoes.usuarioId, usuarioId),
+      sql`${sessoes.id} NOT IN (${hashesSessao[0]}, ${hashesSessao[1] ?? hashesSessao[0]})`,
+    ))
 
     return { ok: true as const, codigosRecuperacao: codigos }
   })
