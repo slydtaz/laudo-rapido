@@ -47,6 +47,9 @@ describe('console administrativo (interface demonstrativa)', () => {
 
     expect(screen.getByRole('dialog', { name: 'Detalhes da ocorrência' })).toBeTruthy()
     expect(screen.getAllByText('203.0.113.24').length).toBeGreaterThan(1)
+    expect(screen.getByText('req_demo_7F2A')).toBeTruthy()
+    expect(screen.getByText('HTTP: 429')).toBeTruthy()
+    expect(screen.getByText('Rate limit / login')).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })
 
@@ -62,6 +65,16 @@ describe('console administrativo (interface demonstrativa)', () => {
     const bloquear = screen.getByRole('button', { name: 'Bloquear IP' })
     expect(bloquear.hasAttribute('disabled')).toBe(true)
     expect(screen.getByText(/Endereço reservado para exemplos/)).toBeTruthy()
+  })
+
+  it('mostra indicadores de saturação na área de APIs', async () => {
+    renderizarPainel()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'APIs' }))
+
+    expect(screen.getByText('Saturação da infraestrutura')).toBeTruthy()
+    expect(screen.getByText('Pool de conexões')).toBeTruthy()
+    expect(screen.getByText(/Indicadores ilustrativos de capacidade/)).toBeTruthy()
   })
 
   it('exibe apenas indicadores agregados na área de usuários', async () => {
