@@ -248,8 +248,8 @@ export default function AdminPage() {
   const botaoFecharRef = useRef<HTMLButtonElement | null>(null)
   const focoAnteriorRef = useRef<HTMLElement | null>(null)
 
-  function abrirOcorrencia(evento: (typeof EVENTS)[number]) {
-    focoAnteriorRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  function abrirOcorrencia(evento: (typeof EVENTS)[number], origem?: HTMLElement) {
+    focoAnteriorRef.current = origem ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
     setSelecionado(evento)
   }
 
@@ -375,7 +375,7 @@ export default function AdminPage() {
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{t('recentEvents')}</h2><button type="button" onClick={() => setAba('events')} className="text-xs font-semibold text-brand-strong">{t('viewAll')} →</button></div>
               <div className="mt-4 space-y-3">
-                {EVENTS.slice(0, 3).map((evento) => <button key={evento.id} type="button" onClick={() => abrirOcorrencia(evento)} className="admin-event-row w-full text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{evento.title}</span><span className="mt-1 block text-xs text-muted">{evento.ip} · {evento.time}</span></span>{severidade(evento.severity)}</button>)}
+                {EVENTS.slice(0, 3).map((evento) => <button key={evento.id} type="button" onClick={(event) => abrirOcorrencia(evento, event.currentTarget)} className="admin-event-row w-full text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{evento.title}</span><span className="mt-1 block text-xs text-muted">{evento.ip} · {evento.time}</span></span>{severidade(evento.severity)}</button>)}
               </div>
             </article>
           </section>
@@ -397,7 +397,7 @@ export default function AdminPage() {
           {cabecalhoSecao(t('trafficTitle'), t('trafficHint'))}
           <div className="admin-panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-semibold">{t('topSources')}</h2><p className="mt-1 text-xs text-muted">{t('syntheticNote')}</p></div><Badge tone="warning">{t('pending')}</Badge></div>
-            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{item.requests}</td><td className="font-mono text-xs">{item.route}</td><td>{item.seen}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={() => abrirOcorrencia(EVENTS.find((event) => event.ip === item.ip) ?? EVENTS[0])}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{item.requests}</td><td className="font-mono text-xs">{item.route}</td><td>{item.seen}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={(event) => abrirOcorrencia(EVENTS.find((itemEvent) => itemEvent.ip === item.ip) ?? EVENTS[0], event.currentTarget)}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <article className="admin-panel p-5"><div className="flex items-center gap-2"><Icon name="shield" /><h3 className="font-semibold">{t('response')}</h3></div><p className="mt-2 text-sm leading-relaxed text-muted">{t('responseHint')}</p><div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" disabled className="btn btn-ghost">{t('pending')}</button></div></article>
@@ -411,7 +411,7 @@ export default function AdminPage() {
           {cabecalhoSecao(t('recentEvents'), t('detailPending'))}
           <div className="admin-panel space-y-4 p-4 sm:p-5">
             <div className="grid gap-3 md:grid-cols-[1fr_auto]"><input className="input" type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder={t('search')} /><div className="flex flex-wrap gap-2">{['all', 'critical', 'high', 'medium', 'low'].map((value) => <button key={value} type="button" onClick={() => setFiltro(value)} aria-pressed={filtro === value} className={'btn min-h-10 px-3 text-xs ' + (filtro === value ? 'btn-primary' : 'btn-ghost')}>{value === 'all' ? t('all') : t(value)}</button>)}</div></div>
-            <div className="divide-y divide-line">{eventosVisiveis.map((evento) => <button key={evento.id} type="button" onClick={() => setSelecionado(evento)} className="admin-event-row w-full py-4 text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{evento.title}</span>{severidade(evento.severity)}</span><span className="mt-1 block truncate text-xs text-muted">{evento.ip} · {evento.route} · {evento.count}</span></span><span className="hidden text-xs text-muted sm:block">{evento.time}</span>{estado(evento.status)}</button>)}</div>
+            <div className="divide-y divide-line">{eventosVisiveis.map((evento) => <button key={evento.id} type="button" onClick={(event) => abrirOcorrencia(evento, event.currentTarget)} className="admin-event-row w-full py-4 text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{evento.title}</span>{severidade(evento.severity)}</span><span className="mt-1 block truncate text-xs text-muted">{evento.ip} · {evento.route} · {evento.count}</span></span><span className="hidden text-xs text-muted sm:block">{evento.time}</span>{estado(evento.status)}</button>)}</div>
             {eventosVisiveis.length === 0 && <p className="py-8 text-center text-sm text-muted">{t('noEvents')}</p>}
           </div>
         </section>
