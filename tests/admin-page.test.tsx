@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import AdminPage from '@/app/(app)/admin/page'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
+import NavegacaoApp from '@/components/NavegacaoApp'
+import { CHAVE_PREFERENCIAS, PREFERENCIAS_PADRAO } from '@/lib/config/preferencias'
 
 afterEach(() => {
   cleanup()
@@ -13,10 +15,20 @@ afterEach(() => {
 })
 
 function renderizarPainel() {
-  return render(createElement(ProvedorPreferencias, null, createElement(AdminPage)))
+  return render(createElement(ProvedorPreferencias, null, createElement('div', null, createElement(NavegacaoApp), createElement(AdminPage))))
 }
 
 describe('console administrativo (interface demonstrativa)', () => {
+  it('traduz a entrada do painel administrativo no idioma selecionado', async () => {
+    window.localStorage.setItem(
+      CHAVE_PREFERENCIAS,
+      JSON.stringify({ ...PREFERENCIAS_PADRAO, idioma: 'es' }),
+    )
+    renderizarPainel()
+
+    expect(await screen.findByRole('link', { name: /Administración/ })).toBeTruthy()
+  })
+
   it('identifica claramente que os dados são fictícios', async () => {
     renderizarPainel()
 
