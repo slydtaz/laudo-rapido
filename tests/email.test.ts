@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { enviarLink, montarLink } from '../src/lib/auth/email'
+import { enviarAvisoSeguranca, enviarLink, montarLink } from '../src/lib/auth/email'
 
 const ambienteOriginal = process.env.NODE_ENV
 const webhookOriginal = process.env.EMAIL_WEBHOOK_URL
+const appUrlOriginal = process.env.APP_URL
 
 afterEach(() => {
   process.env.NODE_ENV = ambienteOriginal
@@ -12,6 +13,8 @@ afterEach(() => {
   } else {
     process.env.EMAIL_WEBHOOK_URL = webhookOriginal
   }
+  if (appUrlOriginal === undefined) delete process.env.APP_URL
+  else process.env.APP_URL = appUrlOriginal
   vi.unstubAllGlobals()
 })
 
@@ -54,6 +57,30 @@ describe('remetente de links de autenticação', () => {
       assunto: 'Redefinição de senha',
       link: '/redefinir-senha?token=segredo-456',
     })
+    expect(corpo).not.toHaveProperty('token')
+  })
+
+  it('envia aviso de segurança sem incluir segredo ou código', async () => {
+    process.env.NODE_ENV = 'test'
+    process.env.EMAIL_WEBHOOK_URL = 'https://email.example/enviar'
+    process.env.APP_URL = 'https://laudo-rapido.vercel.app'
+    const buscar = vi.fn().mockResolvedValue(new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', buscar)
+
+    await expect(
+      enviarAvisoSeguranca('usuario@exemplo.local', 'autenticador_ativado'),
+    ).resolves.toBe(true)
+
+    const corpo = JSON.parse((buscar.mock.calls[0][1] as RequestInit).body as string)
+    expect(corpo).toMatchObject({
+      para: 'usuario@exemplo.local',
+      assunto: 'Autenticador ativado na sua conta LaudoRápido',
+      evento: 'autenticador_ativado',
+      link: 'https://laudo-rapido.vercel.app/conta',
+    })
+    expect(corpo.mensagem).toContain('verificação em duas etapas')
+    expect(corpo).not.toHaveProperty('segredo')
+    expect(corpo).not.toHaveProperty('codigo')
     expect(corpo).not.toHaveProperty('token')
   })
 
