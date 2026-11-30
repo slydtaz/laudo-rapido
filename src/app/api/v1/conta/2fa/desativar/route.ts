@@ -14,6 +14,7 @@ import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
 import { extrairTokenCookie } from '@/lib/auth/session'
 import { desativar2FA } from '@/lib/auth/two-factor'
+import { enviarAvisoSeguranca } from '@/lib/auth/email'
 
 const esquema = z.object({
   senhaAtual: z.string().max(128).optional(),
@@ -48,5 +49,6 @@ export async function POST(req: Request) {
 
   const ok = await desativar2FA(resultado.acesso.usuarioId, dados.data.codigo, extrairTokenCookie(req))
   if (!ok) return Response.json({ erro: 'Código inválido ou autenticação em duas etapas não está ativa.' }, { status: 401 })
+  await enviarAvisoSeguranca(resultado.acesso.email, 'autenticador_desativado')
   return Response.json({ ok: true })
 }
