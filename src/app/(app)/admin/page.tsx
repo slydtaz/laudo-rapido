@@ -7,6 +7,7 @@ import { usePreferencias } from '@/components/ProvedorPreferencias'
 
 type Aba = 'overview' | 'traffic' | 'events' | 'apis' | 'users' | 'integrity' | 'audit'
 type Severidade = 'critical' | 'high' | 'medium' | 'low'
+type Evento = { id: string; title: string; ip: string; route: string; severity: Severidade; status: 'open' | 'investigating' | 'mitigated'; time: string; count: string; detail: string; requestId: string; traceId: string; method: 'GET' | 'POST'; httpStatus: number; service: string; signal: string }
 
 const TEXTOS: Record<string, Record<string, string>> = {
   ptBR: {
@@ -22,6 +23,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     details: 'Detalhes da ocorrência', close: 'Fechar', evidence: 'Evidências', timeline: 'Linha do tempo', related: 'Requisições relacionadas',
     apisTitle: 'Saúde dos endpoints', apisHint: 'Latência, erros e volume por rota. Valores ilustrativos.',
     method: 'Método', latency: 'Latência p95', errorRate: 'Taxa de erro', health: 'Saúde',
+    requestId: 'ID de correlação', httpStatus: 'Status HTTP', service: 'Serviço', signal: 'Sinal detectado', saturation: 'Saturação da infraestrutura', cpu: 'CPU', dbPool: 'Pool de conexões', storage: 'Armazenamento', queue: 'Fila de tarefas', capacityNote: 'Indicadores ilustrativos de capacidade. Não representam métricas reais.',
     usersTitle: 'Visão agregada de usuários', usersHint: 'Somente indicadores estatísticos. Nenhum dado pessoal individual é exibido.',
     totalAccounts: 'Contas cadastradas', activeSessions: 'Sessões ativas', mfa: 'Adoção de MFA', newAccounts: 'Novas contas (7d)',
     privacy: 'Privacidade por padrão', privacyText: 'Esta tela não mostra nomes, e-mails, documentos, telefones ou conteúdo de contas. Métricas individuais exigiriam justificativa e controle de acesso.',
@@ -53,6 +55,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     details: 'Incident details', close: 'Close', evidence: 'Evidence', timeline: 'Timeline', related: 'Related requests',
     apisTitle: 'Endpoint health', apisHint: 'Latency, errors and volume by route. Illustrative values.',
     method: 'Method', latency: 'p95 latency', errorRate: 'Error rate', health: 'Health',
+    requestId: 'Correlation ID', httpStatus: 'HTTP status', service: 'Service', signal: 'Detected signal', saturation: 'Infrastructure saturation', cpu: 'CPU', dbPool: 'Database pool', storage: 'Storage', queue: 'Job queue', capacityNote: 'Illustrative capacity indicators. These are not real metrics.',
     usersTitle: 'Aggregated user view', usersHint: 'Statistics only. No individual personal data is displayed.',
     totalAccounts: 'Registered accounts', activeSessions: 'Active sessions', mfa: 'MFA adoption', newAccounts: 'New accounts (7d)',
     privacy: 'Privacy by default', privacyText: 'This screen does not show names, emails, documents, phone numbers or account contents. Individual metrics require a justified purpose and access controls.',
@@ -84,6 +87,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     details: 'Detalles del incidente', close: 'Cerrar', evidence: 'Evidencias', timeline: 'Línea de tiempo', related: 'Solicitudes relacionadas',
     apisTitle: 'Salud de endpoints', apisHint: 'Latencia, errores y volumen por ruta. Valores ilustrativos.',
     method: 'Método', latency: 'Latencia p95', errorRate: 'Tasa de error', health: 'Salud',
+    requestId: 'ID de correlación', httpStatus: 'Estado HTTP', service: 'Servicio', signal: 'Señal detectada', saturation: 'Saturación de infraestructura', cpu: 'CPU', dbPool: 'Pool de conexiones', storage: 'Almacenamiento', queue: 'Cola de tareas', capacityNote: 'Indicadores ilustrativos de capacidad. No son métricas reales.',
     usersTitle: 'Vista agregada de usuarios', usersHint: 'Solo indicadores estadísticos. No se muestran datos personales individuales.',
     totalAccounts: 'Cuentas registradas', activeSessions: 'Sesiones activas', mfa: 'Adopción de MFA', newAccounts: 'Nuevas cuentas (7d)',
     privacy: 'Privacidad por defecto', privacyText: 'Esta pantalla no muestra nombres, correos, documentos, teléfonos ni contenido de cuentas. Las métricas individuales requieren justificación y controles de acceso.',
@@ -115,6 +119,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     details: 'Détails de l’incident', close: 'Fermer', evidence: 'Preuves', timeline: 'Chronologie', related: 'Requêtes associées',
     apisTitle: 'État des endpoints', apisHint: 'Latence, erreurs et volume par route. Valeurs indicatives.',
     method: 'Méthode', latency: 'Latence p95', errorRate: 'Taux d’erreur', health: 'État',
+    requestId: 'ID de corrélation', httpStatus: 'Statut HTTP', service: 'Service', signal: 'Signal détecté', saturation: 'Saturation de l’infrastructure', cpu: 'CPU', dbPool: 'Pool de connexions', storage: 'Stockage', queue: 'File de tâches', capacityNote: 'Indicateurs de capacité illustratifs. Ce ne sont pas des métriques réelles.',
     usersTitle: 'Vue agrégée des utilisateurs', usersHint: 'Indicateurs statistiques uniquement. Aucune donnée personnelle individuelle.',
     totalAccounts: 'Comptes inscrits', activeSessions: 'Sessions actives', mfa: 'Adoption MFA', newAccounts: 'Nouveaux comptes (7j)',
     privacy: 'Confidentialité par défaut', privacyText: 'Cette page ne montre ni noms, e-mails, documents, téléphones ni contenu de compte. Les métriques individuelles exigent une justification et des contrôles d’accès.',
@@ -146,6 +151,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     details: 'Vorfallsdetails', close: 'Schließen', evidence: 'Belege', timeline: 'Zeitachse', related: 'Zugehörige Anfragen',
     apisTitle: 'Endpoint-Zustand', apisHint: 'Latenz, Fehler und Volumen je Route. Beispielwerte.',
     method: 'Methode', latency: 'p95-Latenz', errorRate: 'Fehlerrate', health: 'Zustand',
+    requestId: 'Korrelations-ID', httpStatus: 'HTTP-Status', service: 'Dienst', signal: 'Erkanntes Signal', saturation: 'Infrastrukturauslastung', cpu: 'CPU', dbPool: 'Datenbank-Pool', storage: 'Speicher', queue: 'Aufgabenwarteschlange', capacityNote: 'Beispielhafte Kapazitätsindikatoren. Keine realen Messwerte.',
     usersTitle: 'Aggregierte Benutzeransicht', usersHint: 'Nur statistische Kennzahlen. Keine individuellen personenbezogenen Daten.',
     totalAccounts: 'Registrierte Konten', activeSessions: 'Aktive Sitzungen', mfa: 'MFA-Nutzung', newAccounts: 'Neue Konten (7T)',
     privacy: 'Datenschutz standardmäßig', privacyText: 'Diese Ansicht zeigt keine Namen, E-Mails, Dokumente, Telefonnummern oder Kontoinhalte. Individuelle Kennzahlen benötigen Zweckbindung und Zugriffskontrollen.',
@@ -172,11 +178,17 @@ const IP_ROWS = [
   { ip: '198.51.100.18', requests: '5.180', route: '/api/v1/visitas/sync', seen: 'há 4 min', level: 'medium' as Severidade, country: 'US', note: 'Volume elevado em rota de sincronização' },
   { ip: '192.0.2.77', requests: '2.940', route: '/api/v1/conta', seen: 'há 8 min', level: 'low' as Severidade, country: 'BR', note: 'Pico isolado, sem confirmação de abuso' },
 ]
-const EVENTS: Array<{ id: string; title: string; ip: string; route: string; severity: Severidade; status: 'open' | 'investigating' | 'mitigated'; time: string; count: string; detail: string }> = [
-  { id: 'EVT-2048', title: 'Pico de requisições', ip: '203.0.113.24', route: '/api/v1/auth/login', severity: 'high', status: 'investigating', time: '16:42:08', count: '1.240 req / 5 min', detail: 'Sequência de tentativas de autenticação acima do padrão demonstrativo. É necessário correlacionar falhas, sessões e origem antes de classificar como ataque.' },
-  { id: 'EVT-2047', title: 'Limite de taxa excedido', ip: '198.51.100.18', route: '/api/v1/visitas/sync', severity: 'medium', status: 'open', time: '16:37:51', count: '860 req / 5 min', detail: 'Volume elevado de sincronização. Pode representar retry legítimo de cliente offline ou automação abusiva; verificar distribuição temporal e respostas do servidor.' },
-  { id: 'EVT-2046', title: 'Falhas de autenticação', ip: '203.0.113.24', route: '/api/v1/auth/login', severity: 'high', status: 'open', time: '16:31:19', count: '38 falhas / 3 min', detail: 'Falhas consecutivas em autenticação. Não exibir identificadores de contas no painel agregado; investigação detalhada exige trilha autorizada.' },
-  { id: 'EVT-2045', title: 'Varredura de rotas', ip: '192.0.2.77', route: '/api/v1/unknown', severity: 'low', status: 'mitigated', time: '15:58:02', count: '74 rotas / 2 min', detail: 'Amostra de caminhos inexistentes. O padrão pode vir de crawler, scanner legítimo ou reconhecimento automatizado.' },
+const EVENTS: Evento[] = [
+  { id: 'EVT-2048', title: 'Pico de requisições', ip: '203.0.113.24', route: '/api/v1/auth/login', severity: 'high', status: 'investigating', time: '16:42:08', count: '1.240 req / 5 min', detail: 'Sequência de tentativas de autenticação acima do padrão demonstrativo. É necessário correlacionar falhas, sessões e origem antes de classificar como ataque.', requestId: 'req_demo_7F2A', traceId: 'trace_demo_91AC', method: 'POST', httpStatus: 429, service: 'Auth API', signal: 'Rate limit / login' },
+  { id: 'EVT-2047', title: 'Limite de taxa excedido', ip: '198.51.100.18', route: '/api/v1/visitas/sync', severity: 'medium', status: 'open', time: '16:37:51', count: '860 req / 5 min', detail: 'Volume elevado de sincronização. Pode representar retry legítimo de cliente offline ou automação abusiva; verificar distribuição temporal e respostas do servidor.', requestId: 'req_demo_61B4', traceId: 'trace_demo_33D0', method: 'POST', httpStatus: 429, service: 'Sync API', signal: 'Burst de requisições' },
+  { id: 'EVT-2046', title: 'Falhas de autenticação', ip: '203.0.113.24', route: '/api/v1/auth/login', severity: 'high', status: 'open', time: '16:31:19', count: '38 falhas / 3 min', detail: 'Falhas consecutivas em autenticação. Não exibir identificadores de contas no painel agregado; investigação detalhada exige trilha autorizada.', requestId: 'req_demo_0A81', traceId: 'trace_demo_6E42', method: 'POST', httpStatus: 401, service: 'Auth API', signal: 'Falha de autenticação' },
+  { id: 'EVT-2045', title: 'Varredura de rotas', ip: '192.0.2.77', route: '/api/v1/unknown', severity: 'low', status: 'mitigated', time: '15:58:02', count: '74 rotas / 2 min', detail: 'Amostra de caminhos inexistentes. O padrão pode vir de crawler, scanner legítimo ou reconhecimento automatizado.', requestId: 'req_demo_4C19', traceId: 'trace_demo_8D31', method: 'GET', httpStatus: 404, service: 'Edge / Router', signal: 'Varredura de caminhos' },
+]
+const SATURATION_ROWS = [
+  { key: 'cpu', value: 62 },
+  { key: 'dbPool', value: 71 },
+  { key: 'storage', value: 38 },
+  { key: 'queue', value: 24 },
 ]
 const API_ROWS = [
   { method: 'POST', route: '/api/v1/auth/login', volume: '12,8 mil', latency: '184 ms', errors: '2,4%', health: 'warn' },
@@ -277,7 +289,7 @@ export default function AdminPage() {
   }, [selecionado])
 
   const eventosVisiveis = useMemo(() => EVENTS.filter((evento) => {
-    const combinaBusca = (evento.title + ' ' + evento.ip + ' ' + evento.route + ' ' + evento.id).toLowerCase().includes(busca.toLowerCase())
+    const combinaBusca = (evento.title + ' ' + evento.ip + ' ' + evento.route + ' ' + evento.id + ' ' + evento.requestId + ' ' + evento.service).toLowerCase().includes(busca.toLowerCase())
     return combinaBusca && (filtro === 'all' || evento.severity === filtro)
   }), [busca, filtro])
 
