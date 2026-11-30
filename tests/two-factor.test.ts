@@ -148,9 +148,19 @@ describe('autenticador TOTP e recuperação', () => {
     expect(cookieDesafio).toContain('desafio_2fa=')
     expect(cookieDesafio).not.toContain('sessao=')
     expect(await db.select().from(sessoes)).toHaveLength(0)
+    const corpoLogin = await respostaSenha.clone().json() as Record<string, unknown>
+    expect(corpoLogin).not.toHaveProperty('desafio')
+    expect(corpoLogin).not.toHaveProperty('challenge')
 
     vi.setSystemTime(new Date(Date.now() + 30_000))
     const codigo = codigoAtual(segredo)
+    const semCookie = await verificarLogin2FA(request({
+      codigo,
+      desafio: cookieDesafio.split(';')[0].split('=')[1],
+    }))
+    expect(semCookie.status).toBe(401)
+    expect(await db.select().from(sessoes)).toHaveLength(0)
+
     const respostaFator = await verificarLogin2FA(request(
       { codigo },
       cookieDesafio.split(';')[0],
