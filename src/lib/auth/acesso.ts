@@ -14,6 +14,28 @@ export type Acesso = { usuarioId: string; empresaId: string; email: string }
 /** Resposta padrão para sessão válida sem autorização. */
 export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 
+const METODOS_COM_MUTACAO = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Defesa CSRF para rotas autenticadas por cookie. Rejeita origem explícita
+ * diferente da origem da requisição e Fetch Metadata cross-site.
+ * Origin ausente é permitido para clientes nativos/legados que não dependem
+ * de cookies enviados automaticamente pelo navegador.
+ */
+export function origemDeMutacaoNaoConfiavel(req: Request): boolean {
+  if (!METODOS_COM_MUTACAO.has(req.method.toUpperCase())) return false
+  if (req.headers.get('sec-fetch-site')?.toLowerCase() === 'cross-site') return true
+
+  const origin = req.headers.get('origin')
+  if (!origin) return false
+
+  try {
+    return origin === 'null' || new URL(origin).origin !== new URL(req.url).origin
+  } catch {
+    return true
+  }
+}
+
 async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   // A sessão guarda `usuarioId` como texto; `usuarios.id` é uuid.
   const [usuario] = await db
@@ -55,6 +77,10 @@ export async function exigirAcesso(req: Request): Promise<Acesso | null> {
 export async function acessoOuErro(
   req: Request,
 ): Promise<{ acesso: Acesso } | { resposta: Response }> {
+  if (origemDeMutacaoNaoConfiavel(req)) {
+    return { resposta: Response.json({ erro: 'Origem não permitida.' }, { status: 403 }) }
+  }
+
   const sessao = await lerSessao(req)
   if (!sessao) {
     return { resposta: Response.json(ERRO_SESSAO, { status: 401 }) }
