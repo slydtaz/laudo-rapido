@@ -16,9 +16,9 @@ import { POST as postSync } from '../src/app/api/v1/visitas/sync/route'
 import { COOKIE_SESSAO, criarSessao } from '../src/lib/auth/session'
 import { sincronizarLote } from '../src/lib/visita/sync'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { listarVisitas } from '../src/lib/visita/service'
+import { listarVisitas, ModeloNaoEncontrado } from '../src/lib/visita/service'
 import { TAMANHO_MAXIMO_FOTO_BYTES, TamanhoMidiaExcedido } from '../src/lib/storage/client'
-import { assinaturas, empresas, fotos, usuarios, visitas } from '../src/lib/db/schema'
+import { assinaturas, empresas, fotos, modelosVisita, usuarios, visitas } from '../src/lib/db/schema'
 
 beforeEach(() => {
   mocks.salvarFoto.mockReset()
@@ -127,6 +127,73 @@ describe('sincronização', () => {
 
       expect(resposta.status).toBe(400)
       expect(mocks.salvarFoto).not.toHaveBeenCalled()
+      expect(await db.select().from(visitas)).toHaveLength(0)
+    } finally {
+      if (emailPermitidoOriginal === undefined) delete process.env.EMAIL_PERMITIDO
+      else process.env.EMAIL_PERMITIDO = emailPermitidoOriginal
+    }
+  })
+
+  it('rejeita modelo de outro tenant na sincronização antes de inserir visita', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const [empresaA] = await db.insert(empresas).values({ nome: 'Empresa A' }).returning()
+    const [empresaB] = await db.insert(empresas).values({ nome: 'Empresa B' }).returning()
+    const [modeloB] = await db
+      .insert(modelosVisita)
+      .values({ empresaId: empresaB.id, nome: 'Modelo da Empresa B', campos: [] })
+      .returning()
+
+    await expect(
+      sincronizarLote(
+        [{
+          ...base,
+          clientId: '99999999-9999-4999-8999-999999999999',
+          modeloId: modeloB.id,
+        }],
+        empresaA.id,
+      ),
+    ).rejects.toBeInstanceOf(ModeloNaoEncontrado)
+
+    expect(await db.select().from(visitas)).toHaveLength(0)
+  })
+
+  it('devolve 404 na API quando o modelo pertence a outra empresa', async () => {
+    const emailPermitidoOriginal = process.env.EMAIL_PERMITIDO
+    process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
+    try {
+      setBancoAtivo(await criarBancoTeste())
+      const [empresaA] = await db.insert(empresas).values({ nome: 'Empresa A' }).returning()
+      const [empresaB] = await db.insert(empresas).values({ nome: 'Empresa B' }).returning()
+      const [usuario] = await db
+        .insert(usuarios)
+        .values({
+          empresaId: empresaA.id,
+          email: 'macedoartur1250@gmail.com',
+          emailVerificadoEm: new Date(),
+        })
+        .returning()
+      const [modeloB] = await db
+        .insert(modelosVisita)
+        .values({ empresaId: empresaB.id, nome: 'Modelo privado B', campos: [] })
+        .returning()
+      const token = await criarSessao(usuario.id, empresaA.id)
+
+      const resposta = await postSync(new Request('http://localhost/api/v1/visitas/sync', {
+        method: 'POST',
+        headers: {
+          cookie: `${COOKIE_SESSAO}=${token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify([{
+          clientId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          dados: base.dados,
+          capturadoEm: base.capturadoEm.toISOString(),
+          modeloId: modeloB.id,
+        }]),
+      }))
+
+      expect(resposta.status).toBe(404)
+      expect(await resposta.json()).toEqual({ erro: 'Modelo de visita não encontrado.' })
       expect(await db.select().from(visitas)).toHaveLength(0)
     } finally {
       if (emailPermitidoOriginal === undefined) delete process.env.EMAIL_PERMITIDO

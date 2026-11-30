@@ -1,6 +1,6 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { visitaDto } from '@/lib/visita/dto'
-import { criarVisita, criarVisitaSchema, listarVisitas } from '@/lib/visita/service'
+import { criarVisita, criarVisitaSchema, listarVisitas, ModeloNaoEncontrado } from '@/lib/visita/service'
 
 export async function GET(req: Request) {
   const resultado = await acessoOuErro(req)
@@ -29,6 +29,13 @@ export async function POST(req: Request) {
   }
 
   // RF-08: o tenant vem da sessão; qualquer empresaId no corpo é ignorado.
-  const visita = await criarVisita(dados.data, acesso.empresaId)
-  return Response.json({ visita: visitaDto(visita) }, { status: 201 })
+  try {
+    const visita = await criarVisita(dados.data, acesso.empresaId)
+    return Response.json({ visita: visitaDto(visita) }, { status: 201 })
+  } catch (erro) {
+    if (erro instanceof ModeloNaoEncontrado) {
+      return Response.json({ erro: 'Modelo de visita não encontrado.' }, { status: 404 })
+    }
+    throw erro
+  }
 }
