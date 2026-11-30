@@ -297,7 +297,7 @@ export default function PaginaConta() {
           </div>
           <p className="text-sm leading-relaxed text-muted">{t('conta2faDescricao')}</p>
 
-          {!perfil.doisFatoresAtivo && !segredoPendente2FA && (
+          {!perfil.doisFatoresAtivo && perfil.provedor === 'senha' && !segredoPendente2FA && (
             <div className="space-y-3">
               <label htmlFor="senhaConfig2FA" className="label">{t('conta2faSenhaAtual')}</label>
               <input id="senhaConfig2FA" type="password" autoComplete="current-password" className="input"
@@ -305,6 +305,10 @@ export default function PaginaConta() {
               <button type="button" className="btn btn-primary min-h-11" disabled={!senhaConfig2FA}
                 onClick={() => void iniciarAutenticador()}>{t('conta2faIniciar')}</button>
             </div>
+          )}
+
+          {!perfil.doisFatoresAtivo && perfil.provedor === 'google' && !segredoPendente2FA && (
+            <p className="text-sm text-muted">{t('conta2faSenhaNecessaria')}</p>
           )}
 
           {segredoPendente2FA && (
