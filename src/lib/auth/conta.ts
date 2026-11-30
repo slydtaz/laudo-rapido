@@ -1,7 +1,7 @@
 import { and, count, eq, gt, isNull, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { codigosRecuperacao, empresas, sessoes, tokensAuth, usuarios } from '../db/schema'
+import { codigosRecuperacao, desafios2fa, empresas, sessoes, tokensAuth, usuarios } from '../db/schema'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
@@ -237,6 +237,8 @@ export async function redefinirSenha(
 
     await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, usuario.id))
     await tx.delete(sessoes).where(eq(sessoes.usuarioId, usuario.id))
+    // Desafios emitidos com a credencial anterior não podem sobreviver à troca.
+    await tx.delete(desafios2fa).where(eq(desafios2fa.usuarioId, usuario.id))
     return usuario.id
   })
 
@@ -419,6 +421,7 @@ export async function trocarSenha(
       if (!codigo2fa || !(await consumirFatorNaTransacao(tx, usuario, codigo2fa))) return false
     }
     await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, usuarioId))
+    await tx.delete(desafios2fa).where(eq(desafios2fa.usuarioId, usuarioId))
     const tokenAtualHash = tokenAtual ? hashTokenSessao(tokenAtual) : ''
     await tx.delete(sessoes).where(
       and(
