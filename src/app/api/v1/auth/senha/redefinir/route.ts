@@ -11,6 +11,7 @@ import {
 const esquema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   senha: z.string().min(8).max(128),
+  codigo2fa: z.string().trim().min(6).max(29).optional(),
 })
 
 export async function POST(req: Request) {
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, erro: MENSAGEM_BLOQUEIO }, { status: 429 })
   }
 
-  const resultado = await redefinirSenha(dados.data.token, dados.data.senha)
+  const resultado = await redefinirSenha(dados.data.token, dados.data.senha, dados.data.codigo2fa)
   if (!resultado.ok) {
     return Response.json({ ok: false, erro: resultado.erro }, { status: 400 })
   }
