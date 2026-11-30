@@ -25,7 +25,8 @@ describe('runner de migrações', () => {
       '0002_sessoes.sql',
       '0003_auth.sql',
       '0004_tentativas_login.sql',
-      '0005_configuracao_app.sql',\n      '0006_two_factor_auth.sql',
+      '0005_configuracao_app.sql',
+      '0006_two_factor_auth.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)
@@ -46,7 +47,9 @@ describe('runner de migrações', () => {
         'assinaturas',
         'sessoes',
         'tokens_auth',
-        'tentativas_login',\n        'desafios_2fa',\n        'codigos_recuperacao',
+        'tentativas_login',
+        'desafios_2fa',
+        'codigos_recuperacao',
         TABELA_CONTROLE_MIGRACOES,
       ]),
     )
