@@ -342,6 +342,8 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
       criadoEm: usuarios.criadoEm,
       totpSegredoEnc: usuarios.totpSegredoEnc,
       totpAtivadoEm: usuarios.totpAtivadoEm,
+      totpSegredoEnc: usuarios.totpSegredoEnc,
+      totpAtivadoEm: usuarios.totpAtivadoEm,
     })
     .from(usuarios)
     .innerJoin(empresas, eq(usuarios.empresaId, empresas.id))
@@ -354,6 +356,10 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
   const doisFatoresAtivo = Boolean(linha.totpSegredoEnc && linha.totpAtivadoEm)
   const [recuperacao] = await db
     .select({ restantes: count() })
+    .from(codigosRecuperacao)
+    .where(and(eq(codigosRecuperacao.usuarioId, usuarioId), isNull(codigosRecuperacao.usadoEm)))
+
+  const codigosPendentes = await db.select({ id: codigosRecuperacao.id })
     .from(codigosRecuperacao)
     .where(and(eq(codigosRecuperacao.usuarioId, usuarioId), isNull(codigosRecuperacao.usadoEm)))
 
