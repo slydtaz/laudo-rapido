@@ -25,6 +25,7 @@ vi.mock('../src/lib/offline/db', () => ({
   fila: {
     visitas: {
       get: (id: string) => Promise.resolve(estado.visitas.get(id)),
+      delete: (id: string) => { estado.visitas.delete(id); return Promise.resolve() },
       put: (visita: { clientId: string }) => {
         estado.visitas.set(visita.clientId, visita)
         return Promise.resolve(visita.clientId)
@@ -148,6 +149,7 @@ describe('fila offline', () => {
     expect(resultado.entregas.map((entrega) => entrega.clientId)).toEqual([id1, id2])
     expect(resultado.entregas.every((entrega) => entrega.empresaId === EMPRESA_A)).toBe(true)
     expect(await pendenciasRestantes(EMPRESA_A)).toBe(0)
+    expect(estado.visitas.size).toBe(0)
     expect((await entregasSalvas(EMPRESA_A)).map((entrega) => entrega.token)).toEqual([
       `token-${id2}`,
       `token-${id1}`,
@@ -187,6 +189,7 @@ describe('fila offline', () => {
     expect(segunda.enviadas).toBe(1)
     expect(segunda.entregas[0].token).toBe('token-original')
     expect(await pendenciasRestantes(EMPRESA_A)).toBe(0)
+    expect(estado.visitas.has(id)).toBe(false)
   })
 
   it('não envia nem expõe pendências/links de outro tenant no mesmo aparelho', async () => {
