@@ -5,15 +5,8 @@ import { codigosRecuperacao, empresas, sessoes, tokensAuth, usuarios } from '../
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
-import { hashToken } from './tokens'
 import { consumirFatorNaTransacao, doisFatoresAtivos, validarFatorSemConsumir } from './two-factor'
-import { requer2FA, verificarFatorDaConta } from './two-factor'
-import {
-  consumirToken,
-  criarTokenComCooldown,
-  hashToken,
-  type TipoToken,
-} from './tokens'
+import { consumirToken, criarTokenComCooldown, hashToken, type TipoToken } from './tokens'
 
 const SENHA_CURTA = 'A senha precisa ter pelo menos 8 caracteres.'
 const LINK_INVALIDO = 'Link inválido ou expirado.'
@@ -342,8 +335,6 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
       criadoEm: usuarios.criadoEm,
       totpSegredoEnc: usuarios.totpSegredoEnc,
       totpAtivadoEm: usuarios.totpAtivadoEm,
-      totpSegredoEnc: usuarios.totpSegredoEnc,
-      totpAtivadoEm: usuarios.totpAtivadoEm,
     })
     .from(usuarios)
     .innerJoin(empresas, eq(usuarios.empresaId, empresas.id))
@@ -359,9 +350,6 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
     .from(codigosRecuperacao)
     .where(and(eq(codigosRecuperacao.usuarioId, usuarioId), isNull(codigosRecuperacao.usadoEm)))
 
-  const codigosPendentes = await db.select({ id: codigosRecuperacao.id })
-    .from(codigosRecuperacao)
-    .where(and(eq(codigosRecuperacao.usuarioId, usuarioId), isNull(codigosRecuperacao.usadoEm)))
 
   return {
     nome: linha.nome ?? '',
