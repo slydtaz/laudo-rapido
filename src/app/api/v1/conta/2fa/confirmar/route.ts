@@ -10,6 +10,7 @@ import {
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
 import { confirmarConfiguracao2FA } from '@/lib/auth/two-factor'
+import { enviarAvisoSeguranca } from '@/lib/auth/email'
 
 const esquema = z.object({ codigo: z.string().regex(/^\d{6}$/) }).strict()
 
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
   try {
     const confirmacao = await confirmarConfiguracao2FA(resultado.acesso.usuarioId, dados.data.codigo, extrairTokenCookie(req))
     if (!confirmacao.ok) return Response.json({ erro: confirmacao.erro }, { status: 400 })
+    await enviarAvisoSeguranca(resultado.acesso.email, 'autenticador_ativado')
     return Response.json({ ok: true, codigosRecuperacao: confirmacao.codigosRecuperacao })
   } catch {
     return Response.json({ erro: 'Não foi possível confirmar o autenticador. Verifique a configuração do servidor.' }, { status: 503 })
