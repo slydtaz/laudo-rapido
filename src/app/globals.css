@@ -8,6 +8,10 @@
   --fg: #0d1b2a;
   --muted: #485b68;
   --line: #d8e2e6;
+  /* Papel da assinatura: sempre claro nos dois temas. O PNG exportado tem fundo
+     transparente e vai para um PDF branco; tinta escura sobre surface escura
+     ficaria invisível na tela. */
+  --papel: #ffffff;
   --brand: #0f766e;
   --brand-strong: #115e59;
   --brand-soft: #d9f0ec;
@@ -32,6 +36,7 @@
   --fg: #f2f7f7;
   --muted: #aec0c8;
   --line: #273842;
+  --papel: #ffffff;
   --brand: #2dd4bf;
   --brand-strong: #5eead4;
   --brand-soft: #103733;
@@ -58,6 +63,7 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-papel: var(--papel);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);

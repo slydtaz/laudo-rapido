@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { useToast } from '@/components/ToastProvider'
+import { usePreferencias } from '@/components/ProvedorPreferencias'
+import { formatarData } from '@/lib/i18n/datas'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
@@ -18,6 +20,7 @@ type Perfil = {
 
 export default function PaginaConta() {
   const t = useT()
+  const { preferencias } = usePreferencias()
   const { avisar } = useToast()
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -129,7 +132,7 @@ export default function PaginaConta() {
             </p>
             <p className="text-xs text-muted">
               {t('contaCriado', {
-                data: new Date(perfil.criadoEm).toLocaleDateString(),
+                data: formatarData(perfil.criadoEm, preferencias.idioma),
               })}
             </p>
           </section>

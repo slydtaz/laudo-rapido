@@ -15,6 +15,10 @@ type AssinaturaCanvasProps = {
 const LARGURA = 1200
 const ALTURA = 400
 
+// Tinta fixa e escura: o PNG sai com fundo transparente e é composto sobre o
+// papel branco do laudo. Trocar a cor pelo tema inverteria o PDF no tema escuro.
+const COR_TINTA = '#111827'
+
 /**
  * Área de assinatura reutilizável. Não depende de rota nem de rede: devolve o
  * PNG como Blob para que o chamador enfileire com a visita (caminho offline).
@@ -65,7 +69,7 @@ export default function AssinaturaCanvas({ onAssinatura }: AssinaturaCanvasProps
     setPodeConfirmar(true)
     setCapturada(false)
     setErro(null)
-    ctx.strokeStyle = '#111827'
+    ctx.strokeStyle = COR_TINTA
     ctx.lineWidth = 6
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
@@ -132,7 +136,7 @@ export default function AssinaturaCanvas({ onAssinatura }: AssinaturaCanvasProps
         <p className="text-xs leading-relaxed text-muted">{t('visitaAssinaturaDica')}</p>
       </div>
       <div
-        className="overflow-hidden rounded-xl border border-line bg-surface transition-colors focus-within:border-brand"
+        className="overflow-hidden rounded-xl border border-line bg-papel transition-colors focus-within:border-brand"
         style={{ boxShadow: 'var(--shadow)' }}
       >
         <canvas

@@ -6,19 +6,11 @@ import { useMemo, useState } from 'react'
 import Skeleton from '@/components/Skeleton'
 import { useToast } from '@/components/ToastProvider'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
-import type { Idioma } from '@/lib/config/preferencias'
+import { formatarData, formatarHora } from '@/lib/i18n/datas'
 import { useT, type Tradutor } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 import { filtrarVisitas, type StatusHistorico, type VisitaHistorico } from '@/lib/visita/filtro'
 import { useVisitas } from '@/lib/visita/useVisitas'
-
-const LOCAIS: Record<Idioma, string> = {
-  ptBR: 'pt-BR',
-  en: 'en',
-  es: 'es',
-  fr: 'fr',
-  de: 'de',
-}
 
 const FILTROS: StatusHistorico[] = ['todos', 'sincronizada', 'entregue', 'rascunho']
 
@@ -45,7 +37,6 @@ export default function HistoricoPage() {
   const { visitas, carregando, falhou, atualizadoEm, recarregar } = useVisitas()
   const [termo, setTermo] = useState('')
   const [status, setStatus] = useState<StatusHistorico>('todos')
-
   const visiveis = useMemo(
     () => filtrarVisitas(visitas, termo, status),
     [visitas, termo, status],
@@ -62,12 +53,8 @@ export default function HistoricoPage() {
     })
   }
 
-  const formatoData = new Intl.DateTimeFormat(LOCAIS[preferencias.idioma], {
-    dateStyle: 'medium',
-  })
-  const formatoHora = new Intl.DateTimeFormat(LOCAIS[preferencias.idioma], {
-    timeStyle: 'short',
-  })
+  const formatarDataDaVisita = (valor: string | Date) => formatarData(valor, preferencias.idioma)
+  const formatarHoraDoResumo = (valor: string | Date) => formatarHora(valor, preferencias.idioma)
 
   return (
     <main className="space-y-6">
@@ -149,7 +136,7 @@ export default function HistoricoPage() {
             </p>
             {atualizadoEm && (
               <p className="text-xs text-muted" aria-live="polite">
-                {t('histAtualizado', { hora: formatoHora.format(atualizadoEm) })}
+                {t('histAtualizado', { hora: formatarHoraDoResumo(atualizadoEm) })}
               </p>
             )}
           </div>
@@ -178,7 +165,7 @@ export default function HistoricoPage() {
 
                   {dataValida && (
                     <p className="text-xs text-muted">
-                      {t('historicoData', { data: formatoData.format(data) })}
+                      {t('historicoData', { data: formatarDataDaVisita(data) })}
                     </p>
                   )}
                   {observacoes && (
