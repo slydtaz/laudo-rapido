@@ -20,10 +20,14 @@ export function redirecionar(
 export const COOKIE_OAUTH = 'oauth'
 export const DURACAO_COOKIE_OAUTH_SEGUNDOS = 600
 
+/** Desafio TOTP: curto, HttpOnly e sem acesso ao token por JavaScript. */
+export const COOKIE_DESAFIO_2FA = 'desafio_2fa'
+export const DURACAO_COOKIE_DESAFIO_2FA_SEGUNDOS = 300
+
 type FluxoOAuth = { state: string; verifier: string }
 
-function atributos(maxAge: number): string[] {
-  const partes = ['HttpOnly', 'SameSite=Lax', 'Path=/', `Max-Age=${maxAge}`]
+function atributos(maxAge: number, sameSite: 'Lax' | 'Strict' = 'Lax'): string[] {
+  const partes = ['HttpOnly', `SameSite=${sameSite}`, 'Path=/', `Max-Age=${maxAge}`]
   if (process.env.NODE_ENV === 'production') {
     partes.push('Secure')
   }
@@ -36,6 +40,14 @@ export function definirCookieSessao(token: string): string {
 
 export function cookieSessaoExpirado(): string {
   return [`${COOKIE_SESSAO}=`, ...atributos(0)].join('; ')
+}
+
+export function definirCookieDesafio2fa(token: string): string {
+  return [`${COOKIE_DESAFIO_2FA}=${token}`, ...atributos(DURACAO_COOKIE_DESAFIO_2FA_SEGUNDOS, 'Strict')].join('; ')
+}
+
+export function cookieDesafio2faExpirado(): string {
+  return [`${COOKIE_DESAFIO_2FA}=`, ...atributos(0, 'Strict')].join('; ')
 }
 
 export function definirCookieOAuth(valor: FluxoOAuth): string {
@@ -64,6 +76,11 @@ function lerCookie(req: Request, nome: string): string | null {
     }
   }
   return null
+}
+
+export function lerCookieDesafio2fa(req: Request): string | null {
+  const bruto = lerCookie(req, COOKIE_DESAFIO_2FA)
+  return bruto && /^[A-Za-z0-9_-]{43}$/.test(bruto) ? bruto : null
 }
 
 /** Lê state e verifier do cookie, devolvendo null se ausente ou corrompido. */
