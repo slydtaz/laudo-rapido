@@ -81,11 +81,14 @@ export async function sincronizarFila(empresaId: string): Promise<ResultadoSincr
         empresaId,
         criadoEm: new Date(),
       }))
-      await fila.transaction('rw', fila.pendencias, fila.entregas, async () => {
+      await fila.transaction('rw', fila.visitas, fila.pendencias, fila.entregas, async () => {
         for (const entrega of entregas) {
           await fila.entregas.put(entrega)
         }
         await fila.pendencias.delete(pendencia.clientId)
+        // A cópia local contém fotos e assinatura. Depois do 2xx, o servidor
+        // é a fonte do laudo; manter apenas o link evita retenção desnecessária.
+        await fila.visitas.delete(pendencia.clientId)
       })
       resultado.entregas.push(...entregas)
       resultado.enviadas++

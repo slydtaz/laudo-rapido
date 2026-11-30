@@ -17,7 +17,7 @@ import { usuarios } from '@/lib/db/schema'
 const esquemaLogin = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   senha: z.string().min(1),
-})
+}).strict()
 
 export async function POST(req: Request) {
   let corpo: unknown
