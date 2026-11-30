@@ -8,7 +8,7 @@ import { lerSessao, type Sessao } from './session'
 
 export { emailPermitido }
 
-/** Identidade autorizada: sessão válida cujo e-mail está na allowlist. */
+/** Identidade autorizada: sessão válida vinculada ao usuário e tenant atuais. */
 export type Acesso = { usuarioId: string; empresaId: string; email: string }
 
 /** Resposta padrão para sessão válida com e-mail fora da allowlist. */
@@ -16,21 +16,28 @@ export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 
 async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   // A sessão guarda `usuarioId` como texto; `usuarios.id` é uuid.
+  // O tenant retornado precisa ser o tenant atual do usuário no banco.
+  // Não confiamos no empresaId armazenado na sessão como autoridade permanente.
   const [usuario] = await db
-    .select({ email: usuarios.email })
+    .select({ email: usuarios.email, empresaId: usuarios.empresaId })
     .from(usuarios)
     .where(sql`${usuarios.id}::text = ${sessao.usuarioId}`)
     .limit(1)
 
   const email = usuario?.email
-  if (!email || !emailPermitido(email)) {
+  if (
+    !email ||
+    !emailPermitido(email) ||
+    !usuario ||
+    usuario.empresaId !== sessao.empresaId
+  ) {
     return null
   }
 
-  return { usuarioId: sessao.usuarioId, empresaId: sessao.empresaId, email }
+  return { usuarioId: sessao.usuarioId, empresaId: usuario.empresaId, email }
 }
 
-/** Gate server-side único: sessão válida + e-mail permitido. */
+/** Gate server-side único: sessão válida + allowlist + vínculo tenant/usuário. */
 export async function exigirAcesso(req: Request): Promise<Acesso | null> {
   const sessao = await lerSessao(req)
   if (!sessao) {
@@ -41,8 +48,8 @@ export async function exigirAcesso(req: Request): Promise<Acesso | null> {
 
 /**
  * Variante para rotas: 401 para sessão inválida e 403 para e-mail não
- * permitido (inclusive quando `EMAIL_PERMITIDO` não está configurado).
- * Consumidores usam `'resposta' in resultado` como discriminante.
+ * permitido ou vínculo tenant inconsistente (inclusive sem EMAIL_PERMITIDO).
+ * Consumidores usam 'resposta' in resultado como discriminante.
  */
 export async function acessoOuErro(
   req: Request,
