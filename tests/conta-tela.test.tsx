@@ -28,6 +28,8 @@ const PERFIL = {
   verificado: true,
   provedor: 'senha',
   criadoEm: '2026-11-20T10:00:00.000Z',
+  doisFatoresAtivo: false,
+  codigosRecuperacaoRestantes: 0,
 }
 
 afterEach(() => {
