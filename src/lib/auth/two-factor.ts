@@ -19,6 +19,7 @@ type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 const DURACAO_DESAFIO_MS = 5 * 60_000
 const MAX_TENTATIVAS_DESAFIO = 5
+const DURACAO_SEGREDO_PENDENTE_MS = 10 * 60_000
 
 function hashDesafio(token: string): string {
   return createHash('sha256').update(token).digest('hex')
@@ -68,7 +69,21 @@ export async function confirmarConfiguracao2FA(
       .limit(1)
       .for('update')
 
-    if (!usuario || !usuario.totpPendenteEnc || usuario.totpAtivadoEm || !usuario.totpPendenteExpiraEm || usuario.totpPendenteExpiraEm.getTime() <= Date.now()) {
+    if (!usuario || usuario.totpAtivadoEm) {
+      return { ok: false as const, erro: 'Inicie a configuração novamente.' }
+    }
+    if (
+      !usuario.totpPendenteEnc ||
+      !usuario.totpPendenteExpiraEm ||
+      usuario.totpPendenteExpiraEm.getTime() <= Date.now()
+    ) {
+      // Não conserva segredos de configuração expirados no banco.
+      if (usuario.totpPendenteEnc || usuario.totpPendenteExpiraEm) {
+        await tx.update(usuarios).set({
+          totpPendenteEnc: null,
+          totpPendenteExpiraEm: null,
+        }).where(eq(usuarios.id, usuarioId))
+      }
       return { ok: false as const, erro: 'Inicie a configuração novamente.' }
     }
 
