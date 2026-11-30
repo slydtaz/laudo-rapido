@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import AdminPage from '@/app/(app)/admin/page'
+import ProvedorPreferencias from '@/components/ProvedorPreferencias'
+
+afterEach(() => {
+  cleanup()
+  window.localStorage.clear()
+})
+
+function renderizarPainel() {
+  return render(createElement(ProvedorPreferencias, null, createElement(AdminPage)))
+}
+
+describe('console administrativo (interface demonstrativa)', () => {
+  it('identifica claramente que os dados são fictícios', async () => {
+    renderizarPainel()
+
+    expect(await screen.findByRole('heading', { name: 'Painel administrativo' })).toBeTruthy()
+    expect(screen.getByText(/Dados fictícios/)).toBeTruthy()
+    expect(screen.getByText('1.284')).toBeTruthy()
+  })
+
+  it('permite investigar uma ocorrência e fechar o diálogo com Escape', async () => {
+    renderizarPainel()
+
+    const evento = await screen.findByRole('button', { name: /Pico de requisições/ })
+    fireEvent.click(evento)
+
+    expect(screen.getByRole('dialog', { name: 'Detalhes da ocorrência' })).toBeTruthy()
+    expect(screen.getByText('203.0.113.24')).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(evento)
+  })
+
+  it('mantém o bloqueio indisponível enquanto não existe integração real', async () => {
+    renderizarPainel()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Tráfego e IPs' }))
+
+    const bloquear = screen.getByRole('button', { name: 'Bloquear IP' })
+    expect(bloquear.hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText(/Endereço reservado para exemplos/)).toBeTruthy()
+  })
+
+  it('exibe apenas indicadores agregados na área de usuários', async () => {
+    renderizarPainel()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Usuários' }))
+
+    expect(screen.getByText('Contas cadastradas')).toBeTruthy()
+    expect(screen.getByText('Privacidade por padrão')).toBeTruthy()
+    expect(screen.queryByText(/@/)).toBeNull()
+  })
+})
