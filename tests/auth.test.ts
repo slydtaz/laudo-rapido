@@ -125,6 +125,38 @@ describe('auth', () => {
     expect(resposta.headers.get('set-cookie')).toBeNull()
   })
 
+
+  it('rejeita campos extras no login mesmo com senha correta', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    process.env.EMAIL_PERMITIDO = 'estrito@exemplo.local'
+    process.env.SESSION_SECRET = 'test-secret-for-strict-login-contract'
+
+    const [empresa] = await db.insert(empresas).values({ nome: 'Empresa Estrita' }).returning()
+    await db.insert(usuarios).values({
+      empresaId: empresa.id,
+      email: 'estrito@exemplo.local',
+      senhaHash: await hashSenha('senha-correta-123'),
+      emailVerificadoEm: new Date(),
+    })
+
+    const resposta = await login(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email: 'estrito@exemplo.local',
+          senha: 'senha-correta-123',
+          senhaValida: true,
+          isAdmin: true,
+          empresaId: '11111111-1111-4111-8111-111111111111',
+        }),
+      }),
+    )
+
+    expect(resposta.status).toBe(400)
+    expect(resposta.headers.get('set-cookie')).toBeNull()
+  })
+
   it('recusa chamadas diretas à API sem cookie de sessão', async () => {
     setBancoAtivo(await criarBancoTeste())
     const resultado = await acessoOuErro(new Request('http://localhost/api/v1/conta'))
