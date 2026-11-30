@@ -15,6 +15,7 @@ import {
 } from '../src/lib/auth/two-factor'
 import { calcularTotp } from '../src/lib/auth/totp'
 import { criarToken } from '../src/lib/auth/tokens'
+import { criarSessao, hashTokenSessao } from '../src/lib/auth/session'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, sessoes, usuarios } from '../src/lib/db/schema'
 
@@ -76,6 +77,34 @@ function request(corpo: unknown, cookie?: string): Request {
 }
 
 describe('autenticador TOTP e recuperação', () => {
+  it('revoga outras sessões ao ativar o autenticador e preserva a atual', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const [empresa] = await db.insert(empresas).values({ nome: 'Empresa 2FA' }).returning()
+    const [usuario] = await db.insert(usuarios).values({
+      empresaId: empresa.id,
+      email: 'ativacao@exemplo.local',
+      senhaHash: await hashSenha('senha-forte-123'),
+      emailVerificadoEm: new Date(),
+      nome: 'Conta em ativação',
+    }).returning()
+
+    const configuracao = await iniciarConfiguracao2FA(usuario.id, usuario.email)
+    if (!configuracao.ok) throw new Error(configuracao.erro)
+    const sessaoAtual = await criarSessao(usuario.id, empresa.id)
+    await criarSessao(usuario.id, empresa.id)
+    expect(await db.select().from(sessoes)).toHaveLength(2)
+
+    const confirmacao = await confirmarConfiguracao2FA(
+      usuario.id,
+      codigoAtual(configuracao.segredo),
+      sessaoAtual,
+    )
+    expect(confirmacao.ok).toBe(true)
+    const sessoesRestantes = await db.select().from(sessoes)
+    expect(sessoesRestantes).toHaveLength(1)
+    expect(sessoesRestantes[0].id).toBe(hashTokenSessao(sessaoAtual))
+  })
+
   it('armazenamento do segredo e validação do segundo fator protegem o login', async () => {
     const { usuario, segredo } = await criarUsuarioProtegido()
     expect(await requer2FA(usuario.id)).toBe(true)
