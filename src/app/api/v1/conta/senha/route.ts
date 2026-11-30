@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
+import { MENSAGEM_BLOQUEIO, chaveTentativa, chaveTentativaConta, ipDaRequisicao, registrarTentativa } from '@/lib/auth/rate-limit'
 import { trocarSenha } from '@/lib/auth/conta'
 import { extrairTokenCookie } from '@/lib/auth/session'
 
@@ -14,6 +15,14 @@ export async function POST(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
+
+  const [limite, limiteConta] = await Promise.all([
+    registrarTentativa(chaveTentativa(ipDaRequisicao(req), `senha-alterar:${acesso.usuarioId}`)),
+    registrarTentativa(chaveTentativaConta(acesso.usuarioId, 'senha-alterar')),
+  ])
+  if (limite.bloqueado || limiteConta.bloqueado) {
+    return Response.json({ erro: MENSAGEM_BLOQUEIO }, { status: 429 })
+  }
 
   let corpo: unknown
   try {
