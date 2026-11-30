@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 
@@ -320,7 +320,7 @@ export default function AdminPage() {
     return <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-semibold">{titulo}</h2><p className="mt-1 text-sm text-muted">{descricao}</p></div><Badge tone="demo">{t('mock')}</Badge></div>
   }
 
-  function navegarAbas(event: React.KeyboardEvent<HTMLButtonElement>, indice: number) {
+  function navegarAbas(event: KeyboardEvent<HTMLButtonElement>, indice: number) {
     const ultimo = abas.length - 1
     let proximo = indice
     if (event.key === 'ArrowRight') proximo = indice === ultimo ? 0 : indice + 1
