@@ -2,12 +2,14 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import AdminPage from '@/app/(app)/admin/page'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import NavegacaoApp from '@/components/NavegacaoApp'
 import { CHAVE_PREFERENCIAS, PREFERENCIAS_PADRAO } from '@/lib/config/preferencias'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/admin' }))
 
 afterEach(() => {
   cleanup()
