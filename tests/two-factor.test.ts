@@ -19,6 +19,8 @@ import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, sessoes, usuarios } from '../src/lib/db/schema'
 
 const CHAVE_ORIGINAL = process.env.TOTP_ENCRYPTION_KEY
+const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
+const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
 const SEGREDO_TESTE = Buffer.alloc(32, 9).toString('base64')
 
 beforeEach(() => {
@@ -34,6 +36,10 @@ afterEach(() => {
   setBancoAtivo(undefined)
   if (CHAVE_ORIGINAL === undefined) delete process.env.TOTP_ENCRYPTION_KEY
   else process.env.TOTP_ENCRYPTION_KEY = CHAVE_ORIGINAL
+  if (SESSION_SECRET_ORIGINAL === undefined) delete process.env.SESSION_SECRET
+  else process.env.SESSION_SECRET = SESSION_SECRET_ORIGINAL
+  if (EMAIL_PERMITIDO_ORIGINAL === undefined) delete process.env.EMAIL_PERMITIDO
+  else process.env.EMAIL_PERMITIDO = EMAIL_PERMITIDO_ORIGINAL
 })
 
 function codigoAtual(segredo: string): string {
@@ -111,6 +117,21 @@ describe('autenticador TOTP e recuperação', () => {
 
     const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
     expect(await verificarSenha('senha-nova-segura', atualizado.senhaHash!)).toBe(true)
+  })
+
+  it('não emite desafio nem sessão para e-mail fora da allowlist', async () => {
+    const { usuario } = await criarUsuarioProtegido()
+    process.env.EMAIL_PERMITIDO = 'outra-conta@exemplo.local'
+
+    const resposta = await login(new Request('http://localhost/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.81' },
+      body: JSON.stringify({ email: usuario.email, senha: 'senha-forte-123' }),
+    }))
+
+    expect(resposta.status).toBe(401)
+    expect(resposta.headers.get('set-cookie')).toBeNull()
+    expect(await db.select().from(sessoes)).toHaveLength(0)
   })
 
   it('login não cria sessão antes do segundo fator e só libera a sessão após validar', async () => {
