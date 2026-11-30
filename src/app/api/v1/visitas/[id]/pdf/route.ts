@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
@@ -17,7 +17,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
   }
 
-  const [visita] = await db.select().from(visitas).where(eq(visitas.id, id)).limit(1)
+  // Defesa em profundidade: a leitura efetiva também é tenant-scoped; não
+  // depende apenas da checagem anterior do ID.
+  const [visita] = await db
+    .select()
+    .from(visitas)
+    .where(and(eq(visitas.id, id), eq(visitas.empresaId, acesso.empresaId)))
+    .limit(1)
   if (!visita) {
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
   }
