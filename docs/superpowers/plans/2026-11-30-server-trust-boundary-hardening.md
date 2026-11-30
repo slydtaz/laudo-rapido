@@ -88,5 +88,23 @@ Other areas requiring full route-by-route verification:
 ## Scope boundary
 Do not combine this PR with the separate TOTP implementation (#12), technical-attachment feature (#15), or visual work. This PR owns general security boundaries and exploit resistance. Do not introduce a claim that SQL injection was found unless the repository-wide review demonstrates a concrete vulnerable query.
 
-## State
-Draft planning PR. This document records the initial evidence and implementation contract; it does not itself fix the listed security gaps.
+## Implemented in this PR
+
+- `src/lib/auth/acesso.ts` now compares the tenant in the session with the current `usuarios.empresaId` from the database. A mismatch fails closed with 403; the value returned to callers comes from the user record.
+- The final read in `src/app/api/v1/visitas/[id]/pdf/route.ts` now includes both the visit ID and authenticated tenant in the same SQL predicate, adding defense in depth against IDOR/BOLA.
+- Authenticated mutation routes using `acessoOuErro()` now reject an explicit foreign `Origin` and Fetch Metadata marked `cross-site`. Requests without Origin remain accepted for native clients and legacy integrations; this is documented behavior, not a claim that every CSRF scenario has been eliminated.
+- Regression tests prove that forged browser flags do not validate a wrong password, a forged tenant does not change ownership, SQL-looking input is stored as literal text, and cross-origin/cross-site authenticated mutations are rejected.
+
+## SQL injection review result
+
+The inspected application query paths use Drizzle's parameterized query builder or tagged `sql` templates. The repository's only identified `sql.raw()` use is the migration runner, which executes version-controlled migration files; table/column identifiers there are fixed constants. No query was found that concatenates request-controlled values into SQL, so no confirmed SQL injection finding is being claimed. The SQL-shaped input regression test is a guard against treating user text as SQL, not proof that a complete penetration test has been performed.
+
+The inspected source tree also did not show direct DOM sinks such as `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`. React's normal text rendering remains escaped. This source review is not a substitute for runtime testing or an external security assessment.
+
+## Explicitly not covered / follow-up work
+
+This PR is a focused trust-boundary hardening slice, not a declaration that the whole application is secure. Separate follow-up work remains for bounded streaming body parsing, CSRF coverage of cookie-based endpoints outside `acessoOuErro()` (including logout), validating deployment proxy headers for rate-limit IPs, CSP nonce migration, storage-access review, database role/credential review, dependency vulnerability scanning, secret scanning, and broader cross-tenant tests for every resource type.
+
+## Validation state
+
+Full test suite and Next.js production build passed on the latest PR head at the time of the run. The Vercel preview returned HTTP 200 for `/api/health` and `/login`, and HTTP 403 for an unauthenticated request to `/api/v1/visitas`. No authenticated customer data was used. Do not merge until the latest CSRF regression-test commit also has green CI and a ready preview.
