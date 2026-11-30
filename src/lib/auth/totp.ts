@@ -2,6 +2,7 @@ import {
   createCipheriv,
   createDecipheriv,
   createHmac,
+  hkdfSync,
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto'
@@ -10,7 +11,7 @@ const ALFABETO_BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const PASSO_TOTP_SEGUNDOS = 30
 const EMISSOR_TOTP = 'LaudoRápido'
 
-function chaveCriptografia(): Buffer {
+function chaveMestra(): Buffer {
   const valor = process.env.TOTP_ENCRYPTION_KEY?.trim()
   if (!valor) throw new Error('TOTP_ENCRYPTION_KEY não configurada.')
   const chave = Buffer.from(valor, 'base64')
@@ -59,9 +60,19 @@ export function gerarSegredoTotp(): string {
 }
 
 /** AES-256-GCM: IV e tag são armazenados junto ao ciphertext, nunca a chave. */
+function derivarSubchave(contexto: string): Buffer {
+  return Buffer.from(hkdfSync(
+    'sha256',
+    chaveMestra(),
+    Buffer.from('laudo-rapido:2fa:hkdf:v1'),
+    Buffer.from(contexto),
+    32,
+  ))
+}
+
 export function criptografarSegredoTotp(segredo: string): string {
   const iv = randomBytes(12)
-  const cifra = createCipheriv('aes-256-gcm', chaveCriptografia(), iv)
+  const cifra = createCipheriv('aes-256-gcm', derivarSubchave('totp-secret-encryption'), iv)
   const conteudo = Buffer.concat([cifra.update(segredo, 'utf8'), cifra.final()])
   const tag = cifra.getAuthTag()
   return [iv, tag, conteudo].map((parte) => parte.toString('base64url')).join('.')
@@ -78,7 +89,7 @@ export function descriptografarSegredoTotp(valor: string): string {
   if (iv.length !== 12 || tag.length !== 16 || conteudo.length === 0) {
     throw new Error('Segredo TOTP armazenado em formato inválido.')
   }
-  const decifra = createDecipheriv('aes-256-gcm', chaveCriptografia(), iv)
+  const decifra = createDecipheriv('aes-256-gcm', derivarSubchave('totp-secret-encryption'), iv)
   decifra.setAuthTag(tag)
   return Buffer.concat([decifra.update(conteudo), decifra.final()]).toString('utf8')
 }
@@ -138,7 +149,7 @@ export function gerarCodigosRecuperacao(quantidade = 10): string[] {
 
 export function hashCodigoRecuperacao(codigo: string): string {
   const normalizado = codigo.replace(/[-\s]/g, '').toUpperCase()
-  return createHmac('sha256', chaveCriptografia())
+  return createHmac('sha256', derivarSubchave('recovery-code-hmac-pepper'))
     .update(`laudo-rapido:2fa:recovery:v1:${normalizado}`)
     .digest('hex')
 }
