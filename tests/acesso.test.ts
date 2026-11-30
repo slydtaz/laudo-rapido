@@ -74,6 +74,29 @@ describe('allowlist e helper de acesso', () => {
     })
   })
 
+  it('nega uma sessão cujo tenant não corresponde à empresa real do usuário', async () => {
+    process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
+    setBancoAtivo(await criarBancoTeste())
+    const [empresaA] = await db.insert(empresas).values({ nome: 'Empresa A' }).returning()
+    const [empresaB] = await db.insert(empresas).values({ nome: 'Empresa B' }).returning()
+    const [usuario] = await db
+      .insert(usuarios)
+      .values({ empresaId: empresaA.id, email: 'macedoartur1250@gmail.com' })
+      .returning()
+
+    // Simula uma sessão corrompida ou criada com tenant incorreto.
+    const token = await criarSessao(usuario.id, empresaB.id)
+    const req = new Request('http://localhost/', { headers: { cookie: `sessao=${token}` } })
+
+    await expect(exigirAcesso(req)).resolves.toBeNull()
+    const resultado = await acessoOuErro(req)
+    expect('resposta' in resultado).toBe(true)
+    if ('resposta' in resultado) {
+      expect(resultado.resposta.status).toBe(403)
+      await expect(resultado.resposta.json()).resolves.toEqual(ERRO_ACESSO)
+    }
+  })
+
   it('devolve 403 com ERRO_ACESSO para e-mail não permitido', async () => {
     process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
     const { req } = await reqComSessao('outro@gmail.com')
