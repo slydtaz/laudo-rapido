@@ -45,5 +45,8 @@ describe('telas principais', () => {
     expect(css).toContain('*:focus-visible')
     expect(css).toContain('prefers-reduced-motion')
     expect(css).toContain("[data-motion='reduzido']")
+    expect(css).toContain("body > *")
+    expect(css).toContain(".home-hero::before")
+    expect(css).toContain("z-index: 0;")
   })
 })
