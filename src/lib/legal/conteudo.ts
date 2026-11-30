@@ -10,7 +10,7 @@ export type DocumentoLegal = {
   secoes: SecaoLegal[]
 }
 
-const VIGENCIA = '22/11/2026'
+const VIGENCIA = '30/11/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 const CONTATO = 'macedoartur1250@gmail.com'
 const CONTROLADOR = 'Artur Fernandes Macêdo Vinhas'
@@ -101,7 +101,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Segurança',
         paragrafos: [
-          'Senhas são armazenadas com Argon2, o fluxo Google usa PKCE, os cookies de autenticação são HttpOnly, SameSite e Secure em produção, as consultas são escopadas por tenant e o service worker não armazena dados em cache offline.',
+          'A senha é verificada no servidor com Argon2; campos enviados pelo navegador não substituem credenciais nem concedem permissões. O corpo de login rejeita propriedades extras, e as rotas protegidas revalidam a sessão e o vínculo entre usuário e empresa no banco. O fluxo Google usa PKCE, os cookies de autenticação são HttpOnly, SameSite e Secure em produção, as consultas das operações de visita são escopadas por tenant e o service worker não armazena dados em cache offline.',
         ],
       },
       {

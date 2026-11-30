@@ -8,29 +8,38 @@ import { lerSessao, type Sessao } from './session'
 
 export { emailPermitido }
 
-/** Identidade autorizada: sessão válida cujo e-mail está na allowlist. */
+/** Identidade autorizada, vinculada à conta e ao tenant persistidos no banco. */
 export type Acesso = { usuarioId: string; empresaId: string; email: string }
 
-/** Resposta padrão para sessão válida com e-mail fora da allowlist. */
+/** Resposta padrão para sessão válida sem autorização. */
 export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 
 async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   // A sessão guarda `usuarioId` como texto; `usuarios.id` é uuid.
   const [usuario] = await db
-    .select({ email: usuarios.email })
+    .select({ email: usuarios.email, empresaId: usuarios.empresaId })
     .from(usuarios)
     .where(sql`${usuarios.id}::text = ${sessao.usuarioId}`)
     .limit(1)
 
-  const email = usuario?.email
-  if (!email || !emailPermitido(email)) {
+  // A sessão não é fonte de verdade para o tenant: ele deve continuar
+  // correspondendo ao vínculo atual do usuário no banco. Falha fechada.
+  if (
+    !usuario ||
+    usuario.empresaId !== sessao.empresaId ||
+    !emailPermitido(usuario.email)
+  ) {
     return null
   }
 
-  return { usuarioId: sessao.usuarioId, empresaId: sessao.empresaId, email }
+  return {
+    usuarioId: sessao.usuarioId,
+    empresaId: usuario.empresaId,
+    email: usuario.email,
+  }
 }
 
-/** Gate server-side único: sessão válida + e-mail permitido. */
+/** Gate server-side único: sessão válida + vínculo de tenant + allowlist. */
 export async function exigirAcesso(req: Request): Promise<Acesso | null> {
   const sessao = await lerSessao(req)
   if (!sessao) {
@@ -40,9 +49,8 @@ export async function exigirAcesso(req: Request): Promise<Acesso | null> {
 }
 
 /**
- * Variante para rotas: 401 para sessão inválida e 403 para e-mail não
- * permitido (inclusive quando `EMAIL_PERMITIDO` não está configurado).
- * Consumidores usam `'resposta' in resultado` como discriminante.
+ * Variante para rotas: 401 para sessão inválida e 403 para usuário sem
+ * autorização ou com tenant divergente. O navegador nunca decide o acesso.
  */
 export async function acessoOuErro(
   req: Request,
