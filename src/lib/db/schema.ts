@@ -35,6 +35,7 @@ export const usuarios = pgTable('usuarios', {
   emailVerificadoEm: timestamp('email_verificado_em', { mode: 'date' }),
   totpSegredoEnc: text('totp_segredo_enc'),
   totpPendenteEnc: text('totp_pendente_enc'),
+  totpPendenteExpiraEm: timestamp('totp_pendente_expira_em', { mode: 'date' }),
   totpAtivadoEm: timestamp('totp_ativado_em', { mode: 'date' }),
   totpUltimoContador: integer('totp_ultimo_contador'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
