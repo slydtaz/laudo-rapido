@@ -186,9 +186,10 @@ describe('login com senha e confirmação de e-mail', () => {
   it('normaliza o e-mail para minúsculas e espaços antes de autenticar', async () => {
     setBancoAtivo(await criarBancoTeste())
     const { id, email } = await usuarioExistente()
+    process.env.EMAIL_PERMITIDO = email
     await db
       .update(usuarios)
-      .set({ emailVerificadoEm: new Date() })
+      .set({ emailVerificadoEm: new Date() }
       .where(eq(usuarios.id, id))
 
     const resposta = await login(
