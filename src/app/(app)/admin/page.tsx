@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 
@@ -208,7 +208,7 @@ function Icon({ name, size = 18 }: { name: string; size?: number }) {
   }
 }
 
-function Badge({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: string }) {
+function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: string }) {
   return <span className={'admin-badge admin-badge-' + tone}>{children}</span>
 }
 
