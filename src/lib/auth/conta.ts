@@ -1,13 +1,15 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, count, eq, isNull, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, sessoes, usuarios } from '../db/schema'
+import { codigosRecuperacao, empresas, sessoes, tokensAuth, usuarios } from '../db/schema'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
+import { requer2FA, verificarFatorDaConta } from './two-factor'
 import {
   consumirToken,
   criarTokenComCooldown,
+  hashToken,
   tokenAtivo,
   type TipoToken,
 } from './tokens'
@@ -162,6 +164,7 @@ export async function solicitarRedefinicao(email: string): Promise<ResultadoEnvi
 export async function redefinirSenha(
   token: string,
   senhaNova: string,
+  codigo2fa?: string | null,
 ): Promise<{ ok: true } | { ok: false; erro: string }> {
   if (senhaNova.length < 8) {
     return { ok: false, erro: SENHA_CURTA }
@@ -171,6 +174,20 @@ export async function redefinirSenha(
   if (!(await tokenAtivo(token, 'redefinir_senha'))) {
     return { ok: false, erro: LINK_INVALIDO }
   }
+  const [registroToken] = await db
+    .select({ usuarioId: tokensAuth.usuarioId })
+    .from(tokensAuth)
+    .where(eq(tokensAuth.id, hashToken(token)))
+    .limit(1)
+  if (!registroToken) return { ok: false, erro: LINK_INVALIDO }
+
+  // Para contas protegidas, o link de e-mail sozinho não redefine a senha.
+  if (await requer2FA(registroToken.usuarioId)) {
+    if (!codigo2fa || !(await verificarFatorDaConta(registroToken.usuarioId, codigo2fa))) {
+      return { ok: false, erro: 'Informe um código válido do autenticador ou de recuperação.' }
+    }
+  }
+
   // Hash antes da transação: um erro de Argon2 não pode queimar um token válido.
   const senhaHash = await hashSenha(senhaNova)
   const usuarioId = await db.transaction(async (tx) => {
@@ -257,6 +274,8 @@ export type Perfil = {
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
+  doisFatoresAtivo: boolean
+  codigosRecuperacaoRestantes: number
 }
 
 export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
@@ -268,6 +287,8 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
       verificadoEm: usuarios.emailVerificadoEm,
       senhaHash: usuarios.senhaHash,
       criadoEm: usuarios.criadoEm,
+      totpSegredoEnc: usuarios.totpSegredoEnc,
+      totpAtivadoEm: usuarios.totpAtivadoEm,
     })
     .from(usuarios)
     .innerJoin(empresas, eq(usuarios.empresaId, empresas.id))
@@ -277,6 +298,12 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
   if (!linha) {
     return null
   }
+  const doisFatoresAtivo = Boolean(linha.totpSegredoEnc && linha.totpAtivadoEm)
+  const [recuperacao] = await db
+    .select({ restantes: count() })
+    .from(codigosRecuperacao)
+    .where(and(eq(codigosRecuperacao.usuarioId, usuarioId), isNull(codigosRecuperacao.usadoEm)))
+
   return {
     nome: linha.nome ?? '',
     email: linha.email,
@@ -284,6 +311,8 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
     verificado: linha.verificadoEm !== null,
     provedor: linha.senhaHash ? 'senha' : 'google',
     criadoEm: (linha.criadoEm ?? new Date()).toISOString(),
+    doisFatoresAtivo,
+    codigosRecuperacaoRestantes: recuperacao?.restantes ?? 0,
   }
 }
 
@@ -314,6 +343,7 @@ export async function trocarSenha(
   senhaAtual: string | null,
   senhaNova: string,
   tokenAtual: string | null,
+  codigo2fa?: string | null,
 ): Promise<{ ok: true } | { ok: false; erro: string }> {
   if (senhaNova.length < 8) {
     return { ok: false, erro: SENHA_CURTA }
@@ -328,6 +358,12 @@ export async function trocarSenha(
     }
   } else if (!usuario.emailVerificadoEm) {
     return { ok: false, erro: 'Verifique seu e-mail antes de criar uma senha.' }
+  }
+
+  if (await requer2FA(usuarioId)) {
+    if (!codigo2fa || !(await verificarFatorDaConta(usuarioId, codigo2fa))) {
+      return { ok: false, erro: 'Informe um código válido do autenticador ou de recuperação.' }
+    }
   }
 
   await db
