@@ -121,7 +121,57 @@ describe('auth', () => {
       }),
     )
 
-    expect(resposta.status).toBe(401)
+    // O schema estrito rejeita os campos de autoridade extras antes de avaliar a senha.
+    expect(resposta.status).toBe(400)
+    expect(resposta.headers.get('set-cookie')).toBeNull()
+
+    // Sem os campos falsos, a senha errada continua sendo recusada pelo Argon2 no servidor.
+    const tentativaSemCamposExtras = await login(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '192.0.2.200',
+        },
+        body: JSON.stringify({
+          email: 'responsavel@exemplo.local',
+          senha: 'senha-incorreta',
+        }),
+      }),
+    )
+    expect(tentativaSemCamposExtras.status).toBe(401)
+    expect(tentativaSemCamposExtras.headers.get('set-cookie')).toBeNull()
+  })
+
+
+  it('rejeita campos extras no login mesmo com senha correta', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    process.env.EMAIL_PERMITIDO = 'estrito@exemplo.local'
+    process.env.SESSION_SECRET = 'test-secret-for-strict-login-contract'
+
+    const [empresa] = await db.insert(empresas).values({ nome: 'Empresa Estrita' }).returning()
+    await db.insert(usuarios).values({
+      empresaId: empresa.id,
+      email: 'estrito@exemplo.local',
+      senhaHash: await hashSenha('senha-correta-123'),
+      emailVerificadoEm: new Date(),
+    })
+
+    const resposta = await login(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email: 'estrito@exemplo.local',
+          senha: 'senha-correta-123',
+          senhaValida: true,
+          isAdmin: true,
+          empresaId: '11111111-1111-4111-8111-111111111111',
+        }),
+      }),
+    )
+
+    expect(resposta.status).toBe(400)
     expect(resposta.headers.get('set-cookie')).toBeNull()
   })
 

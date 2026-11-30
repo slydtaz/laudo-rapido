@@ -16,7 +16,7 @@ A obrigação (art. 4º) nasce quando o incidente **poder acarretar risco ou dan
 1. afetar significativamente interesses e direitos fundamentais do titular; **e**
 2. envolver ao menos um destes: dados sensíveis; dados de crianças, adolescentes ou idosos; dados financeiros; **dados de autenticação em sistemas**; dados protegidos por sigilo legal/judicial/profissional; ou dados em larga escala.
 
-No LaudoRápido, os cenários mais prováveis de gerar comunicação são: vazamento de cookie/token de sessão (dado de autenticação), exposição indevida de fotos/assinatura com URL pública, ou acesso indevido a visitas de várias empresas.
+No LaudoRápido, os cenários mais prováveis de gerar comunicação são: vazamento de cookie/token de sessão (dado de autenticação), exposição indevida de fotos/assinatura com URL pública, ou acesso indevido a visitas de várias empresas. Campos de interface ou JSON como `senhaValida`, `isAdmin`, `role` e `empresaId` são dados não confiáveis; sua presença em um pedido nunca deve ser tratada como prova de autenticação ou autorização.
 
 Na dúvida, **comunique**. A comunicação voluntária é considerada demonstração de transparência e boa-fé.
 
