@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, ne } from 'drizzle-orm'
+import { and, count, eq, gt, isNull, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
 import { codigosRecuperacao, empresas, sessoes, tokensAuth, usuarios } from '../db/schema'
