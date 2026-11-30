@@ -8,6 +8,7 @@ import ConfiguracoesPage from '@/app/(app)/configuracoes/page'
 import PaginaConta from '@/app/(app)/conta/page'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import ToastProvider from '@/components/ToastProvider'
+import { CHAVE_PREFERENCIAS, PREFERENCIAS_PADRAO } from '@/lib/config/preferencias'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -33,6 +34,7 @@ const PERFIL = {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   window.localStorage.clear()
 })
 
@@ -97,5 +99,22 @@ describe('tela de conta', () => {
   it('configurações oferece link para a conta', () => {
     render(comProvedores(createElement(ConfiguracoesPage)))
     expect(screen.getByRole('link', { name: 'Minha conta' }).getAttribute('href')).toBe('/conta')
+  })
+
+  it('formata a data de criação no idioma da interface, não no do sistema', async () => {
+    localStorage.setItem(
+      CHAVE_PREFERENCIAS,
+      JSON.stringify({ ...PREFERENCIAS_PADRAO, idioma: 'en' }),
+    )
+    const espiao = vi.spyOn(Intl, 'DateTimeFormat')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(PERFIL)))
+
+    render(comProvedores(createElement(PaginaConta)))
+
+    // PERFIL.criadoEm é 20/11/2026. Em inglês o formato é "Nov 20, 2026";
+    // `toLocaleDateString()` sem locale usaria o idioma do sistema.
+    expect(await screen.findByText(/Account created on Nov 20, 2026/)).toBeTruthy()
+    expect(espiao.mock.calls.map(([locale]) => locale)).not.toContain(undefined)
+    expect(espiao.mock.calls.map(([locale]) => locale)).toContain('en')
   })
 })
