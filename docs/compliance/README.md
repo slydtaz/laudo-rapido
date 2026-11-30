@@ -1,6 +1,6 @@
 # Dossiê de conformidade — LaudoRápido
 
-**Atualizado em:** 23/11/2026
+**Atualizado em:** 30/11/2026
 **Controlador:** Artur Fernandes Macêdo Vinhas (pessoa física; ver constantes em `src/lib/legal/conteudo.ts`)
 **Canal de privacidade e titular:** `CONTATO` em `src/lib/legal/conteudo.ts`
 
@@ -9,10 +9,10 @@
 | # | Frente | Documento | Status |
 |---|---|---|---|
 | 1 | Transferência internacional | [01-transferencia-internacional.md](./01-transferencia-internacional.md) | **7 documentos baixados** — índice em [contratos/](./contratos/README.md); Make e Cloudflare confirmados; **Vercel Hobby fora do DPA (decisão do dono)**; Supabase aguardando resposta; mensagens prontas em [contratos/mensagens-prontas.md](./contratos/mensagens-prontas.md) |
-| 2 | Dispensa de encarregado | [02-enquadramento-pequeno-porte.md](./02-enquadramento-pequeno-porte.md) | **Assinado em 22/11/2026** — [termo](./assinados/2026-11-22-declaracao-pequeno-porte.md) |
+| 2 | Dispensa de encarregado | [02-enquadramento-pequeno-porte.md](./02-enquadramento-pequeno-porte.md) | **Assinado em 30/11/2026** — [termo](./assinados/2026-11-22-declaracao-pequeno-porte.md) |
 | 3 | Registro de operações (art. 37) | [03-ropa-simplificado.md](./03-ropa-simplificado.md) | **Pronto para uso** |
 | 4 | Comunicação de incidente (art. 48) | [04-plano-incidente.md](./04-plano-incidente.md) | **Pronto para uso** |
-| 5 | Caminhos sem e-mail | [05-caminhos-sem-email.md](./05-caminhos-sem-email.md) | **23/11/2026** — alternativas de configuração (Supabase em SP, região do R2, contrato da Make) e o que é decisão de negócio (Vercel) |
+| 5 | Caminhos sem e-mail | [05-caminhos-sem-email.md](./05-caminhos-sem-email.md) | **30/11/2026** — alternativas de configuração (Supabase em SP, região do R2, contrato da Make) e o que é decisão de negócio (Vercel) |
 
 Nenhuma frente apontou infração cometida. O que existe é pendência de evidência documental e de rotina operacional.
 
@@ -37,4 +37,4 @@ Nenhuma frente apontou infração cometida. O que existe é pendência de evidê
 
 ## Ressalva
 
-Este dossiê foi montado sem advogado, a pedido expresso do dono, em 22/11/2026. Ele organiza fatos e obrigações conhecidas; não substitui parecer jurídico. Revisão profissional continua recomendada antes de iniciar cobrança, assinar instrumentos com operadores ou tratar o serviço como "já conforme" perante terceiros.
+Este dossiê foi montado sem advogado, a pedido expresso do dono, em 30/11/2026. Ele organiza fatos e obrigações conhecidas; não substitui parecer jurídico. Revisão profissional continua recomendada antes de iniciar cobrança, assinar instrumentos com operadores ou tratar o serviço como "já conforme" perante terceiros.
