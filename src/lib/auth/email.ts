@@ -92,3 +92,76 @@ export async function enviarLink(link: LinkEmail): Promise<ResultadoEnvio> {
 
   return { modo: 'silencioso' }
 }
+
+
+export type EventoSeguranca =
+  | 'autenticador_ativado'
+  | 'autenticador_desativado'
+  | 'codigo_recuperacao_usado'
+  | 'senha_alterada'
+  | 'senha_redefinida'
+
+const AVISOS_SEGURANCA: Record<EventoSeguranca, { assunto: string; mensagem: string }> = {
+  autenticador_ativado: {
+    assunto: 'Autenticador ativado na sua conta LaudoRápido',
+    mensagem: 'A verificação em duas etapas foi ativada. Se você não fez essa alteração, troque sua senha e revise as sessões da conta.',
+  },
+  autenticador_desativado: {
+    assunto: 'Autenticador desativado na sua conta LaudoRápido',
+    mensagem: 'A verificação em duas etapas foi desativada. Se você não fez essa alteração, troque sua senha e revise as sessões da conta.',
+  },
+  codigo_recuperacao_usado: {
+    assunto: 'Código de recuperação usado na sua conta LaudoRápido',
+    mensagem: 'Um código de recuperação de uso único foi utilizado. Confira os acessos recentes e gere novos códigos se necessário.',
+  },
+  senha_alterada: {
+    assunto: 'Senha alterada na sua conta LaudoRápido',
+    mensagem: 'A senha da sua conta foi alterada. Se você não reconhece essa ação, solicite uma redefinição e revise os acessos.',
+  },
+  senha_redefinida: {
+    assunto: 'Senha redefinida na sua conta LaudoRápido',
+    mensagem: 'A senha da sua conta foi redefinida. Se você não reconhece essa ação, entre em contato com o suporte e revise os acessos.',
+  },
+}
+
+/**
+ * Envia apenas um aviso de atividade. Nunca inclui senha, segredo TOTP,
+ * token de desafio ou código de recuperação no payload do webhook.
+ * Falha de e-mail não desfaz uma operação de segurança já confirmada.
+ */
+export async function enviarAvisoSeguranca(
+  email: string,
+  evento: EventoSeguranca,
+): Promise<boolean> {
+  const webhook = process.env.EMAIL_WEBHOOK_URL
+  if (!webhook) return false
+
+  const aviso = AVISOS_SEGURANCA[evento]
+  const baseUrl = process.env.APP_URL || 'https://laudo-rapido.vercel.app'
+  let link: string
+  try {
+    const origem = new URL(baseUrl)
+    if (origem.protocol !== 'https:' && process.env.NODE_ENV === 'production') return false
+    link = new URL('/conta', origem).toString()
+  } catch {
+    return false
+  }
+
+  try {
+    const resposta = await fetch(webhook, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        para: email,
+        assunto: aviso.assunto,
+        mensagem: aviso.mensagem,
+        evento,
+        link,
+      }),
+      signal: AbortSignal.timeout(5_000),
+    })
+    return resposta.ok
+  } catch {
+    return false
+  }
+}
