@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 
@@ -232,6 +232,33 @@ export default function AdminPage() {
   const [filtro, setFiltro] = useState('all')
   const [busca, setBusca] = useState('')
   const [selecionado, setSelecionado] = useState<(typeof EVENTS)[number] | null>(null)
+  const botaoFecharRef = useRef<HTMLButtonElement | null>(null)
+  const focoAnteriorRef = useRef<HTMLElement | null>(null)
+
+  function abrirOcorrencia(evento: (typeof EVENTS)[number]) {
+    focoAnteriorRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSelecionado(evento)
+  }
+
+  function fecharOcorrencia() {
+    setSelecionado(null)
+  }
+
+  useEffect(() => {
+    if (!selecionado) {
+      focoAnteriorRef.current?.focus()
+      return
+    }
+    botaoFecharRef.current?.focus()
+    function tratarEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setSelecionado(null)
+      }
+    }
+    window.addEventListener('keydown', tratarEscape)
+    return () => window.removeEventListener('keydown', tratarEscape)
+  }, [selecionado])
 
   const eventosVisiveis = useMemo(() => EVENTS.filter((evento) => {
     const combinaBusca = (evento.title + ' ' + evento.ip + ' ' + evento.route + ' ' + evento.id).toLowerCase().includes(busca.toLowerCase())
@@ -320,7 +347,7 @@ export default function AdminPage() {
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{t('recentEvents')}</h2><button type="button" onClick={() => setAba('events')} className="text-xs font-semibold text-brand-strong">{t('viewAll')} →</button></div>
               <div className="mt-4 space-y-3">
-                {EVENTS.slice(0, 3).map((evento) => <button key={evento.id} type="button" onClick={() => setSelecionado(evento)} className="admin-event-row w-full text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{evento.title}</span><span className="mt-1 block text-xs text-muted">{evento.ip} · {evento.time}</span></span>{severidade(evento.severity)}</button>)}
+                {EVENTS.slice(0, 3).map((evento) => <button key={evento.id} type="button" onClick={() => abrirOcorrencia(evento)} className="admin-event-row w-full text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{evento.title}</span><span className="mt-1 block text-xs text-muted">{evento.ip} · {evento.time}</span></span>{severidade(evento.severity)}</button>)}
               </div>
             </article>
           </section>
@@ -342,7 +369,7 @@ export default function AdminPage() {
           {cabecalhoSecao(t('trafficTitle'), t('trafficHint'))}
           <div className="admin-panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-semibold">{t('topSources')}</h2><p className="mt-1 text-xs text-muted">{t('syntheticNote')}</p></div><Badge tone="warning">{t('pending')}</Badge></div>
-            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{item.requests}</td><td className="font-mono text-xs">{item.route}</td><td>{item.seen}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={() => setSelecionado(EVENTS.find((event) => event.ip === item.ip) ?? EVENTS[0])}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{item.requests}</td><td className="font-mono text-xs">{item.route}</td><td>{item.seen}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={() => abrirOcorrencia(EVENTS.find((event) => event.ip === item.ip) ?? EVENTS[0])}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <article className="admin-panel p-5"><div className="flex items-center gap-2"><Icon name="shield" /><h3 className="font-semibold">{t('response')}</h3></div><p className="mt-2 text-sm leading-relaxed text-muted">{t('responseHint')}</p><div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" disabled className="btn btn-ghost">{t('pending')}</button></div></article>
@@ -403,14 +430,14 @@ export default function AdminPage() {
       )}
 
       {selecionado && (
-        <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelecionado(null) }}>
+        <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharOcorrencia() }}>
           <section role="dialog" aria-modal="true" aria-labelledby="admin-event-title" className="admin-modal">
-            <div className="flex items-start justify-between gap-4"><div><p className="eyebrow">{selecionado.id} · {selecionado.time}</p><h2 id="admin-event-title" className="mt-2 text-xl">{t('details')}</h2></div><button type="button" className="btn btn-ghost min-h-10 px-3" onClick={() => setSelecionado(null)}>{t('close')} ×</button></div>
+            <div className="flex items-start justify-between gap-4"><div><p className="eyebrow">{selecionado.id} · {selecionado.time}</p><h2 id="admin-event-title" className="mt-2 text-xl">{t('details')}</h2></div><button type="button" ref={botaoFecharRef} type="button" className="btn btn-ghost min-h-10 px-3" onClick={fecharOcorrencia}>{t('close')} ×</button></div>
             <div className="mt-5 flex flex-wrap items-center gap-2"><Badge tone={selecionado.severity}>{t(selecionado.severity)}</Badge>{estado(selecionado.status)}</div>
             <p className="mt-4 text-base font-semibold">{selecionado.title}</p><p className="mt-2 text-sm leading-relaxed text-muted">{selecionado.detail}</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('source')}</p><p className="mt-1 font-mono text-sm">{selecionado.ip}</p><p className="mt-1 text-[11px] text-muted">{t('syntheticIp')}</p></div><div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('endpoint')}</p><p className="mt-1 break-all font-mono text-sm">{selecionado.route}</p></div><div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('requestsShort')}</p><p className="mt-1 text-sm font-semibold">{selecionado.count}</p></div><div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('category')}</p><p className="mt-1 text-sm font-semibold">{selecionado.title}</p></div></div>
             <div className="mt-5 rounded-xl border border-line p-4"><p className="text-sm font-semibold">{t('evidence')}</p><p className="mt-2 text-xs leading-relaxed text-muted">{t('detailPending')}</p><p className="mt-3 text-xs font-semibold text-muted">{t('timeline')}</p><div className="mt-2 flex items-center gap-2 text-xs text-muted"><span className="admin-timeline-dot" />{selecionado.time} · {selecionado.title}</div></div>
-            <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" className="btn btn-primary" onClick={() => setSelecionado(null)}>{t('close')}</button></div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" className="btn btn-primary" onClick={fecharOcorrencia}>{t('close')}</button></div>
           </section>
         </div>
       )}
