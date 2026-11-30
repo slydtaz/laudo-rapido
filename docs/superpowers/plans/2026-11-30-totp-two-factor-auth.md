@@ -1,21 +1,33 @@
-# Security: add authenticator-based two-factor authentication
+# Security: authenticator-based two-factor authentication
 
-## Diagnóstico inicial
-O projeto atualmente não possui TOTP, segredo autenticador, desafios de segundo fator nem códigos de recuperação. O login por senha cria sessão diretamente após validar senha e e-mail verificado. A redefinição por link de e-mail não exige segundo fator.
+## Diagnosis
 
-## Arquivos envolvidos
-- `src/lib/db/schema.ts`, nova migration e `src/lib/auth/*`
-- `src/app/api/v1/auth/login/route.ts`
-- `src/app/api/v1/auth/senha/redefinir/route.ts`
-- novas rotas para configurar, confirmar, desativar e validar TOTP
-- `src/app/(publico)/login/FormularioLogin.tsx` e área da conta
-- `src/lib/auth/email.ts` para notificações por webhook
+Before this branch, password login issued a session after password and email verification, and the email reset link alone could reset a password. There was no stored authenticator secret, second-factor challenge or one-time recovery code.
 
-## Escopo de segurança
-TOTP compatível com apps autenticadores (RFC 6238), segredo cifrado em repouso, confirmação antes de ativar, desafio de login de uso único e curta validade, códigos de recuperação com hash e uso único, rate limit, invalidação de sessões e trilha de auditoria. Redefinição de senha para contas com 2FA exigirá TOTP ou código de recuperação. Não enviar o segredo TOTP por e-mail.
+## Implemented on this branch
 
-## Dependência operacional
-O webhook atual envia links de verificação e redefinição; será ampliado para avisos de segurança e códigos de recuperação somente se necessário. Não existe acesso comprovado ao provedor DNS/e-mail para criar caixas postais.
+- TOTP using RFC 6238 / SHA-1, six digits and a 30-second time step; compatible with Google Authenticator, Microsoft Authenticator, Aegis and other standard TOTP apps.
+- AES-256-GCM encryption for pending and active secrets at rest. The encryption key is a dedicated 32-byte Base64 environment secret named `TOTP_ENCRYPTION_KEY`.
+- Enrollment requires the current password, the setup secret expires after ten minutes, and activation requires confirmation with a valid TOTP.
+- Ten one-time recovery codes are generated with 96 bits of randomness each. Only HMAC hashes are stored; clear codes are shown once after activation.
+- Password login and Google OAuth both stop before issuing a session when 2FA is enabled. A five-minute, one-use challenge travels in an HttpOnly, SameSite=Strict cookie, not in JavaScript or the response JSON.
+- The challenge allows at most five incorrect codes. TOTP time steps cannot be replayed; recovery codes are consumed atomically once.
+- Password reset requires a valid second factor for protected accounts. Changing the password or disabling the authenticator also requires reauthentication.
+- Sensitive setup, confirmation, disable and password operations have per-IP and per-account rate limits. The reset endpoint also limits by reset token.
+- Disabling 2FA revokes other sessions. Password reset revokes all sessions.
+- The account screen exposes setup, manual secret/otpauth URI, one-time recovery display and disable controls.
 
-## Estado
-PR de trabalho em rascunho. Este documento registra o diagnóstico e o escopo antes da implementação; não representa correção já aplicada.
+## Operational setup before production use
+
+1. Generate a secret locally with `openssl rand -base64 32`.
+2. Add it in Vercel Project Settings → Environment Variables as `TOTP_ENCRYPTION_KEY` for Production and Preview as applicable. Use the same key across every instance that needs to decrypt the same users' secrets.
+3. Never commit the real key, send it by email, put it in a NEXT_PUBLIC variable, or expose it to browser code.
+4. Back up this secret securely. Rotating it without a migration that decrypts and re-encrypts TOTP secrets and re-computes recovery hashes will lock out enrolled users.
+5. Deploy the database migration before enabling enrollment in production.
+6. Each user should add the manual secret or otpauth URI to their authenticator app, confirm one six-digit code, and store the recovery codes somewhere safe.
+
+The email webhook is not used to deliver TOTP secrets or recovery codes. Those values must be shown only in the authenticated setup flow and only once. Security-notification emails can be added separately; an email link must never bypass 2FA.
+
+## Validation
+
+CI is in progress. Do not merge until the full test suite, production build, preview deployment and smoke checks pass on the latest commit. This document describes work on the branch; it does not mean the feature is already live.
