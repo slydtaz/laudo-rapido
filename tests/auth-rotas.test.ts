@@ -189,7 +189,7 @@ describe('login com senha e confirmação de e-mail', () => {
     process.env.EMAIL_PERMITIDO = email
     await db
       .update(usuarios)
-      .set({ emailVerificadoEm: new Date() }
+      .set({ emailVerificadoEm: new Date() })
       .where(eq(usuarios.id, id))
 
     const resposta = await login(
