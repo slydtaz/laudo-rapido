@@ -7,7 +7,7 @@ Before this branch, password login issued a session after password and email ver
 ## Implemented on this branch
 
 - TOTP using RFC 6238 / SHA-1, six digits and a 30-second time step; compatible with Google Authenticator, Microsoft Authenticator, Aegis and other standard TOTP apps.
-- AES-256-GCM encryption for pending and active secrets at rest. The encryption key is a dedicated 32-byte Base64 environment secret named `TOTP_ENCRYPTION_KEY`.
+- AES-256-GCM encryption for pending and active secrets at rest. A 32-byte Base64 master secret named `TOTP_ENCRYPTION_KEY` is expanded into distinct encryption and recovery-HMAC subkeys with HKDF-SHA256.
 - Enrollment requires the current password, the setup secret expires after ten minutes, and activation requires confirmation with a valid TOTP.
 - Ten one-time recovery codes are generated with 96 bits of randomness each. Only HMAC hashes are stored; clear codes are shown once after activation.
 - Password login and Google OAuth both stop before issuing a session when 2FA is enabled. A five-minute, one-use challenge travels in an HttpOnly, SameSite=Strict cookie, not in JavaScript or the response JSON.
