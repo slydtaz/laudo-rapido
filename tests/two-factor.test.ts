@@ -143,12 +143,12 @@ describe('autenticador TOTP e recuperação', () => {
     }))
 
     expect(respostaSenha.status).toBe(200)
-    expect(await respostaSenha.json()).toMatchObject({ ok: true, requer2FA: true })
+    const corpoLogin = await respostaSenha.json() as Record<string, unknown>
+    expect(corpoLogin).toMatchObject({ ok: true, requer2FA: true })
     const cookieDesafio = respostaSenha.headers.get('set-cookie')!
     expect(cookieDesafio).toContain('desafio_2fa=')
     expect(cookieDesafio).not.toContain('sessao=')
     expect(await db.select().from(sessoes)).toHaveLength(0)
-    const corpoLogin = await respostaSenha.clone().json() as Record<string, unknown>
     expect(corpoLogin).not.toHaveProperty('desafio')
     expect(corpoLogin).not.toHaveProperty('challenge')
 
