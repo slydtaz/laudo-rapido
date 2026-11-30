@@ -77,6 +77,23 @@ describe('console administrativo (interface demonstrativa)', () => {
     expect(screen.getByText(/Indicadores ilustrativos de capacidade/)).toBeTruthy()
   })
 
+  it('navega entre abas com setas e mantém a semântica de tab acessível', async () => {
+    renderizarPainel()
+
+    const overview = await screen.findByRole('tab', { name: 'Visão geral' })
+    fireEvent.keyDown(overview, { key: 'ArrowRight' })
+
+    const traffic = screen.getByRole('tab', { name: 'Tráfego e IPs' })
+    expect(document.activeElement).toBe(traffic)
+    expect(traffic.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('admin-tab-traffic')
+
+    fireEvent.keyDown(traffic, { key: 'End' })
+    const audit = screen.getByRole('tab', { name: 'Auditoria' })
+    expect(document.activeElement).toBe(audit)
+    expect(audit.getAttribute('aria-selected')).toBe('true')
+  })
+
   it('exibe apenas indicadores agregados na área de usuários', async () => {
     renderizarPainel()
 
