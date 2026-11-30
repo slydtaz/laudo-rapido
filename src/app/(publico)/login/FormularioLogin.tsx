@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
 import { useToast } from '@/components/ToastProvider'
@@ -18,6 +18,10 @@ export default function FormularioLogin() {
   const [requer2FA, setRequer2FA] = useState(false)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('oauth2fa') === '1') setRequer2FA(true)
+  }, [])
 
   async function entrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
