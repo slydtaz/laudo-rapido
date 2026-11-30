@@ -32,7 +32,7 @@ describe('console administrativo (interface demonstrativa)', () => {
     fireEvent.click(evento)
 
     expect(screen.getByRole('dialog', { name: 'Detalhes da ocorrência' })).toBeTruthy()
-    expect(screen.getByText('203.0.113.24')).toBeTruthy()
+    expect(screen.getAllByText('203.0.113.24').length).toBeGreaterThan(1)
 
     fireEvent.keyDown(window, { key: 'Escape' })
 
