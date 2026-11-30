@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
+import {
+  MENSAGEM_BLOQUEIO,
+  chaveTentativa,
+  ipDaRequisicao,
+  registrarTentativa,
+} from '@/lib/auth/rate-limit'
 import { verificarSenha } from '@/lib/auth/password'
 import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
@@ -12,6 +18,13 @@ const esquema = z.object({ senhaAtual: z.string().min(1).max(128) }).strict()
 export async function POST(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
+
+  const limite = await registrarTentativa(
+    chaveTentativa(ipDaRequisicao(req), `2fa-${resultado.acesso.usuarioId}`),
+  )
+  if (limite.bloqueado) {
+    return Response.json({ erro: MENSAGEM_BLOQUEIO }, { status: 429 })
+  }
 
   let corpo: unknown
   try { corpo = await req.json() } catch {
