@@ -8,7 +8,7 @@ const esquema = z.object({
   senhaAtual: z.string().nullable().optional(),
   senhaNova: z.string().min(8).max(128),
   codigo2fa: z.string().trim().min(6).max(29).nullable().optional(),
-})
+}).strict()
 
 export async function POST(req: Request) {
   const resultado = await acessoOuErro(req)
