@@ -447,7 +447,7 @@ export default function AdminPage() {
 
       {selecionado && (
         <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharOcorrencia() }}>
-          <section ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="admin-event-title" className="admin-modal">
+          <section ref={(element) => { modalRef.current = element }} role="dialog" aria-modal="true" aria-labelledby="admin-event-title" className="admin-modal">
             <div className="flex items-start justify-between gap-4"><div><p className="eyebrow">{selecionado.id} · {selecionado.time}</p><h2 id="admin-event-title" className="mt-2 text-xl">{t('details')}</h2></div><button type="button" ref={botaoFecharRef} type="button" className="btn btn-ghost min-h-10 px-3" onClick={fecharOcorrencia}>{t('close')} ×</button></div>
             <div className="mt-5 flex flex-wrap items-center gap-2"><Badge tone={selecionado.severity}>{t(selecionado.severity)}</Badge>{estado(selecionado.status)}</div>
             <p className="mt-4 text-base font-semibold">{selecionado.title}</p><p className="mt-2 text-sm leading-relaxed text-muted">{selecionado.detail}</p>
