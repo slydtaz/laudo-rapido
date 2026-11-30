@@ -4,13 +4,25 @@
 
 Prove that every value originating from a request, uploaded file, URL, account, or stored user content is treated as data, never executable SQL. Audit the complete server-side data-access surface and add regression tests.
 
-## Initial repository observations
+## Inventário executado (30/11/2026)
 
-- The application uses Drizzle ORM through `src/lib/db/client.ts`.
-- A repository-wide inventory of application source found one `sql.raw` call: the migration runner in `src/lib/db/migrar.ts`. It executes checked-in `migrations/*.sql`; it is not called with request values. The runner now filters directory entries to regular files, excluding symbolic links.
-- Reviewed authentication and visit endpoints use Drizzle predicates such as `eq()`, `and()`, `gt()`, and `inArray()`, which parameterize values.
-- The shared auth and tenant helpers contain one SQL template expression for a UUID-to-text comparison. It uses Drizzle's parameter interpolation and must remain parameterized.
-- A targeted GitHub code-search attempt did not establish a repository-wide absence of raw SQL. Therefore, do not claim that the project is SQL-injection-free until all query construction sites have been inventoried.
+Varredura com `rg` em todo `src/` procurando `sql.raw`, `sql.identifier`, `db.execute`, `.unsafe(`, `.orderBy(`, `ORDER BY` e todos os métodos de query builder em `db`/`tx`. Resultado: 19 chamadas `db.*` (5 abrem transação), 5 escritas via `tx.*` e 3 `banco.execute` no runner de migrações. Nenhuma consulta monta SQL por concatenação de string e nenhuma aceita `sort`, `order`, coluna, tabela ou limite vindo da requisição.
+
+| Arquivo | Acesso | Valores | Identificador / ordenação |
+|---|---|---|---|
+| `src/lib/auth/conta.ts` | `select`, `insert`, `update`, `delete`, 4 `transaction` | `eq()` com e-mail normalizado e id; `values()`/`set()` tipados | Nenhum dinâmico |
+| `src/lib/auth/session.ts` | `insert`, `delete` | `inArray(sessoes.id, [token, hash])` | Nenhum |
+| `src/lib/auth/tokens.ts` | `insert`, `select`, `update`, `transaction` | `eq()` por hash do token | `orderBy(desc(tokensAuth.criadoEm))`, coluna do schema |
+| `src/lib/auth/rate-limit.ts` | `delete`, `insert … onConflictDoUpdate` | Template `sql` com colunas do schema, constante numérica e `chave` HMAC parametrizada | Regex e `interval` estáticos |
+| `src/lib/visita/service.ts` | `select` | `eq(visitas.empresaId, empresaId)` | Nenhum |
+| `src/lib/visita/sync.ts` | `transaction`, `insert`, `select` | `values()` tipados; `and(eq(), eq())`; `onConflictDoNothing({ target })` | Alvo vem do schema |
+| `src/lib/visita/publico.ts` | `select` | `eq()` por token | `orderBy(asc(fotos.capturadoEm))`, coluna do schema |
+| `src/app/api/v1/visitas/[id]/pdf/route.ts` | 4 `select` | `eq()` por id e por `empresaId` da sessão | Nenhum |
+| `src/lib/db/migrar.ts` | 3 `banco.execute` | 2 templates com `sql.identifier()` sobre literais/constante e `${nome}` parametrizado; 1 `sql.raw()` com o conteúdo de `migrations/*.sql` | `sql.identifier` só com literal ou constante do módulo |
+
+O único `sql.raw` é o runner de migrações. O argumento é o conteúdo de arquivos versionados lidos de `migrations/`, filtrados para arquivos regulares com extensão `.sql` (symlinks descartados). A função não recebe `Request`, `params` nem corpo de requisição.
+
+Erros de banco não são devolvidos ao cliente: as rotas capturam apenas os erros tipados da própria aplicação (`TamanhoMidiaExcedido`, `ImagemInvalida`, `ModeloNaoEncontrado`) e devolvem mensagem genérica para qualquer outra falha (`sync` responde 502 sem detalhe).
 
 ## Audit locations
 
@@ -32,7 +44,7 @@ Start with every file under `src/lib/db/`, `src/lib/auth/`, `src/lib/visita/`, `
 
 ## Implemented hardening in this PR
 
-- `tests/sql-injection-hardening.test.ts` restricts `sql.raw` to the migration runner and forbids driver `.unsafe()` calls in application source.
+- `tests/sql-injection-hardening.test.ts` restricts `sql.raw` to the migration runner, forbids driver `.unsafe()` calls in application source, and rejects any `sql.identifier()` argument that is neither a literal nor the module constant.
 - An API-level injection-shaped string test creates a model using a SQL-looking name and confirms it is stored literally, the existing `usuarios` table remains present, and the tenant comes from the validated session rather than the JSON body.
 - The migration runner accepts only regular files ending in `.sql`, so a symbolic link in the migrations directory is not treated as a migration.
 
@@ -50,6 +62,12 @@ Start with every file under `src/lib/db/`, `src/lib/auth/`, `src/lib/visita/`, `
 - Tests demonstrate that common SQL injection payloads cannot change predicates, bypass tenant filters, or execute additional statements.
 - CI, production build, and preview smoke tests pass.
 
+## Evidências (30/11/2026)
+
+- `pnpm test -- --maxWorkers=4` → suíte completa, exit 0.
+- `pnpm build` → compilação e geração de páginas estáticas, exit 0.
+- Prova RED do novo teste de identificador: trocar `sql.identifier('nome')` por `sql.identifier(nome)` em `migrar.ts` faz `só aceita identificador literal ou constante em sql.identifier` falhar; revertido, volta a passar.
+
 ## Important qualification
 
-An ORM reduces risk but does not prove the application is immune. This PR must report the exact files and query paths audited, explicitly list any exceptions, and avoid declaring complete protection until that inventory is actually finished.
+An ORM reduces risk but does not prove the application is immune. The inventory above covers every current data-access site under `src/`; it does not cover future code, generated SQL from a library, or the database host configuration. The tests guard the shapes that would reopen the hole: raw SQL outside the migration runner, driver-level unsafe calls, and non-literal identifiers.

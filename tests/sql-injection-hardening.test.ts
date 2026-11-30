@@ -52,6 +52,29 @@ describe('proteções contra SQL injection', () => {
     expect(usos).toEqual(['src/lib/db/migrar.ts'])
   })
 
+  it('só aceita identificador literal ou constante em sql.identifier', () => {
+    const arquivos = arquivosFonte(path.resolve(process.cwd(), 'src'))
+    const argumentos = arquivos.flatMap((arquivo) => {
+      const conteudo = readFileSync(arquivo, 'utf8')
+      const relativo = path.relative(process.cwd(), arquivo).split(path.sep).join('/')
+      return [...conteudo.matchAll(/\bsql\s*\.\s*identifier\s*\(\s*([^)]*?)\s*\)/g)].map(
+        (achado) => ({ arquivo: relativo, argumento: achado[1] }),
+      )
+    })
+
+    // Identificador não pode ser parametrizado: só literal ou constante do
+    // próprio módulo pode ocupar a posição. Uma variável vinda da requisição
+    // aqui furaria a defesa sem alterar nenhum outro teste.
+    expect(argumentos.length).toBeGreaterThan(0)
+    for (const { arquivo, argumento } of argumentos) {
+      const literal = /^'[^'$]*'$/.test(argumento) || /^"[^"$]*"$/.test(argumento)
+      expect(
+        literal || argumento === 'TABELA_CONTROLE_MIGRACOES',
+        `${arquivo}: ${argumento}`,
+      ).toBe(true)
+    }
+  })
+
   it('não usa APIs unsafe do driver SQL na aplicação', () => {
     const arquivos = arquivosFonte(path.resolve(process.cwd(), 'src'))
     const usos = arquivos.flatMap((arquivo) => {
