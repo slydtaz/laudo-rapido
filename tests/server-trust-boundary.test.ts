@@ -17,12 +17,18 @@ let token: string
 let empresaId: string
 let outraEmpresaId: string
 
-function request(corpo?: unknown, method = 'GET', cookie = token): Request {
+function request(
+  corpo?: unknown,
+  method = 'GET',
+  cookie = token,
+  headers: Record<string, string> = {},
+): Request {
   return new Request('http://localhost/api/v1/security-test', {
     method,
     headers: {
       ...(cookie ? { cookie: `sessao=${cookie}` } : {}),
       ...(corpo === undefined ? {} : { 'content-type': 'application/json' }),
+      ...headers,
     },
     ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
   })
@@ -96,12 +102,44 @@ describe('trust boundaries de autenticação e tenant', () => {
     expect(await resposta.json()).toEqual({ erro: 'E-mail ou senha incorretos.' })
   })
 
+
+  it('bloqueia mutações autenticadas que vêm de outra origem', async () => {
+    const resposta = await criarModelo(
+      request(
+        { nome: 'Tentativa externa', campos: [] },
+        'POST',
+        token,
+        { origin: 'https://attacker.example' },
+      ),
+    )
+
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({ erro: 'Origem não permitida.' })
+    expect(await db.select().from(modelosVisita)).toHaveLength(0)
+  })
+
+  it('bloqueia Fetch Metadata marcado como cross-site', async () => {
+    const resposta = await criarModelo(
+      request(
+        { nome: 'Tentativa externa', campos: [] },
+        'POST',
+        token,
+        { 'sec-fetch-site': 'cross-site' },
+      ),
+    )
+
+    expect(resposta.status).toBe(403)
+    expect(await db.select().from(modelosVisita)).toHaveLength(0)
+  })
+
   it('persiste texto com aparência de SQL como dado literal e ignora empresaId forjado', async () => {
     const nome = "Teste'); DROP TABLE usuarios; --"
     const resposta = await criarModelo(
       request(
         { nome, campos: [], empresaId: outraEmpresaId, role: 'admin' },
         'POST',
+        token,
+        { origin: 'http://localhost' },
       ),
     )
 
