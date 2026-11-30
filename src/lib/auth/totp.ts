@@ -131,14 +131,14 @@ export function uriTotp(segredo: string, email: string): string {
 
 export function gerarCodigosRecuperacao(quantidade = 10): string[] {
   return Array.from({ length: quantidade }, () => {
-    const bruto = randomBytes(8).toString('hex').toUpperCase()
+    const bruto = randomBytes(12).toString('hex').toUpperCase()
     return bruto.match(/.{1,4}/g)!.join('-')
   })
 }
 
 export function hashCodigoRecuperacao(codigo: string): string {
   const normalizado = codigo.replace(/[-\s]/g, '').toUpperCase()
-  return createHmac('sha256', 'laudo-rapido:2fa:recovery:v1')
-    .update(normalizado)
+  return createHmac('sha256', chaveCriptografia())
+    .update(`laudo-rapido:2fa:recovery:v1:${normalizado}`)
     .digest('hex')
 }
