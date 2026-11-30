@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { emailPermitido } from '@/lib/auth/allowlist'
 import {
   cookieOAuthExpirado,
+  definirCookieDesafio2FA,
   definirCookieSessao,
   lerCookieOAuth,
   redirecionar,
@@ -16,6 +17,7 @@ import {
   validarIdToken,
 } from '@/lib/auth/google'
 import { criarSessao } from '@/lib/auth/session'
+import { criarDesafioLogin2FA, doisFatoresAtivos } from '@/lib/auth/two-factor'
 import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
 
@@ -72,12 +74,20 @@ export async function GET(req: Request) {
   }
 
   const [usuario] = await db
-    .select({ empresaId: usuarios.empresaId })
+    .select({ empresaId: usuarios.empresaId, totpSegredoEnc: usuarios.totpSegredoEnc, totpAtivadoEm: usuarios.totpAtivadoEm })
     .from(usuarios)
     .where(eq(usuarios.id, vinculo.usuarioId))
     .limit(1)
   if (!usuario) {
     return comCookieLimpo(Response.json({ erro: 'Conta não encontrada.' }, { status: 400 }))
+  }
+
+  if (doisFatoresAtivos(usuario)) {
+    const desafio = await criarDesafioLogin2FA(vinculo.usuarioId)
+    return redirecionar(new URL('/login?oauth2fa=1', url.origin), 303, [
+      definirCookieDesafio2FA(desafio),
+      cookieOAuthExpirado(),
+    ])
   }
 
   const token = await criarSessao(vinculo.usuarioId, usuario.empresaId)

@@ -6,7 +6,7 @@ import { atualizarNome, lerPerfil } from '@/lib/auth/conta'
 const esquema = z.object({
   nome: z.string().trim().min(1),
   empresa: z.string().trim().min(1),
-})
+}).strict()
 
 export async function GET(req: Request) {
   const resultado = await acessoOuErro(req)

@@ -4,6 +4,7 @@ import { redefinirSenha } from '@/lib/auth/conta'
 import {
   MENSAGEM_BLOQUEIO,
   chaveTentativa,
+  chaveTentativaConta,
   ipDaRequisicao,
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
@@ -11,7 +12,8 @@ import {
 const esquema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   senha: z.string().min(8).max(128),
-})
+  codigo2fa: z.string().trim().min(6).max(29).optional(),
+}).strict()
 
 export async function POST(req: Request) {
   let corpo: unknown
@@ -31,14 +33,15 @@ export async function POST(req: Request) {
 
   // O limite é por IP, independente do token informado. Isso impede que
   // tokens inválidos sejam usados para consumir CPU em tentativas ilimitadas.
-  const { bloqueado } = await registrarTentativa(
-    chaveTentativa(ipDaRequisicao(req), 'redefinicao-senha'),
-  )
-  if (bloqueado) {
+  const [limiteIp, limiteToken] = await Promise.all([
+    registrarTentativa(chaveTentativa(ipDaRequisicao(req), 'redefinicao-senha')),
+    registrarTentativa(chaveTentativaConta(dados.data.token, 'senha-redefinir')),
+  ])
+  if (limiteIp.bloqueado || limiteToken.bloqueado) {
     return Response.json({ ok: false, erro: MENSAGEM_BLOQUEIO }, { status: 429 })
   }
 
-  const resultado = await redefinirSenha(dados.data.token, dados.data.senha)
+  const resultado = await redefinirSenha(dados.data.token, dados.data.senha, dados.data.codigo2fa)
   if (!resultado.ok) {
     return Response.json({ ok: false, erro: resultado.erro }, { status: 400 })
   }

@@ -17,6 +17,7 @@ const LIBERADAS = [
   '/verificar-email',
   '/api/health',
   '/api/v1/auth/login',
+  '/api/v1/auth/2fa/verificar',
   '/api/v1/auth/verificar',
   '/api/v1/auth/verificar/reenviar',
   '/api/v1/auth/senha/esqueci',

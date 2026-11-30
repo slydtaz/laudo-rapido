@@ -1,16 +1,12 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, count, eq, gt, isNull, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, sessoes, usuarios } from '../db/schema'
+import { codigosRecuperacao, empresas, sessoes, tokensAuth, usuarios } from '../db/schema'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
-import {
-  consumirToken,
-  criarTokenComCooldown,
-  tokenAtivo,
-  type TipoToken,
-} from './tokens'
+import { consumirFatorNaTransacao, doisFatoresAtivos, validarFatorSemConsumir } from './two-factor'
+import { consumirToken, criarTokenComCooldown, hashToken, type TipoToken } from './tokens'
 
 const SENHA_CURTA = 'A senha precisa ter pelo menos 8 caracteres.'
 const LINK_INVALIDO = 'Link inválido ou expirado.'
@@ -162,28 +158,95 @@ export async function solicitarRedefinicao(email: string): Promise<ResultadoEnvi
 export async function redefinirSenha(
   token: string,
   senhaNova: string,
+  codigo2fa: string | null = null,
 ): Promise<{ ok: true } | { ok: false; erro: string }> {
-  if (senhaNova.length < 8) {
-    return { ok: false, erro: SENHA_CURTA }
+  if (senhaNova.length < 8) return { ok: false, erro: SENHA_CURTA }
+
+  const agora = new Date()
+  const [registro] = await db
+    .select({
+      usuarioId: tokensAuth.usuarioId,
+      id: usuarios.id,
+      totpSegredoEnc: usuarios.totpSegredoEnc,
+      totpAtivadoEm: usuarios.totpAtivadoEm,
+      totpUltimoContador: usuarios.totpUltimoContador,
+    })
+    .from(tokensAuth)
+    .innerJoin(usuarios, eq(tokensAuth.usuarioId, usuarios.id))
+    .where(and(
+      eq(tokensAuth.id, hashToken(token)),
+      eq(tokensAuth.tipo, 'redefinir_senha'),
+      isNull(tokensAuth.usadoEm),
+      gt(tokensAuth.expiraEm, agora),
+    ))
+    .limit(1)
+
+  if (!registro) return { ok: false, erro: LINK_INVALIDO }
+
+  const fatorAtivo = doisFatoresAtivos(registro as typeof usuarios.$inferSelect)
+  if (fatorAtivo) {
+    if (!codigo2fa) return { ok: false, erro: 'Esta conta exige o código do autenticador ou um código de recuperação.' }
+    let valido = false
+    try {
+      valido = await validarFatorSemConsumir(registro.usuarioId, codigo2fa)
+    } catch {
+      return { ok: false, erro: 'Não foi possível validar o segundo fator.' }
+    }
+    if (!valido) return { ok: false, erro: 'Código do autenticador ou de recuperação inválido.' }
   }
-  // Tokens inválidos são rejeitados antes do trabalho caro do Argon2.
-  // A transação abaixo consome novamente de forma atômica para impedir replay.
-  if (!(await tokenAtivo(token, 'redefinir_senha'))) {
-    return { ok: false, erro: LINK_INVALIDO }
-  }
-  // Hash antes da transação: um erro de Argon2 não pode queimar um token válido.
+
+  // Só executa Argon2 depois de validar o link e, quando exigido, o segundo fator.
   const senhaHash = await hashSenha(senhaNova)
   const usuarioId = await db.transaction(async (tx) => {
-    const id = await consumirToken(token, 'redefinir_senha', tx)
-    if (!id) {
-      return null
+    const [tokenRow] = await tx
+      .select({ usuarioId: tokensAuth.usuarioId })
+      .from(tokensAuth)
+      .where(and(
+        eq(tokensAuth.id, hashToken(token)),
+        eq(tokensAuth.tipo, 'redefinir_senha'),
+        isNull(tokensAuth.usadoEm),
+        gt(tokensAuth.expiraEm, new Date()),
+      ))
+      .limit(1)
+      .for('update')
+    if (!tokenRow || tokenRow.usuarioId !== registro.usuarioId) return null
+
+    const [usuario] = await tx
+      .select()
+      .from(usuarios)
+      .where(eq(usuarios.id, registro.usuarioId))
+      .limit(1)
+      .for('update')
+    if (!usuario) return null
+
+    if (doisFatoresAtivos(usuario)) {
+      if (!codigo2fa || !(await consumirFatorNaTransacao(tx, usuario, codigo2fa))) return null
     }
-    await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, id))
-    await tx.delete(sessoes).where(eq(sessoes.usuarioId, id))
-    return id
+
+    const [consumido] = await tx
+      .update(tokensAuth)
+      .set({ usadoEm: new Date() })
+      .where(and(
+        eq(tokensAuth.id, hashToken(token)),
+        eq(tokensAuth.tipo, 'redefinir_senha'),
+        isNull(tokensAuth.usadoEm),
+        gt(tokensAuth.expiraEm, new Date()),
+      ))
+      .returning({ usuarioId: tokensAuth.usuarioId })
+    if (!consumido) return null
+
+    await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, usuario.id))
+    await tx.delete(sessoes).where(eq(sessoes.usuarioId, usuario.id))
+    return usuario.id
   })
+
   if (!usuarioId) {
-    return { ok: false, erro: LINK_INVALIDO }
+    return {
+      ok: false,
+      erro: fatorAtivo
+        ? 'Código inválido, expirado ou já utilizado. Solicite um novo link se necessário.'
+        : LINK_INVALIDO,
+    }
   }
   return { ok: true }
 }
@@ -257,6 +320,8 @@ export type Perfil = {
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
+  doisFatoresAtivo: boolean
+  codigosRecuperacaoRestantes: number
 }
 
 export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
@@ -268,6 +333,8 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
       verificadoEm: usuarios.emailVerificadoEm,
       senhaHash: usuarios.senhaHash,
       criadoEm: usuarios.criadoEm,
+      totpSegredoEnc: usuarios.totpSegredoEnc,
+      totpAtivadoEm: usuarios.totpAtivadoEm,
     })
     .from(usuarios)
     .innerJoin(empresas, eq(usuarios.empresaId, empresas.id))
@@ -277,6 +344,13 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
   if (!linha) {
     return null
   }
+  const doisFatoresAtivo = Boolean(linha.totpSegredoEnc && linha.totpAtivadoEm)
+  const [recuperacao] = await db
+    .select({ restantes: count() })
+    .from(codigosRecuperacao)
+    .where(and(eq(codigosRecuperacao.usuarioId, usuarioId), isNull(codigosRecuperacao.usadoEm)))
+
+
   return {
     nome: linha.nome ?? '',
     email: linha.email,
@@ -284,6 +358,8 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
     verificado: linha.verificadoEm !== null,
     provedor: linha.senhaHash ? 'senha' : 'google',
     criadoEm: (linha.criadoEm ?? new Date()).toISOString(),
+    doisFatoresAtivo,
+    codigosRecuperacaoRestantes: recuperacao?.restantes ?? 0,
   }
 }
 
@@ -314,35 +390,45 @@ export async function trocarSenha(
   senhaAtual: string | null,
   senhaNova: string,
   tokenAtual: string | null,
+  codigo2fa: string | null = null,
 ): Promise<{ ok: true } | { ok: false; erro: string }> {
-  if (senhaNova.length < 8) {
-    return { ok: false, erro: SENHA_CURTA }
-  }
-  const [usuario] = await db.select().from(usuarios).where(eq(usuarios.id, usuarioId)).limit(1)
-  if (!usuario) {
-    return { ok: false, erro: 'Conta não encontrada.' }
-  }
-  if (usuario.senhaHash) {
-    if (!senhaAtual || !(await verificarSenha(senhaAtual, usuario.senhaHash))) {
+  if (senhaNova.length < 8) return { ok: false, erro: SENHA_CURTA }
+
+  const [usuarioInicial] = await db.select().from(usuarios).where(eq(usuarios.id, usuarioId)).limit(1)
+  if (!usuarioInicial) return { ok: false, erro: 'Conta não encontrada.' }
+  if (usuarioInicial.senhaHash) {
+    if (!senhaAtual || !(await verificarSenha(senhaAtual, usuarioInicial.senhaHash))) {
       return { ok: false, erro: 'Senha atual incorreta.' }
     }
-  } else if (!usuario.emailVerificadoEm) {
+  } else if (!usuarioInicial.emailVerificadoEm) {
     return { ok: false, erro: 'Verifique seu e-mail antes de criar uma senha.' }
   }
 
-  await db
-    .update(usuarios)
-    .set({ senhaHash: await hashSenha(senhaNova) })
-    .where(eq(usuarios.id, usuarioId))
-  const tokenAtualHash = tokenAtual ? hashTokenSessao(tokenAtual) : ''
-  await db
-    .delete(sessoes)
-    .where(
+  if (doisFatoresAtivos(usuarioInicial)) {
+    if (!codigo2fa || !(await validarFatorSemConsumir(usuarioId, codigo2fa))) {
+      return { ok: false, erro: 'Esta conta exige um código válido do autenticador ou de recuperação.' }
+    }
+  }
+
+  const senhaHash = await hashSenha(senhaNova)
+  const atualizada = await db.transaction(async (tx) => {
+    const [usuario] = await tx.select().from(usuarios)
+      .where(eq(usuarios.id, usuarioId)).limit(1).for('update')
+    if (!usuario || usuario.senhaHash !== usuarioInicial.senhaHash) return false
+    if (doisFatoresAtivos(usuario)) {
+      if (!codigo2fa || !(await consumirFatorNaTransacao(tx, usuario, codigo2fa))) return false
+    }
+    await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, usuarioId))
+    const tokenAtualHash = tokenAtual ? hashTokenSessao(tokenAtual) : ''
+    await tx.delete(sessoes).where(
       and(
         eq(sessoes.usuarioId, usuarioId),
         ne(sessoes.id, tokenAtual ?? ''),
         ne(sessoes.id, tokenAtualHash),
       ),
     )
-  return { ok: true }
+    return true
+  })
+  return atualizada ? { ok: true } : { ok: false, erro: 'Não foi possível confirmar a autenticação. Tente novamente.' }
 }
+

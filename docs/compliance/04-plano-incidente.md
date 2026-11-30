@@ -16,9 +16,15 @@ A obrigação (art. 4º) nasce quando o incidente **poder acarretar risco ou dan
 1. afetar significativamente interesses e direitos fundamentais do titular; **e**
 2. envolver ao menos um destes: dados sensíveis; dados de crianças, adolescentes ou idosos; dados financeiros; **dados de autenticação em sistemas**; dados protegidos por sigilo legal/judicial/profissional; ou dados em larga escala.
 
-No LaudoRápido, os cenários mais prováveis de gerar comunicação são: vazamento de cookie/token de sessão (dado de autenticação), exposição indevida de fotos/assinatura com URL pública, ou acesso indevido a visitas de várias empresas.
+No LaudoRápido, os cenários mais prováveis de gerar comunicação são: vazamento de cookie/token de sessão ou código de recuperação (dados de autenticação), comprometimento da chave `TOTP_ENCRYPTION_KEY` ou dos segredos TOTP, exposição indevida de fotos/assinatura com URL pública, ou acesso indevido a visitas de várias empresas.
 
 Na dúvida, **comunique**. A comunicação voluntária é considerada demonstração de transparência e boa-fé.
+
+## Cenários específicos de autenticação em duas etapas
+
+- **Chave `TOTP_ENCRYPTION_KEY` exposta ou perdida:** restringir/rotacionar o segredo conforme plano de continuidade, avaliar exposição dos segredos TOTP cifrados e sessões, invalidar sessões quando necessário e orientar redefinição/reinscrição do autenticador. A rotação sem recriptografar os segredos pode bloquear os usuários.
+- **Códigos de recuperação expostos:** revogar os códigos remanescentes, invalidar sessões suspeitas, exigir nova confirmação do fator e avaliar comunicação conforme os critérios acima.
+- **Desafio 2FA exposto:** os desafios têm validade de cinco minutos, são guardados como hash e só podem ser consumidos uma vez; avaliar se houve criação de sessão indevida.
 
 ## Prazos
 

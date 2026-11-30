@@ -14,6 +14,8 @@ type Perfil = {
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
+  doisFatoresAtivo: boolean
+  codigosRecuperacaoRestantes: number
 }
 
 export default function PaginaConta() {
@@ -25,6 +27,14 @@ export default function PaginaConta() {
   const [empresa, setEmpresa] = useState('')
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
+  const [codigoConfig2FA, setCodigoConfig2FA] = useState('')
+  const [codigoSenha2FA, setCodigoSenha2FA] = useState('')
+  const [senhaConfig2FA, setSenhaConfig2FA] = useState('')
+  const [codigoDesativar2FA, setCodigoDesativar2FA] = useState('')
+  const [senhaDesativar2FA, setSenhaDesativar2FA] = useState('')
+  const [segredoPendente2FA, setSegredoPendente2FA] = useState('')
+  const [uriPendente2FA, setUriPendente2FA] = useState('')
+  const [codigosRecuperacao, setCodigosRecuperacao] = useState<string[]>([])
 
   useEffect(() => {
     void (async () => {
@@ -80,6 +90,7 @@ export default function PaginaConta() {
           body: JSON.stringify({
             senhaAtual: perfil?.provedor === 'senha' ? senhaAtual : null,
             senhaNova,
+            codigo2fa: perfil?.doisFatoresAtivo ? codigoSenha2FA : undefined,
           }),
         })
         const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
@@ -88,12 +99,71 @@ export default function PaginaConta() {
         }
         setSenhaAtual('')
         setSenhaNova('')
+        setCodigoSenha2FA('')
         // A conta passou a ter senha: o campo "atual" precisa aparecer já.
         setPerfil((anterior) => (anterior ? { ...anterior, provedor: 'senha' } : anterior))
         avisar(t('contaSalvo'), 'info')
       },
       aoErro: (falha) => avisar(falha instanceof Error ? falha.message : t('contaErro'), 'erro'),
     })
+  }
+
+  async function iniciarAutenticador() {
+    try {
+      const resposta = await fetch('/api/v1/conta/2fa/iniciar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ senhaAtual: senhaConfig2FA }),
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string; segredo?: string; uri?: string }
+      if (!resposta.ok || !corpo.segredo || !corpo.uri) throw new Error(corpo.erro ?? t('contaErro'))
+      setSegredoPendente2FA(corpo.segredo)
+      setUriPendente2FA(corpo.uri)
+      setSenhaConfig2FA('')
+    } catch (falha) {
+      avisar(falha instanceof Error ? falha.message : t('contaErro'), 'erro')
+    }
+  }
+
+  async function confirmarAutenticador(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    try {
+      const resposta = await fetch('/api/v1/conta/2fa/confirmar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: codigoConfig2FA }),
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string; codigosRecuperacao?: string[] }
+      if (!resposta.ok || !corpo.codigosRecuperacao) throw new Error(corpo.erro ?? t('contaErro'))
+      setCodigosRecuperacao(corpo.codigosRecuperacao)
+      setSegredoPendente2FA('')
+      setUriPendente2FA('')
+      setCodigoConfig2FA('')
+      setPerfil((anterior) => anterior ? { ...anterior, doisFatoresAtivo: true, codigosRecuperacaoRestantes: corpo.codigosRecuperacao!.length } : anterior)
+      avisar(t('conta2faAtivo'), 'info')
+    } catch (falha) {
+      avisar(falha instanceof Error ? falha.message : t('contaErro'), 'erro')
+    }
+  }
+
+  async function desativarAutenticador(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    try {
+      const resposta = await fetch('/api/v1/conta/2fa/desativar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: codigoDesativar2FA, senhaAtual: perfil?.provedor === 'senha' ? senhaDesativar2FA : undefined }),
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
+      if (!resposta.ok) throw new Error(corpo.erro ?? t('contaErro'))
+      setCodigoDesativar2FA('')
+      setSenhaDesativar2FA('')
+      setCodigosRecuperacao([])
+      setPerfil((anterior) => anterior ? { ...anterior, doisFatoresAtivo: false, codigosRecuperacaoRestantes: 0 } : anterior)
+      avisar(t('conta2faInativo'), 'info')
+    } catch (falha) {
+      avisar(falha instanceof Error ? falha.message : t('contaErro'), 'erro')
+    }
   }
 
   return (
@@ -204,11 +274,92 @@ export default function PaginaConta() {
                 autoComplete="new-password"
               />
             </div>
+            {perfil.doisFatoresAtivo && (
+              <div>
+                <label htmlFor="codigoSenha2FA" className="label">{t('login2faCodigo')}</label>
+                <input id="codigoSenha2FA" className="input" value={codigoSenha2FA}
+                  onChange={(evento) => setCodigoSenha2FA(evento.target.value)} required maxLength={29}
+                  autoComplete="one-time-code" />
+              </div>
+            )}
             <button type="submit" className="btn btn-soft min-h-11">
               {t('contaBotaoSenha')}
             </button>
           </form>
         </>
+      )}
+
+      {perfil && (
+        <section className="card reveal space-y-4 p-5 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">{t('conta2faTitulo')}</h2>
+            <span className="text-xs font-semibold">{perfil.doisFatoresAtivo ? t('conta2faAtivo') : t('conta2faInativo')}</span>
+          </div>
+          <p className="text-sm leading-relaxed text-muted">{t('conta2faDescricao')}</p>
+
+          {!perfil.doisFatoresAtivo && perfil.provedor === 'senha' && !segredoPendente2FA && (
+            <div className="space-y-3">
+              <label htmlFor="senhaConfig2FA" className="label">{t('conta2faSenhaAtual')}</label>
+              <input id="senhaConfig2FA" type="password" autoComplete="current-password" className="input"
+                value={senhaConfig2FA} onChange={(evento) => setSenhaConfig2FA(evento.target.value)} />
+              <button type="button" className="btn btn-primary min-h-11" disabled={!senhaConfig2FA}
+                onClick={() => void iniciarAutenticador()}>{t('conta2faIniciar')}</button>
+            </div>
+          )}
+
+          {!perfil.doisFatoresAtivo && perfil.provedor === 'google' && !segredoPendente2FA && (
+            <p className="text-sm text-muted">{t('conta2faSenhaNecessaria')}</p>
+          )}
+
+          {segredoPendente2FA && (
+            <div className="space-y-4">
+              <p className="text-sm leading-relaxed text-muted">{t('conta2faSegredo')}</p>
+              <code className="block select-all break-all rounded-xl bg-surface-2 p-4 text-sm">{segredoPendente2FA}</code>
+              <button type="button" className="btn btn-soft min-h-11" onClick={() => {
+                void navigator.clipboard?.writeText(segredoPendente2FA).then(() => avisar(t('conta2faCopiado'), 'info')).catch(() => avisar(t('contaErro'), 'erro'))
+              }}>{t('conta2faCopiar')}</button>
+              <p className="break-all text-xs leading-relaxed text-muted">{uriPendente2FA}</p>
+              <form onSubmit={confirmarAutenticador} className="space-y-3">
+                <label htmlFor="codigoConfig2FA" className="label">{t('login2faCodigo')}</label>
+                <input id="codigoConfig2FA" className="input" value={codigoConfig2FA}
+                  onChange={(evento) => setCodigoConfig2FA(evento.target.value)} required inputMode="numeric"
+                  autoComplete="one-time-code" maxLength={6} />
+                <button type="submit" className="btn btn-primary min-h-11">{t('conta2faConfirmar')}</button>
+              </form>
+            </div>
+          )}
+
+          {codigosRecuperacao.length > 0 && (
+            <div className="space-y-3 rounded-xl border border-line p-4">
+              <p className="text-sm font-semibold">{t('conta2faRecuperacao')}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {codigosRecuperacao.map((codigo) => <code key={codigo} className="rounded-lg bg-surface-2 p-2 text-center text-sm">{codigo}</code>)}
+              </div>
+              <button type="button" className="btn btn-soft min-h-11" onClick={() => {
+                void navigator.clipboard?.writeText(codigosRecuperacao.join('\n')).then(() => avisar(t('conta2faCopiado'), 'info')).catch(() => avisar(t('contaErro'), 'erro'))
+              }}>{t('conta2faCopiar')}</button>
+            </div>
+          )}
+
+          {perfil.doisFatoresAtivo && (
+            <>
+              <p className="text-xs text-muted">{t('conta2faRestantes', { n: String(perfil.codigosRecuperacaoRestantes) })}</p>
+              <form onSubmit={desativarAutenticador} className="space-y-3">
+                {perfil.provedor === 'senha' && (
+                  <div>
+                    <label htmlFor="senhaDesativar2FA" className="label">{t('conta2faSenhaAtual')}</label>
+                    <input id="senhaDesativar2FA" className="input" type="password" autoComplete="current-password"
+                      value={senhaDesativar2FA} onChange={(evento) => setSenhaDesativar2FA(evento.target.value)} required />
+                  </div>
+                )}
+                <label htmlFor="codigoDesativar2FA" className="label">{t('conta2faDesativarCodigo')}</label>
+                <input id="codigoDesativar2FA" className="input" value={codigoDesativar2FA}
+                  onChange={(evento) => setCodigoDesativar2FA(evento.target.value)} required maxLength={29} />
+                <button type="submit" className="btn btn-soft min-h-11">{t('conta2faDesativar')}</button>
+              </form>
+            </>
+          )}
+        </section>
       )}
 
       <section className="card reveal space-y-3 p-5 sm:p-8">

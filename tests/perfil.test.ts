@@ -14,9 +14,11 @@ import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, usuarios } from '../src/lib/db/schema'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
+const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
 
 beforeEach(() => {
   process.env.EMAIL_PERMITIDO = 'perfil@exemplo.local'
+  process.env.SESSION_SECRET = 'test-rate-limit-secret-32-bytes-minimum'
 })
 
 afterEach(() => {
@@ -26,6 +28,8 @@ afterEach(() => {
   } else {
     process.env.EMAIL_PERMITIDO = EMAIL_PERMITIDO_ORIGINAL
   }
+  if (SESSION_SECRET_ORIGINAL === undefined) delete process.env.SESSION_SECRET
+  else process.env.SESSION_SECRET = SESSION_SECRET_ORIGINAL
 })
 
 async function base(opcoes: { comSenha?: boolean; verificado?: boolean } = {}) {
@@ -67,6 +71,8 @@ describe('perfil e troca de senha', () => {
       verificado: true,
       provedor: 'senha',
       criadoEm: expect.any(String),
+      doisFatoresAtivo: false,
+      codigosRecuperacaoRestantes: 0,
     })
   })
 

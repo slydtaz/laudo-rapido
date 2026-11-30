@@ -10,7 +10,7 @@ export type DocumentoLegal = {
   secoes: SecaoLegal[]
 }
 
-const VIGENCIA = '22/11/2026'
+const VIGENCIA = '30/11/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 const CONTATO = 'macedoartur1250@gmail.com'
 const CONTROLADOR = 'Artur Fernandes Macêdo Vinhas'
@@ -38,7 +38,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Dados tratados e finalidades',
         paragrafos: [
-          'Conta: e-mail, nome, hash da senha, identificador `sub` do Google e verificação de e-mail, usados para autenticar e manter a conta.',
+          'Conta: e-mail, nome, hash da senha, identificador `sub` do Google e verificação de e-mail, usados para autenticar e manter a conta. Quando ativado pelo titular, também tratamos segredo TOTP criptografado, data de ativação e hashes dos códigos de recuperação.',
           'Visitas: nome do cliente, tipo, observações e data de captura, usados para registrar a visita e entregar o laudo.',
           'Mídias: Fotos e assinaturas são enviadas ao Cloudflare R2 e ficam com URL pública.',
           'Como a URL da mídia é pública, qualquer pessoa que a receba pode visualizar o arquivo; compartilhe o link de entrega apenas com o destinatário pretendido.',
@@ -78,7 +78,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Retenção dos dados',
         paragrafos: [
-          'Os cookies `sessao` e `oauth` expiram, respectivamente, em 7 dias e 10 minutos. Tokens de verificação e redefinição já têm validade curta implementada.',
+          'Os cookies `sessao` e `oauth` expiram, respectivamente, em 7 dias e 10 minutos. Tokens de verificação e redefinição têm validade curta. O segredo TOTP pendente expira em 10 minutos, desafios de login em 5 minutos e códigos de recuperação são de uso único, mantidos até o uso, a desativação do autenticador ou a exclusão da conta.',
           'Visitas, fotos e assinaturas são mantidas enquanto a conta estiver ativa ou até pedido de exclusão.',
           'Não existe hoje rotina automática de expurgo; pedidos são atendidos manualmente pelo canal de contato.',
         ],
@@ -101,7 +101,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Segurança',
         paragrafos: [
-          'Senhas são armazenadas com Argon2, o fluxo Google usa PKCE, os cookies de autenticação são HttpOnly, SameSite e Secure em produção, as consultas são escopadas por tenant e o service worker não armazena dados em cache offline.',
+          'Senhas são armazenadas com Argon2; o fluxo Google usa PKCE; cookies de autenticação são HttpOnly, SameSite e Secure em produção; consultas são escopadas por tenant; e o service worker não armazena dados em cache offline. O titular pode ativar autenticação TOTP compatível com apps autenticadores. O segredo é protegido com AES-256-GCM por uma chave de ambiente separada, códigos de recuperação são armazenados somente como hash e nenhum segredo TOTP é enviado por e-mail. A perda da chave de criptografia pode impedir a validação dos autenticadores e exige recuperação da conta.',
         ],
       },
       {

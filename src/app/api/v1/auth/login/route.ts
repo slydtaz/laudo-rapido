@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { definirCookieSessao } from '@/lib/auth/cookie'
+import { definirCookieDesafio2FA, definirCookieSessao } from '@/lib/auth/cookie'
 import { verificarSenha } from '@/lib/auth/password'
+import { emailPermitido } from '@/lib/auth/allowlist'
 import {
   MENSAGEM_BLOQUEIO,
   chaveTentativa,
@@ -11,13 +12,14 @@ import {
   registrarTentativa,
 } from '@/lib/auth/rate-limit'
 import { criarSessao } from '@/lib/auth/session'
+import { criarDesafioLogin2FA, doisFatoresAtivos } from '@/lib/auth/two-factor'
 import { db } from '@/lib/db/client'
 import { usuarios } from '@/lib/db/schema'
 
 const esquemaLogin = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   senha: z.string().min(1),
-})
+}).strict()
 
 export async function POST(req: Request) {
   let corpo: unknown
@@ -54,9 +56,17 @@ export async function POST(req: Request) {
 
   // O endereço precisa ser confirmado antes de emitir qualquer sessão.
   // A resposta é a mesma de senha incorreta para não revelar o estado da conta.
-  if (!usuario.emailVerificadoEm) {
+  if (!usuario.emailVerificadoEm || !emailPermitido(usuario.email)) {
     return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
   }
+
+  if (doisFatoresAtivos(usuario)) {
+    const desafio = await criarDesafioLogin2FA(usuario.id)
+    const resposta = Response.json({ ok: true, requer2FA: true })
+    resposta.headers.append('Set-Cookie', definirCookieDesafio2FA(desafio))
+    return resposta
+  }
+
 
   const token = await criarSessao(usuario.id, usuario.empresaId)
   const resposta = Response.json({ ok: true })

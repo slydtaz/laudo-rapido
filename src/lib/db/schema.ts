@@ -33,6 +33,11 @@ export const usuarios = pgTable('usuarios', {
   nome: text('nome'),
   googleSub: text('google_sub').unique(),
   emailVerificadoEm: timestamp('email_verificado_em', { mode: 'date' }),
+  totpSegredoEnc: text('totp_segredo_enc'),
+  totpPendenteEnc: text('totp_pendente_enc'),
+  totpPendenteExpiraEm: timestamp('totp_pendente_expira_em', { mode: 'date' }),
+  totpAtivadoEm: timestamp('totp_ativado_em', { mode: 'date' }),
+  totpUltimoContador: integer('totp_ultimo_contador'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
@@ -111,6 +116,27 @@ export const tokensAuth = pgTable('tokens_auth', {
   usadoEm: timestamp('usado_em', { mode: 'date' }),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
+
+/** Desafios de curta duração: o identificador entregue ao navegador é um token opaco; só o hash fica no banco. */
+export const desafios2fa = pgTable('desafios_2fa', {
+  id: text('id').primaryKey(),
+  usuarioId: uuid('usuario_id').notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
+  tentativas: integer('tentativas').notNull().default(0),
+  usadoEm: timestamp('usado_em', { mode: 'date' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+/** Hashes de códigos de recuperação, cada um consumido uma única vez. */
+export const codigosRecuperacao = pgTable('codigos_recuperacao', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  usuarioId: uuid('usuario_id').notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  hash: text('hash').notNull(),
+  usadoEm: timestamp('usado_em', { mode: 'date' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+}, (tabela) => [
+  uniqueIndex('codigos_recuperacao_usuario_hash_unique').on(tabela.usuarioId, tabela.hash),
+])
 
 /**
  * Tentativas por chave opaca (IP + e-mail) dentro de uma janela curta.
