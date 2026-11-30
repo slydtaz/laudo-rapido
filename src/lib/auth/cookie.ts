@@ -18,7 +18,9 @@ export function redirecionar(
 
 /** Cookie de curta duração usado apenas durante o fluxo OAuth. */
 export const COOKIE_OAUTH = 'oauth'
+export const COOKIE_DESAFIO_2FA = 'desafio_2fa'
 export const DURACAO_COOKIE_OAUTH_SEGUNDOS = 600
+export const DURACAO_COOKIE_2FA_SEGUNDOS = 300
 
 /** Desafio TOTP: curto, HttpOnly e sem acesso ao token por JavaScript. */
 export const COOKIE_DESAFIO_2FA = 'desafio_2fa'
@@ -48,6 +50,19 @@ export function definirCookieDesafio2fa(token: string): string {
 
 export function cookieDesafio2faExpirado(): string {
   return [`${COOKIE_DESAFIO_2FA}=`, ...atributos(0, 'Strict')].join('; ')
+}
+
+/** Desafio temporário OAuth→2FA, sem token exposto na URL ou no JavaScript. */
+export function definirCookieDesafio2FA(token: string): string {
+  return [`${COOKIE_DESAFIO_2FA}=${token}`, ...atributos(DURACAO_COOKIE_2FA_SEGUNDOS)].join('; ')
+}
+
+export function cookieDesafio2FAExpirado(): string {
+  return [`${COOKIE_DESAFIO_2FA}=`, ...atributos(0)].join('; ')
+}
+
+export function lerCookieDesafio2FA(req: Request): string | null {
+  return lerCookie(req, COOKIE_DESAFIO_2FA)
 }
 
 export function definirCookieOAuth(valor: FluxoOAuth): string {
