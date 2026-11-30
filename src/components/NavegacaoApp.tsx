@@ -34,7 +34,7 @@ export default function NavegacaoApp() {
     { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'configuracoes' },
     { href: '/conta', rotulo: t('contaTitulo'), icone: 'conta' },
     { href: '/planos', rotulo: t('planos'), icone: 'planos' },
-    { href: '/admin', rotulo: 'Admin', icone: 'admin' },
+    { href: '/admin', rotulo: t('adminPainel'), icone: 'admin' },
   ]
 
   return (
