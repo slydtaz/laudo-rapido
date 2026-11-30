@@ -316,6 +316,8 @@ export async function desativar2FA(
       })
       .where(eq(usuarios.id, usuarioId))
     await tx.delete(codigosRecuperacao).where(eq(codigosRecuperacao.usuarioId, usuarioId))
+    // Um desafio iniciado antes da desativação não pode continuar emitindo sessão.
+    await tx.delete(desafios2fa).where(eq(desafios2fa.usuarioId, usuarioId))
     const hashes = tokenAtual ? [tokenAtual, hashTokenSessao(tokenAtual)] : ['']
     await tx.delete(sessoes).where(
       and(
