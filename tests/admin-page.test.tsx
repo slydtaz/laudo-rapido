@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -51,7 +51,7 @@ describe('console administrativo (interface demonstrativa)', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
 
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(evento)
+    await waitFor(() => expect(document.activeElement).toBe(evento))
   })
 
   it('mantém o bloqueio indisponível enquanto não existe integração real', async () => {
