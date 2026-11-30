@@ -249,7 +249,7 @@ export async function validarFatorSemConsumir(
   return false
 }
 
-/** Verifica e consome o fator em operações sensíveis de uma sessão já autenticada. */
+/** Informa se a conta exige segundo fator, sem consumir um código. */
 export async function requer2FA(usuarioId: string): Promise<boolean> {
   const [usuario] = await db
     .select({ totpSegredoEnc: usuarios.totpSegredoEnc, totpAtivadoEm: usuarios.totpAtivadoEm })
