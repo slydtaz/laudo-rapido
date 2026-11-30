@@ -652,3 +652,8 @@
     .admin-modal { padding:1rem; }
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-modal { animation: none; }
+  .admin-tab, .admin-saturation-fill { transition: none; }
+}
