@@ -45,5 +45,7 @@ describe('telas principais', () => {
     expect(css).toContain('*:focus-visible')
     expect(css).toContain('prefers-reduced-motion')
     expect(css).toContain("[data-motion='reduzido']")
+    expect(css).toContain(".app-nav-link[aria-current='page']::after")
+    expect(css).toContain("inset-inline-start: 50%")
   })
 })
