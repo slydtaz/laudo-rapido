@@ -7,6 +7,7 @@ Prove that every value originating from a request, uploaded file, URL, account, 
 ## Initial repository observations
 
 - The application uses Drizzle ORM through `src/lib/db/client.ts`.
+- A repository-wide inventory of application source found one `sql.raw` call: the migration runner in `src/lib/db/migrar.ts`. It executes checked-in `migrations/*.sql`; it is not called with request values. The runner now filters directory entries to regular files, excluding symbolic links.
 - Reviewed authentication and visit endpoints use Drizzle predicates such as `eq()`, `and()`, `gt()`, and `inArray()`, which parameterize values.
 - The shared auth and tenant helpers contain one SQL template expression for a UUID-to-text comparison. It uses Drizzle's parameter interpolation and must remain parameterized.
 - A targeted GitHub code-search attempt did not establish a repository-wide absence of raw SQL. Therefore, do not claim that the project is SQL-injection-free until all query construction sites have been inventoried.
@@ -28,6 +29,12 @@ Start with every file under `src/lib/db/`, `src/lib/auth/`, `src/lib/visita/`, `
 5. Keep authorization and tenant predicates in the query itself where practical, so resource lookup and ownership validation are atomic.
 6. Validate types, ranges, and enums at the API boundary, but treat validation as additional defense, not as a replacement for parameterization.
 7. Do not return raw database errors to clients; log only safe diagnostic metadata without credentials or personal data.
+
+## Implemented hardening in this PR
+
+- `tests/sql-injection-hardening.test.ts` restricts `sql.raw` to the migration runner and forbids driver `.unsafe()` calls in application source.
+- An API-level injection-shaped string test creates a model using a SQL-looking name and confirms it is stored literally, the existing `usuarios` table remains present, and the tenant comes from the validated session rather than the JSON body.
+- The migration runner accepts only regular files ending in `.sql`, so a symbolic link in the migrations directory is not treated as a migration.
 
 ## Regression tests
 
