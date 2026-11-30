@@ -15,6 +15,8 @@ import {
   verificarTotp,
 } from './totp'
 
+type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+
 const DURACAO_DESAFIO_MS = 5 * 60_000
 const MAX_TENTATIVAS_DESAFIO = 5
 
@@ -98,7 +100,7 @@ export async function confirmarConfiguracao2FA(
 }
 
 async function consumirCodigoRecuperacao(
-  executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0],
+  executor: Executor,
   usuarioId: string,
   codigo: string,
 ): Promise<boolean> {
@@ -139,7 +141,7 @@ async function consumirTotp(
 }
 
 /** Valida e consome um código TOTP ou um código de recuperação de uso único. */
-async function consumirFatorNoExecutor(
+export async function consumirFatorNaTransacao(
   executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0],
   usuario: typeof usuarios.$inferSelect,
   codigo: string,
@@ -193,7 +195,7 @@ export async function verificarDesafioLogin2FA(
       .for('update')
     if (!usuario || !doisFatoresAtivos(usuario)) return null
 
-    const valido = await consumirFatorNoExecutor(tx, usuario, codigo)
+    const valido = await consumirFatorNaTransacao(tx, usuario, codigo)
     if (!valido) {
       const tentativas = desafio.tentativas + 1
       await tx
@@ -209,6 +211,33 @@ export async function verificarDesafioLogin2FA(
     await tx.update(desafios2fa).set({ usadoEm: agora }).where(eq(desafios2fa.id, desafio.id))
     return { usuarioId: usuario.id, empresaId: usuario.empresaId }
   })
+}
+
+/** Validação preliminar para evitar Argon2 ou outras operações caras com um fator inválido. */
+export async function validarFatorSemConsumir(
+  usuarioId: string,
+  codigo: string,
+): Promise<boolean> {
+  const [usuario] = await db.select().from(usuarios)
+    .where(eq(usuarios.id, usuarioId)).limit(1)
+  if (!usuario || !doisFatoresAtivos(usuario)) return false
+
+  const valor = codigo.trim()
+  if (/^\d{6}$/.test(valor)) {
+    const segredo = descriptografarSegredoTotp(usuario.totpSegredoEnc!)
+    return verificarTotp(segredo, valor, Date.now(), usuario.totpUltimoContador ?? -1) !== null
+  }
+  if (/^[a-fA-F0-9]{4}(-[a-fA-F0-9]{4}){5}$/.test(valor)) {
+    const [recuperacao] = await db.select({ id: codigosRecuperacao.id })
+      .from(codigosRecuperacao)
+      .where(and(
+        eq(codigosRecuperacao.usuarioId, usuarioId),
+        eq(codigosRecuperacao.hash, hashCodigoRecuperacao(valor)),
+        isNull(codigosRecuperacao.usadoEm),
+      )).limit(1)
+    return Boolean(recuperacao)
+  }
+  return false
 }
 
 /** Verifica e consome o fator em operações sensíveis de uma sessão já autenticada. */
