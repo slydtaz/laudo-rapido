@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { MENSAGEM_BLOQUEIO, chaveTentativa, chaveTentativaConta, ipDaRequisicao, registrarTentativa } from '@/lib/auth/rate-limit'
 import { trocarSenha } from '@/lib/auth/conta'
+import { enviarAvisoSeguranca } from '@/lib/auth/email'
 import { extrairTokenCookie } from '@/lib/auth/session'
 
 const esquema = z.object({
@@ -48,5 +49,6 @@ export async function POST(req: Request) {
   if (!troca.ok) {
     return Response.json({ erro: troca.erro }, { status: 400 })
   }
+  await enviarAvisoSeguranca(acesso.email, 'senha_alterada')
   return Response.json({ ok: true })
 }
