@@ -294,7 +294,7 @@
     content: '';
     position: fixed;
     inset: -18rem;
-    z-index: 0;
+    z-index: -1;
     pointer-events: none;
     opacity: 0.72;
     background:
@@ -303,12 +303,6 @@
       radial-gradient(34rem 30rem at 72% 88%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 74%);
     transform: translate3d(0, 0, 0);
     animation: ambient-drift 26s ease-in-out infinite alternate;
-  }
-
-  /* Mantém o fundo animado atrás do conteúdo sem escondê-lo atrás do fundo do body. */
-  body > * {
-    position: relative;
-    z-index: 1;
   }
 
   html { scroll-padding-top: 6rem; }
@@ -478,7 +472,7 @@
   .home-hero::before {
     content: '';
     position: absolute;
-    z-index: 0;
+    z-index: -1;
     top: -11rem;
     right: -8rem;
     width: 28rem;
