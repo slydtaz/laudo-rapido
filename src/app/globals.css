@@ -406,6 +406,21 @@
     box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
   }
 
+  /* Indicador ancorado ao próprio link: não depende da largura do texto ou do ícone. */
+  .app-nav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-end: -1px;
+    width: 1.15rem;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--brand);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--brand) 42%, transparent);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
   .card {
     position: relative;
     border-color: color-mix(in srgb, var(--line) 84%, var(--brand) 16%);
