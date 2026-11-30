@@ -212,6 +212,31 @@ describe('login com senha e confirmação de e-mail', () => {
     expect(await resposta.json()).toEqual({ erro: 'E-mail ou senha incorretos.' })
     expect(resposta.headers.get('set-cookie')).toBeNull()
   })
+
+  it('não aceita indicadores de autenticação ou tenant forjados pelo cliente', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { id, email } = await usuarioExistente()
+    await db
+      .update(usuarios)
+      .set({ emailVerificadoEm: new Date() })
+      .where(eq(usuarios.id, id))
+
+    const resposta = await login(
+      post({
+        email,
+        senha: 'senha-incorreta',
+        senhaValida: true,
+        autenticado: true,
+        usuarioId: id,
+        empresaId: '11111111-1111-4111-8111-111111111111',
+        papel: 'admin',
+        plano: 'premium',
+      }, undefined, '203.0.113.103'),
+    )
+
+    expect(resposta.status).toBe(400)
+    expect(resposta.headers.get('set-cookie')).toBeNull()
+  })
 })
 
 describe('limite de tentativas nas rotas públicas de autenticação', () => {
