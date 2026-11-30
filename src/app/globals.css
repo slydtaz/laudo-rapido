@@ -635,6 +635,9 @@
   .admin-table tbody tr:hover { background:color-mix(in srgb,var(--surface-2) 55%,transparent); }
   .admin-privacy-note { display:flex; align-items:flex-start; gap:.85rem; padding:1rem; border:1px solid var(--line); border-radius:1rem; background:var(--surface); }
   .admin-privacy-icon { background:var(--success-soft); color:var(--success); }
+
+  .admin-saturation-track { height: .55rem; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+  .admin-saturation-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--brand),color-mix(in srgb,var(--brand) 55%,var(--accent))); transition: width 240ms ease; }
   .admin-mini-bar { min-height:8px; border-radius:.45rem .45rem .15rem .15rem; background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 35%,var(--surface))); }
   .admin-modal-backdrop { position:fixed; z-index:100; inset:0; display:grid; place-items:center; padding:1rem; background:rgb(3 10 14 / 68%); backdrop-filter:blur(8px); }
   .admin-modal { width:min(100%,42rem); max-height:min(88dvh,52rem); overflow:auto; padding:1.35rem; border:1px solid var(--line); border-radius:1.25rem; background:var(--surface); color:var(--fg); box-shadow:0 24px 80px rgb(0 0 0 / 35%); animation:fade-up 180ms ease both; }
