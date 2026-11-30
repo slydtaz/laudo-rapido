@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
+import { extrairTokenCookie } from '@/lib/auth/session'
 import {
   MENSAGEM_BLOQUEIO,
   chaveTentativa,
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   if (!dados.success) return Response.json({ erro: 'Informe o código de seis dígitos do autenticador.' }, { status: 400 })
 
   try {
-    const confirmacao = await confirmarConfiguracao2FA(resultado.acesso.usuarioId, dados.data.codigo)
+    const confirmacao = await confirmarConfiguracao2FA(resultado.acesso.usuarioId, dados.data.codigo, extrairTokenCookie(req))
     if (!confirmacao.ok) return Response.json({ erro: confirmacao.erro }, { status: 400 })
     return Response.json({ ok: true, codigosRecuperacao: confirmacao.codigosRecuperacao })
   } catch {
