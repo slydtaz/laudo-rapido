@@ -13,7 +13,7 @@ const esquema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   senha: z.string().min(8).max(128),
   codigo2fa: z.string().trim().min(6).max(29).optional(),
-}).strict()
+}).strict().strict()
 
 export async function POST(req: Request) {
   let corpo: unknown
