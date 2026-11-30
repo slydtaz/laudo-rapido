@@ -17,7 +17,6 @@ export default function FormularioLogin() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [modo2FA, setModo2FA] = useState(false)
-  const [desafio2FA, setDesafio2FA] = useState('')
   const [codigo2FA, setCodigo2FA] = useState('')
 
   useEffect(() => {
@@ -30,7 +29,7 @@ export default function FormularioLogin() {
     evento.preventDefault()
     avisar(t('carregando'), 'info')
 
-    let desafioEmitido = ''
+    let segundoFatorNecessario = false
     await executarOtimista({
       aplicar: () => {
         setErro('')
@@ -45,15 +44,13 @@ export default function FormularioLogin() {
         const corpo = (await resposta.json().catch(() => ({}))) as {
           erro?: string
           requer2FA?: boolean
-          desafio?: string
         }
         if (!resposta.ok) throw new Error(corpo.erro ?? t('loginErroCredenciais'))
-        if (corpo.requer2FA && corpo.desafio) desafioEmitido = corpo.desafio
+        if (corpo.requer2FA) segundoFatorNecessario = true
       },
       desfazer: (erroAnterior) => setErro(erroAnterior),
       aoSucesso: () => {
-        if (desafioEmitido) {
-          setDesafio2FA(desafioEmitido)
+        if (segundoFatorNecessario) {
           setModo2FA(true)
           return
         }
@@ -76,7 +73,6 @@ export default function FormularioLogin() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...(desafio2FA ? { desafio: desafio2FA } : {}),
           codigo: codigo2FA,
         }),
       })
@@ -153,11 +149,9 @@ export default function FormularioLogin() {
             </div>
             {erro && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{erro}</p>}
             <button type="submit" className="btn btn-primary w-full">{t('login2faBotao')}</button>
-            {!desafio2FA && (
-              <p className="text-xs leading-relaxed text-muted">A confirmação do Google expira em cinco minutos. Reinicie o login caso o desafio expire.</p>
-            )}
+            <p className="text-xs leading-relaxed text-muted">Se o desafio expirar, reinicie o login.</p>
             <button type="button" className="link min-h-11" onClick={() => {
-              setModo2FA(false); setCodigo2FA(''); setErro(''); setDesafio2FA('')
+              setModo2FA(false); setCodigo2FA(''); setErro('')
             }}>{t('login2faVoltar')}</button>
           </form>
         )}
