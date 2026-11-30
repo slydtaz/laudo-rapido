@@ -43,6 +43,7 @@ import { empresas, usuarios, visitas } from '../src/lib/db/schema'
 import { ERRO_SESSAO } from '../src/lib/visita/acesso'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
+const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
 const EMAIL_LIBERADO = 'macedoartur1250@gmail.com'
 
 // PNG 1x1 opaco: suficiente para as rotas de mídia validarem o data URL.
@@ -175,6 +176,7 @@ function req(token: string | null, corpo?: unknown, metodo = 'GET'): Request {
 
 beforeEach(async () => {
   process.env.EMAIL_PERMITIDO = EMAIL_LIBERADO
+  process.env.SESSION_SECRET = 'test-rate-limit-secret-32-bytes-minimum'
   setBancoAtivo(await criarBancoTeste())
   mocks.salvarFoto.mockReset().mockResolvedValue('https://r2.example/foto.png')
   mocks.salvarAssinatura.mockReset().mockResolvedValue('https://r2.example/assinatura.png')
@@ -220,6 +222,8 @@ afterEach(() => {
   } else {
     process.env.EMAIL_PERMITIDO = EMAIL_PERMITIDO_ORIGINAL
   }
+  if (SESSION_SECRET_ORIGINAL === undefined) delete process.env.SESSION_SECRET
+  else process.env.SESSION_SECRET = SESSION_SECRET_ORIGINAL
 })
 
 describe('gate de allowlist nas APIs de dados', () => {
