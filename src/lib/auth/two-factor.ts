@@ -262,7 +262,7 @@ export async function verificarFatorDaConta(
       .limit(1)
       .for('update')
     if (!usuario || !doisFatoresAtivos(usuario)) return false
-    return consumirFatorNoExecutor(tx, usuario, codigo)
+    return consumirFatorNaTransacao(tx, usuario, codigo)
   })
 }
 
@@ -279,7 +279,7 @@ export async function desativar2FA(
       .limit(1)
       .for('update')
     if (!usuario || !doisFatoresAtivos(usuario)) return false
-    if (!(await consumirFatorNoExecutor(tx, usuario, codigo))) return false
+    if (!(await consumirFatorNaTransacao(tx, usuario, codigo))) return false
 
     await tx
       .update(usuarios)
