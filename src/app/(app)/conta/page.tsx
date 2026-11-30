@@ -31,6 +31,7 @@ export default function PaginaConta() {
   const [codigoSenha2FA, setCodigoSenha2FA] = useState('')
   const [senhaConfig2FA, setSenhaConfig2FA] = useState('')
   const [codigoDesativar2FA, setCodigoDesativar2FA] = useState('')
+  const [senhaDesativar2FA, setSenhaDesativar2FA] = useState('')
   const [segredoPendente2FA, setSegredoPendente2FA] = useState('')
   const [uriPendente2FA, setUriPendente2FA] = useState('')
   const [codigosRecuperacao, setCodigosRecuperacao] = useState<string[]>([])
@@ -151,11 +152,12 @@ export default function PaginaConta() {
       const resposta = await fetch('/api/v1/conta/2fa/desativar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codigo: codigoDesativar2FA }),
+        body: JSON.stringify({ codigo: codigoDesativar2FA, senhaAtual: perfil?.provedor === 'senha' ? senhaDesativar2FA : undefined }),
       })
       const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
       if (!resposta.ok) throw new Error(corpo.erro ?? t('contaErro'))
       setCodigoDesativar2FA('')
+      setSenhaDesativar2FA('')
       setCodigosRecuperacao([])
       setPerfil((anterior) => anterior ? { ...anterior, doisFatoresAtivo: false, codigosRecuperacaoRestantes: 0 } : anterior)
       avisar(t('conta2faInativo'), 'info')
@@ -339,6 +341,13 @@ export default function PaginaConta() {
             <>
               <p className="text-xs text-muted">{t('conta2faRestantes', { n: String(perfil.codigosRecuperacaoRestantes) })}</p>
               <form onSubmit={desativarAutenticador} className="space-y-3">
+                {perfil.provedor === 'senha' && (
+                  <div>
+                    <label htmlFor="senhaDesativar2FA" className="label">{t('conta2faSenhaAtual')}</label>
+                    <input id="senhaDesativar2FA" className="input" type="password" autoComplete="current-password"
+                      value={senhaDesativar2FA} onChange={(evento) => setSenhaDesativar2FA(evento.target.value)} required />
+                  </div>
+                )}
                 <label htmlFor="codigoDesativar2FA" className="label">{t('conta2faDesativarCodigo')}</label>
                 <input id="codigoDesativar2FA" className="input" value={codigoDesativar2FA}
                   onChange={(evento) => setCodigoDesativar2FA(evento.target.value)} required maxLength={29} />
