@@ -320,6 +320,21 @@ export default function AdminPage() {
     return <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-semibold">{titulo}</h2><p className="mt-1 text-sm text-muted">{descricao}</p></div><Badge tone="demo">{t('mock')}</Badge></div>
   }
 
+  function navegarAbas(event: React.KeyboardEvent<HTMLButtonElement>, indice: number) {
+    const ultimo = abas.length - 1
+    let proximo = indice
+    if (event.key === 'ArrowRight') proximo = indice === ultimo ? 0 : indice + 1
+    else if (event.key === 'ArrowLeft') proximo = indice === 0 ? ultimo : indice - 1
+    else if (event.key === 'Home') proximo = 0
+    else if (event.key === 'End') proximo = ultimo
+    else return
+
+    event.preventDefault()
+    const destino = abas[proximo]
+    setAba(destino.id)
+    document.getElementById('admin-tab-' + destino.id)?.focus()
+  }
+
   return (
     <main className="admin-shell space-y-6">
       <header className="admin-heading reveal">
@@ -340,16 +355,27 @@ export default function AdminPage() {
         <span className="admin-demo-tag">{t('mock')}</span>
       </section>
 
-      <nav className="admin-tabs" aria-label={t('title')}>
-        {abas.map((item) => (
-          <button key={item.id} type="button" onClick={() => setAba(item.id)} aria-current={aba === item.id ? 'page' : undefined} className={'admin-tab' + (aba === item.id ? ' is-active' : '')}>
+      <nav className="admin-tabs" role="tablist" aria-label={t('title')}>
+        {abas.map((item, indice) => (
+          <button
+            key={item.id}
+            id={'admin-tab-' + item.id}
+            type="button"
+            role="tab"
+            aria-selected={aba === item.id}
+            aria-controls={'admin-panel-' + item.id}
+            tabIndex={aba === item.id ? 0 : -1}
+            onClick={() => setAba(item.id)}
+            onKeyDown={(event) => navegarAbas(event, indice)}
+            className={'admin-tab' + (aba === item.id ? ' is-active' : '')}
+          >
             <Icon name={item.icon} size={16} /><span>{item.label}</span>
           </button>
         ))}
       </nav>
 
       {aba === 'overview' && (
-        <div className="space-y-5 reveal">
+        <div id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" tabIndex={0} className="space-y-5 reveal">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted">{t('range')} · <span className="font-medium text-fg">{t('pending')}</span></p>
             <button type="button" className="btn btn-ghost min-h-10" disabled title={t('apiPending')}><Icon name="pulse" size={16} />{t('refresh')}</button>
@@ -393,7 +419,7 @@ export default function AdminPage() {
       )}
 
       {aba === 'traffic' && (
-        <section className="space-y-5 reveal">
+        <section id="admin-panel-traffic" role="tabpanel" aria-labelledby="admin-tab-traffic" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('trafficTitle'), t('trafficHint'))}
           <div className="admin-panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-semibold">{t('topSources')}</h2><p className="mt-1 text-xs text-muted">{t('syntheticNote')}</p></div><Badge tone="warning">{t('pending')}</Badge></div>
@@ -407,7 +433,7 @@ export default function AdminPage() {
       )}
 
       {aba === 'events' && (
-        <section className="space-y-5 reveal">
+        <section id="admin-panel-events" role="tabpanel" aria-labelledby="admin-tab-events" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('recentEvents'), t('detailPending'))}
           <div className="admin-panel space-y-4 p-4 sm:p-5">
             <div className="grid gap-3 md:grid-cols-[1fr_auto]"><input className="input" type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder={t('search')} /><div className="flex flex-wrap gap-2">{['all', 'critical', 'high', 'medium', 'low'].map((value) => <button key={value} type="button" onClick={() => setFiltro(value)} aria-pressed={filtro === value} className={'btn min-h-10 px-3 text-xs ' + (filtro === value ? 'btn-primary' : 'btn-ghost')}>{value === 'all' ? t('all') : t(value)}</button>)}</div></div>
@@ -418,7 +444,7 @@ export default function AdminPage() {
       )}
 
       {aba === 'apis' && (
-        <section className="space-y-5 reveal">
+        <section id="admin-panel-apis" role="tabpanel" aria-labelledby="admin-tab-apis" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('apisTitle'), t('apisHint'))}
           <div className="admin-panel overflow-hidden"><div className="flex items-center justify-between border-b border-line p-5"><div><h2 className="font-semibold">{t('apisTitle')}</h2><p className="mt-1 text-xs text-muted">{t('apiPending')}</p></div><Badge tone="demo">{t('mock')}</Badge></div><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('method')}</th><th>{t('endpoint')}</th><th>{t('requestsShort')}</th><th>{t('latency')}</th><th>{t('errorRate')}</th><th>{t('health')}</th></tr></thead><tbody>{API_ROWS.map((api) => <tr key={api.route}><td><Badge tone={api.method === 'GET' ? 'info' : 'neutral'}>{api.method}</Badge></td><td className="font-mono text-xs">{api.route}</td><td className="tabular-nums">{api.volume}</td><td className="tabular-nums">{api.latency}</td><td className="tabular-nums">{api.errors}</td><td><Badge tone={api.health === 'healthy' ? 'success' : 'warning'}>{api.health === 'healthy' ? t('statusHealthy') : t('statusWarn')}</Badge></td></tr>)}</tbody></table></div></div>
           <div className="admin-panel flex flex-wrap items-center gap-3 p-5"><span className="admin-metric-icon"><Icon name="pulse" /></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{t('apiAvailability')}</p><p className="text-xs text-muted">{t('apiPending')}</p></div><button type="button" disabled className="btn btn-ghost">{t('refresh')}</button></div>
@@ -430,7 +456,7 @@ export default function AdminPage() {
       )}
 
       {aba === 'users' && (
-        <section className="space-y-5 reveal">
+        <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('usersTitle'), t('usersHint'))}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric label={t('totalAccounts')} value="2.846" delta="+6,1%" icon="users" />
@@ -444,7 +470,7 @@ export default function AdminPage() {
       )}
 
       {aba === 'integrity' && (
-        <section className="space-y-5 reveal">
+        <section id="admin-panel-integrity" role="tabpanel" aria-labelledby="admin-tab-integrity" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('integrityTitle'), t('integrityHint'))}
           <div className="grid gap-3 md:grid-cols-2">
             {[['pipeline', 'CI', 'GitHub Actions'], ['code', 'SAST', 'CodeQL / análise estática'], ['dependencies', 'SCA', 'Dependências e advisories'], ['secrets', 'Secrets', 'Secret scanning']].map(([key, short, description]) => <article key={key} className="admin-panel p-5"><div className="flex items-start justify-between gap-3"><span className="admin-metric-icon"><Icon name="integrity" /></span><Badge tone="warning">{t('notConnected')}</Badge></div><h3 className="mt-4 font-semibold">{t(key)}</h3><p className="mt-1 text-xs text-muted">{description}</p><p className="mt-4 rounded-lg bg-surface-2 p-3 text-xs text-muted">{t('scanPending')}</p></article>)}
@@ -454,7 +480,7 @@ export default function AdminPage() {
       )}
 
       {aba === 'audit' && (
-        <section className="space-y-5 reveal">
+        <section id="admin-panel-audit" role="tabpanel" aria-labelledby="admin-tab-audit" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('auditTitle'), t('auditHint'))}
           <div className="admin-panel overflow-hidden"><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('time')}</th><th>{t('actor')}</th><th>{t('change')}</th><th>{t('target')}</th><th>{t('result')}</th></tr></thead><tbody>{AUDIT_ROWS.map((row) => <tr key={row.time}><td className="font-mono text-xs">{row.time}</td><td className="text-xs">{row.actor}</td><td className="text-sm">{row.action}</td><td className="font-mono text-xs">{row.target}</td><td><Badge tone="success">{row.result}</Badge></td></tr>)}</tbody></table></div></div>
           <div className="admin-privacy-note"><span className="admin-privacy-icon"><Icon name="shield" /></span><div><p className="text-sm font-semibold">{t('auditTitle')}</p><p className="mt-1 text-xs leading-relaxed">{t('auditHint')}</p></div></div>
