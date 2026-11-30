@@ -6,7 +6,8 @@ import { extrairTokenCookie } from '@/lib/auth/session'
 
 const esquema = z.object({
   senhaAtual: z.string().nullable().optional(),
-  senhaNova: z.string().min(8),
+  senhaNova: z.string().min(8).max(128),
+  codigo2fa: z.string().trim().min(6).max(29).nullable().optional(),
 })
 
 export async function POST(req: Request) {
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
     dados.data.senhaAtual ?? null,
     dados.data.senhaNova,
     extrairTokenCookie(req),
+    dados.data.codigo2fa ?? null,
   )
   if (!troca.ok) {
     return Response.json({ erro: troca.erro }, { status: 400 })
