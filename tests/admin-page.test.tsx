@@ -60,7 +60,7 @@ describe('console administrativo (interface demonstrativa)', () => {
   it('mantém o bloqueio indisponível enquanto não existe integração real', async () => {
     renderizarPainel()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Tráfego e IPs' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tráfego e IPs' }))
 
     const bloquear = screen.getByRole('button', { name: 'Bloquear IP' })
     expect(bloquear.hasAttribute('disabled')).toBe(true)
@@ -70,7 +70,7 @@ describe('console administrativo (interface demonstrativa)', () => {
   it('mostra indicadores de saturação na área de APIs', async () => {
     renderizarPainel()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'APIs' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'APIs' }))
 
     expect(screen.getByText('Saturação da infraestrutura')).toBeTruthy()
     expect(screen.getByText('Pool de conexões')).toBeTruthy()
@@ -97,7 +97,7 @@ describe('console administrativo (interface demonstrativa)', () => {
   it('exibe apenas indicadores agregados na área de usuários', async () => {
     renderizarPainel()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Usuários' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Usuários' }))
 
     expect(screen.getByText('Contas cadastradas')).toBeTruthy()
     expect(screen.getByText('Privacidade por padrão')).toBeTruthy()
