@@ -81,6 +81,10 @@ export async function exigirAcesso(req: Request): Promise<Acesso | null> {
 export async function acessoOuErro(
   req: Request,
 ): Promise<{ acesso: Acesso } | { resposta: Response }> {
+  if (origemDeMutacaoNaoConfiavel(req)) {
+    return { resposta: Response.json({ erro: 'Origem não permitida.' }, { status: 403 }) }
+  }
+
   const sessao = await lerSessao(req)
   if (!sessao) {
     return { resposta: Response.json(ERRO_SESSAO, { status: 401 }) }
