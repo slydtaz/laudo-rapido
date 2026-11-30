@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { POST as login } from '../src/app/api/v1/auth/login/route'
 import { POST as criarModelo } from '../src/app/api/v1/modelos/route'
 import { acessoOuErro } from '../src/lib/auth/acesso'
 import { hashSenha, verificarSenha } from '../src/lib/auth/password'
@@ -84,6 +85,40 @@ describe('auth', () => {
     const [modelo] = await db.select().from(modelosVisita)
     expect(modelo.empresaId).toBe(empresaCorreta.id)
     expect(modelo.empresaId).not.toBe(empresaAtacante.id)
+  })
+
+  it('não aceita senha falsa só porque o navegador envia senhaValida=true', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    process.env.EMAIL_PERMITIDO = 'responsavel@exemplo.local'
+
+    const [empresa] = await db.insert(empresas).values({ nome: 'Empresa' }).returning()
+    await db.insert(usuarios).values({
+      empresaId: empresa.id,
+      email: 'responsavel@exemplo.local',
+      senhaHash: await hashSenha('senha-correta-123'),
+      emailVerificadoEm: new Date(),
+    })
+
+    const resposta = await login(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '192.0.2.199',
+        },
+        body: JSON.stringify({
+          email: 'responsavel@exemplo.local',
+          senha: 'senha-incorreta',
+          senhaValida: true,
+          passwordCorrect: true,
+          autenticado: true,
+          isAdmin: true,
+        }),
+      }),
+    )
+
+    expect(resposta.status).toBe(401)
+    expect(resposta.headers.get('set-cookie')).toBeNull()
   })
 
   it('recusa chamadas diretas à API sem cookie de sessão', async () => {
