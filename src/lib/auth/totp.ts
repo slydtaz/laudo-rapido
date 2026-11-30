@@ -1,7 +1,7 @@
 import {
   createCipheriv,
   createDecipheriv,
-  createHmac,
+  createHash,
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto'
