@@ -185,9 +185,9 @@ const API_ROWS = [
   { method: 'GET', route: '/api/v1/configuracao', volume: '2,7 mil', latency: '310 ms', errors: '4,2%', health: 'warn' },
 ]
 const AUDIT_ROWS = [
-  { actor: 'admin@exemplo.invalid', action: 'Regra de alerta consultada', target: 'rate-limit / auth', result: 'Leitura', time: '16:40:12' },
-  { actor: 'admin@exemplo.invalid', action: 'Relatório de eventos aberto', target: 'EVT-2048', result: 'Leitura', time: '16:32:04' },
-  { actor: 'system', action: 'Verificação de saúde', target: 'API / health', result: 'Concluída', time: '16:00:00' },
+  { actor: 'Admin (demo)', action: 'Regra de alerta consultada', target: 'rate-limit / auth', result: 'Leitura', time: '16:40:12' },
+  { actor: 'Admin (demo)', action: 'Relatório de eventos aberto', target: 'EVT-2048', result: 'Leitura', time: '16:32:04' },
+  { actor: 'Sistema', action: 'Verificação de saúde', target: 'API / health', result: 'Concluída', time: '16:00:00' },
 ]
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -232,6 +232,7 @@ export default function AdminPage() {
   const [filtro, setFiltro] = useState('all')
   const [busca, setBusca] = useState('')
   const [selecionado, setSelecionado] = useState<(typeof EVENTS)[number] | null>(null)
+  const modalRef = useRef<HTMLElement | null>(null)
   const botaoFecharRef = useRef<HTMLButtonElement | null>(null)
   const focoAnteriorRef = useRef<HTMLElement | null>(null)
 
@@ -250,14 +251,29 @@ export default function AdminPage() {
       return
     }
     botaoFecharRef.current?.focus()
-    function tratarEscape(event: KeyboardEvent) {
+    function tratarTeclado(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
         setSelecionado(null)
+        return
+      }
+      if (event.key !== 'Tab' || !modalRef.current) return
+      const focaveis = modalRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
+      if (focaveis.length === 0) return
+      const primeiro = focaveis[0]
+      const ultimo = focaveis[focaveis.length - 1]
+      if (event.shiftKey && document.activeElement === primeiro) {
+        event.preventDefault()
+        ultimo.focus()
+      } else if (!event.shiftKey && document.activeElement === ultimo) {
+        event.preventDefault()
+        primeiro.focus()
       }
     }
-    window.addEventListener('keydown', tratarEscape)
-    return () => window.removeEventListener('keydown', tratarEscape)
+    window.addEventListener('keydown', tratarTeclado)
+    return () => window.removeEventListener('keydown', tratarTeclado)
   }, [selecionado])
 
   const eventosVisiveis = useMemo(() => EVENTS.filter((evento) => {
@@ -431,7 +447,7 @@ export default function AdminPage() {
 
       {selecionado && (
         <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharOcorrencia() }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="admin-event-title" className="admin-modal">
+          <section ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="admin-event-title" className="admin-modal">
             <div className="flex items-start justify-between gap-4"><div><p className="eyebrow">{selecionado.id} · {selecionado.time}</p><h2 id="admin-event-title" className="mt-2 text-xl">{t('details')}</h2></div><button type="button" ref={botaoFecharRef} type="button" className="btn btn-ghost min-h-10 px-3" onClick={fecharOcorrencia}>{t('close')} ×</button></div>
             <div className="mt-5 flex flex-wrap items-center gap-2"><Badge tone={selecionado.severity}>{t(selecionado.severity)}</Badge>{estado(selecionado.status)}</div>
             <p className="mt-4 text-base font-semibold">{selecionado.title}</p><p className="mt-2 text-sm leading-relaxed text-muted">{selecionado.detail}</p>
