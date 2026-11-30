@@ -28,6 +28,7 @@ export default function PaginaConta() {
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
   const [codigoConfig2FA, setCodigoConfig2FA] = useState('')
+  const [codigoSenha2FA, setCodigoSenha2FA] = useState('')
   const [senhaConfig2FA, setSenhaConfig2FA] = useState('')
   const [codigoDesativar2FA, setCodigoDesativar2FA] = useState('')
   const [segredoPendente2FA, setSegredoPendente2FA] = useState('')
@@ -88,7 +89,7 @@ export default function PaginaConta() {
           body: JSON.stringify({
             senhaAtual: perfil?.provedor === 'senha' ? senhaAtual : null,
             senhaNova,
-            codigo2fa: perfil?.doisFatoresAtivo ? codigoConfig2FA : undefined,
+            codigo2fa: perfil?.doisFatoresAtivo ? codigoSenha2FA : undefined,
           }),
         })
         const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
@@ -97,6 +98,7 @@ export default function PaginaConta() {
         }
         setSenhaAtual('')
         setSenhaNova('')
+        setCodigoSenha2FA('')
         // A conta passou a ter senha: o campo "atual" precisa aparecer já.
         setPerfil((anterior) => (anterior ? { ...anterior, provedor: 'senha' } : anterior))
         avisar(t('contaSalvo'), 'info')
@@ -270,6 +272,14 @@ export default function PaginaConta() {
                 autoComplete="new-password"
               />
             </div>
+            {perfil.doisFatoresAtivo && (
+              <div>
+                <label htmlFor="codigoSenha2FA" className="label">{t('login2faCodigo')}</label>
+                <input id="codigoSenha2FA" className="input" value={codigoSenha2FA}
+                  onChange={(evento) => setCodigoSenha2FA(evento.target.value)} required maxLength={29}
+                  autoComplete="one-time-code" />
+              </div>
+            )}
             <button type="submit" className="btn btn-soft min-h-11">
               {t('contaBotaoSenha')}
             </button>
