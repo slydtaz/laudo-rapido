@@ -80,6 +80,12 @@ describe('console administrativo (interface demonstrativa)', () => {
   it('navega entre abas com setas e mantém a semântica de tab acessível', async () => {
     renderizarPainel()
 
+    for (const tab of screen.getAllByRole('tab')) {
+      const panelId = tab.getAttribute('aria-controls')
+      expect(panelId).toBeTruthy()
+      if (panelId) expect(document.getElementById(panelId)).toBeTruthy()
+    }
+
     const overview = await screen.findByRole('tab', { name: 'Visão geral' })
     fireEvent.keyDown(overview, { key: 'ArrowRight' })
 
