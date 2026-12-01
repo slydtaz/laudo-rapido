@@ -828,3 +828,85 @@ main.admin-shell {
   }
 }
 
+/* Admin heading as a quiet command surface, not another information card. */
+.admin-shell .admin-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 9rem;
+  align-items: center;
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(28rem 16rem at 92% 0%, color-mix(in srgb, var(--brand-soft) 88%, transparent), transparent 72%),
+    linear-gradient(125deg, color-mix(in srgb, var(--surface) 96%, var(--brand-soft)), var(--surface) 68%);
+  box-shadow: var(--shadow);
+}
+
+.admin-shell .admin-heading::before {
+  position: absolute;
+  z-index: -1;
+  top: -12rem;
+  right: -5rem;
+  width: 29rem;
+  height: 29rem;
+  content: '';
+  border-radius: 50%;
+  background: conic-gradient(
+    from 30deg,
+    color-mix(in srgb, var(--brand) 18%, transparent),
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    color-mix(in srgb, var(--brand) 15%, transparent)
+  );
+  filter: blur(42px);
+  opacity: .34;
+  transform: translate3d(0, 0, 0);
+  animation: admin-heading-drift 30s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.admin-shell .admin-heading > * {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-shell .admin-heading .eyebrow {
+  color: var(--brand-strong);
+}
+
+.admin-shell .admin-heading h1 {
+  max-width: 18ch;
+  font-size: clamp(1.9rem, 3.2vw, 2.65rem);
+  line-height: 1.06;
+  letter-spacing: -.055em;
+}
+
+.admin-shell .admin-heading > a {
+  flex: 0 0 auto;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+@keyframes admin-heading-drift {
+  from { transform: translate3d(0, 0, 0) rotate(0deg) scale(.96); }
+  to { transform: translate3d(-1.1rem, .8rem, 0) rotate(18deg) scale(1.04); }
+}
+
+@media (max-width: 640px) {
+  .admin-shell .admin-heading {
+    align-items: flex-start;
+    min-height: 0;
+    padding: 1.15rem;
+  }
+
+  .admin-shell .admin-heading > a {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell .admin-heading::before { animation: none; }
+}
+
