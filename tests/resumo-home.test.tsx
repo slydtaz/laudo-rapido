@@ -51,7 +51,7 @@ describe('resumo local na home', () => {
     })
   })
 
-  it('mantém o resumo em zero quando não há sessão', async () => {
+  it('não inventa métricas quando não há sessão e oferece recuperação', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({})))
 
     render(comProvedores(createElement(HomePage)))
