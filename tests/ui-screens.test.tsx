@@ -14,6 +14,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }))
 
+afterEach(() => {
+  window.history.replaceState({}, '', '/')
+})
+
 afterEach(() => cleanup())
 
 function comProvedores(conteudo: React.ReactNode) {
@@ -40,6 +44,17 @@ describe('telas principais', () => {
     expect(screen.getByLabelText('E-mail')).toBeTruthy()
     expect(screen.getByLabelText('Senha')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+  })
+
+  it('explica o desafio 2FA e aceita o fluxo com código de recuperação', async () => {
+    window.history.replaceState({}, '', '/login?oauth2fa=1')
+    render(comProvedores(createElement(FormularioLogin)))
+
+    expect(
+      await screen.findByLabelText('Código de seis dígitos ou código de recuperação'),
+    ).toBeTruthy()
+    expect(screen.getByText(/Digite o código de seis dígitos ou um código de recuperação/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Verificar e entrar' })).toBeTruthy()
   })
 
   it('mantém foco visível e respeito a movimento reduzido nos tokens', () => {
