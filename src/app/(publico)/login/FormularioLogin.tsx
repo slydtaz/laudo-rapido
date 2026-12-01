@@ -118,7 +118,21 @@ export default function FormularioLogin() {
           ) : (
             <div>
               <label htmlFor="codigo2fa" className="label">{t('login2faCodigo')}</label>
-              <input id="codigo2fa" type="text" inputMode="text" autoComplete="one-time-code" value={codigo2FA} onChange={(evento) => setCodigo2FA(evento.target.value)} required maxLength={29} className="input" autoFocus />
+              <input
+                id="codigo2fa"
+                type="text"
+                inputMode="text"
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={codigo2FA}
+                onChange={(evento) => setCodigo2FA(evento.target.value.toUpperCase())}
+                required
+                maxLength={29}
+                className="input font-mono tracking-wide"
+                autoFocus
+              />
+              <p className="mt-2 text-xs leading-relaxed text-muted">{t('login2faAjuda')}</p>
             </div>
           )}
           {erro && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{erro}</p>}
