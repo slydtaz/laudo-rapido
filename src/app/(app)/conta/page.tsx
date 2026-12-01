@@ -166,6 +166,30 @@ export default function PaginaConta() {
     }
   }
 
+  async function copiarConteudo(texto: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText(texto)
+      avisar(t('conta2faCopiado'), 'info')
+    } catch {
+      avisar(t('contaErro'), 'erro')
+    }
+  }
+
+  function baixarCodigosRecuperacao() {
+    if (codigosRecuperacao.length === 0) return
+    const conteudo = ['LaudoRápido', '', ...codigosRecuperacao, ''].join('\n')
+    const arquivo = new Blob([conteudo], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(arquivo)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'laudorapido-codigos-recuperacao.txt'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   return (
     <main className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -290,73 +314,212 @@ export default function PaginaConta() {
       )}
 
       {perfil && (
-        <section className="card reveal space-y-4 p-5 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">{t('conta2faTitulo')}</h2>
-            <span className="text-xs font-semibold">{perfil.doisFatoresAtivo ? t('conta2faAtivo') : t('conta2faInativo')}</span>
-          </div>
-          <p className="text-sm leading-relaxed text-muted">{t('conta2faDescricao')}</p>
+        <section className="card reveal space-y-6 p-5 sm:p-8" aria-labelledby="conta-2fa-heading">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid size-12 flex-none place-items-center rounded-2xl bg-brand-soft text-brand-strong" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </span>
+              <div className="min-w-0">
+                <p className="eyebrow">{t('appNome')}</p>
+                <h2 id="conta-2fa-heading" className="mt-1 text-lg font-semibold">{t('conta2faTitulo')}</h2>
+                <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">{t('conta2faDescricao')}</p>
+              </div>
+            </div>
+            <span
+              role="status"
+              className={'inline-flex min-h-8 items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ' +
+                (perfil.doisFatoresAtivo ? 'bg-success-soft text-success' : 'bg-surface-2 text-muted')}
+            >
+              <span className={'size-2 rounded-full ' + (perfil.doisFatoresAtivo ? 'bg-success' : 'bg-muted')} />
+              {perfil.doisFatoresAtivo ? t('conta2faAtivo') : t('conta2faInativo')}
+            </span>
+          </header>
 
           {!perfil.doisFatoresAtivo && perfil.provedor === 'senha' && !segredoPendente2FA && (
-            <div className="space-y-3">
-              <label htmlFor="senhaConfig2FA" className="label">{t('conta2faSenhaAtual')}</label>
-              <input id="senhaConfig2FA" type="password" autoComplete="current-password" className="input"
-                value={senhaConfig2FA} onChange={(evento) => setSenhaConfig2FA(evento.target.value)} />
-              <button type="button" className="btn btn-primary min-h-11" disabled={!senhaConfig2FA}
-                onClick={() => void iniciarAutenticador()}>{t('conta2faIniciar')}</button>
-            </div>
+            <section className="rounded-2xl border border-line p-4 sm:p-5">
+              <div className="mb-4 flex items-start gap-3">
+                <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">1</span>
+                <div>
+                  <h3 className="text-sm font-semibold">{t('conta2faIniciar')}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faSenhaAtual')}</p>
+                </div>
+              </div>
+              <div className="max-w-md space-y-3">
+                <label htmlFor="senhaConfig2FA" className="label">{t('conta2faSenhaAtual')}</label>
+                <input
+                  id="senhaConfig2FA"
+                  type="password"
+                  autoComplete="current-password"
+                  className="input"
+                  value={senhaConfig2FA}
+                  onChange={(evento) => setSenhaConfig2FA(evento.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary min-h-11 w-full sm:w-auto"
+                  disabled={!senhaConfig2FA.trim()}
+                  onClick={() => void iniciarAutenticador()}
+                >
+                  {t('conta2faIniciar')}
+                </button>
+              </div>
+            </section>
           )}
 
           {!perfil.doisFatoresAtivo && perfil.provedor === 'google' && !segredoPendente2FA && (
-            <p className="text-sm text-muted">{t('conta2faSenhaNecessaria')}</p>
+            <div role="note" className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-4">
+              <span className="mt-0.5 text-brand-strong" aria-hidden="true">i</span>
+              <p className="text-sm leading-relaxed text-muted">{t('conta2faSenhaNecessaria')}</p>
+            </div>
           )}
 
           {segredoPendente2FA && (
-            <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-muted">{t('conta2faSegredo')}</p>
-              <code className="block select-all break-all rounded-xl bg-surface-2 p-4 text-sm">{segredoPendente2FA}</code>
-              <button type="button" className="btn btn-soft min-h-11" onClick={() => {
-                void navigator.clipboard?.writeText(segredoPendente2FA).then(() => avisar(t('conta2faCopiado'), 'info')).catch(() => avisar(t('contaErro'), 'erro'))
-              }}>{t('conta2faCopiar')}</button>
-              <p className="break-all text-xs leading-relaxed text-muted">{uriPendente2FA}</p>
-              <form onSubmit={confirmarAutenticador} className="space-y-3">
+            <div className="grid gap-4 lg:grid-cols-2">
+              <section className="rounded-2xl border border-line p-4 sm:p-5">
+                <div className="mb-4 flex items-start gap-3">
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">2</span>
+                  <div>
+                    <h3 className="text-sm font-semibold">{t('conta2faSegredo')}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faDescricao')}</p>
+                  </div>
+                </div>
+                <a
+                  href={uriPendente2FA}
+                  className="btn btn-soft min-h-11 w-full"
+                  rel="noreferrer"
+                >
+                  {t('conta2faAbrirAplicativo')}
+                </a>
+                <div className="mt-4 space-y-2">
+                  <label className="label" htmlFor="segredoPendente2FA">{t('conta2faSegredo')}</label>
+                  <div className="flex flex-wrap items-stretch gap-2">
+                    <code id="segredoPendente2FA" className="min-w-0 flex-1 break-all rounded-xl bg-surface-2 p-3 text-sm font-semibold tracking-wide">
+                      {segredoPendente2FA}
+                    </code>
+                    <button
+                      type="button"
+                      className="btn btn-ghost min-h-11"
+                      onClick={() => void copiarConteudo(segredoPendente2FA)}
+                    >
+                      {t('conta2faCopiarChave')}
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <form onSubmit={confirmarAutenticador} className="rounded-2xl border border-line p-4 sm:p-5">
+                <div className="mb-4 flex items-start gap-3">
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">3</span>
+                  <div>
+                    <h3 className="text-sm font-semibold">{t('conta2faConfirmar')}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted">{t('login2faAjuda')}</p>
+                  </div>
+                </div>
                 <label htmlFor="codigoConfig2FA" className="label">{t('login2faCodigo')}</label>
-                <input id="codigoConfig2FA" className="input" value={codigoConfig2FA}
-                  onChange={(evento) => setCodigoConfig2FA(evento.target.value)} required inputMode="numeric"
-                  autoComplete="one-time-code" maxLength={6} />
-                <button type="submit" className="btn btn-primary min-h-11">{t('conta2faConfirmar')}</button>
+                <input
+                  id="codigoConfig2FA"
+                  className="input mt-2 text-center font-mono text-xl tracking-[0.35em]"
+                  value={codigoConfig2FA}
+                  onChange={(evento) => setCodigoConfig2FA(evento.target.value.replace(/\D/g, '').slice(0, 6))}
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary mt-4 min-h-11 w-full"
+                  disabled={!/^\d{6}$/.test(codigoConfig2FA)}
+                >
+                  {t('conta2faConfirmar')}
+                </button>
               </form>
             </div>
           )}
 
           {codigosRecuperacao.length > 0 && (
-            <div className="space-y-3 rounded-xl border border-line p-4">
-              <p className="text-sm font-semibold">{t('conta2faRecuperacao')}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {codigosRecuperacao.map((codigo) => <code key={codigo} className="rounded-lg bg-surface-2 p-2 text-center text-sm">{codigo}</code>)}
+            <section role="alert" className="space-y-4 rounded-2xl border border-warning/40 bg-warning-soft p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="grid size-9 flex-none place-items-center rounded-xl bg-warning/10 text-warning" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3 2.8 19h18.4L12 3Z" />
+                    <path d="M12 9v4m0 3h.01" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold">{t('conta2faRecuperacao')}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faDesativarAviso')}</p>
+                </div>
               </div>
-              <button type="button" className="btn btn-soft min-h-11" onClick={() => {
-                void navigator.clipboard?.writeText(codigosRecuperacao.join('\n')).then(() => avisar(t('conta2faCopiado'), 'info')).catch(() => avisar(t('contaErro'), 'erro'))
-              }}>{t('conta2faCopiar')}</button>
-            </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {codigosRecuperacao.map((codigo) => (
+                  <code key={codigo} className="rounded-lg border border-line bg-surface px-3 py-2.5 text-center font-mono text-sm font-semibold tracking-wide">
+                    {codigo}
+                  </code>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-primary min-h-11" onClick={baixarCodigosRecuperacao}>
+                  {t('conta2faBaixarCodigos')}
+                </button>
+                <button type="button" className="btn btn-soft min-h-11" onClick={() => void copiarConteudo(codigosRecuperacao.join('\n'))}>
+                  {t('conta2faCopiar')}
+                </button>
+                <button type="button" className="btn btn-ghost min-h-11" onClick={() => setCodigosRecuperacao([])}>
+                  {t('conta2faSalveiCodigos')}
+                </button>
+              </div>
+            </section>
           )}
 
           {perfil.doisFatoresAtivo && (
             <>
-              <p className="text-xs text-muted">{t('conta2faRestantes', { n: String(perfil.codigosRecuperacaoRestantes) })}</p>
-              <form onSubmit={desativarAutenticador} className="space-y-3">
-                {perfil.provedor === 'senha' && (
+              <div className="rounded-xl bg-surface-2 p-4">
+                <p className="text-sm font-semibold">{t('conta2faRestantes', { n: String(perfil.codigosRecuperacaoRestantes) })}</p>
+              </div>
+              <section className="rounded-2xl border border-danger/30 p-4 sm:p-5">
+                <h3 className="text-sm font-semibold">{t('conta2faDesativar')}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faDesativarAviso')}</p>
+                <form onSubmit={desativarAutenticador} className="mt-4 space-y-3">
+                  {perfil.provedor === 'senha' && (
+                    <div>
+                      <label htmlFor="senhaDesativar2FA" className="label">{t('conta2faSenhaAtual')}</label>
+                      <input
+                        id="senhaDesativar2FA"
+                        className="input mt-2"
+                        type="password"
+                        autoComplete="current-password"
+                        value={senhaDesativar2FA}
+                        onChange={(evento) => setSenhaDesativar2FA(evento.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
                   <div>
-                    <label htmlFor="senhaDesativar2FA" className="label">{t('conta2faSenhaAtual')}</label>
-                    <input id="senhaDesativar2FA" className="input" type="password" autoComplete="current-password"
-                      value={senhaDesativar2FA} onChange={(evento) => setSenhaDesativar2FA(evento.target.value)} required />
+                    <label htmlFor="codigoDesativar2FA" className="label">{t('conta2faDesativarCodigo')}</label>
+                    <input
+                      id="codigoDesativar2FA"
+                      className="input mt-2"
+                      value={codigoDesativar2FA}
+                      onChange={(evento) => setCodigoDesativar2FA(evento.target.value.toUpperCase())}
+                      required
+                      maxLength={29}
+                      autoComplete="one-time-code"
+                      spellCheck={false}
+                      autoCapitalize="characters"
+                    />
                   </div>
-                )}
-                <label htmlFor="codigoDesativar2FA" className="label">{t('conta2faDesativarCodigo')}</label>
-                <input id="codigoDesativar2FA" className="input" value={codigoDesativar2FA}
-                  onChange={(evento) => setCodigoDesativar2FA(evento.target.value)} required maxLength={29} />
-                <button type="submit" className="btn btn-soft min-h-11">{t('conta2faDesativar')}</button>
-              </form>
+                  <button type="submit" className="btn btn-danger min-h-11">
+                    {t('conta2faDesativar')}
+                  </button>
+                </form>
+              </section>
             </>
           )}
         </section>
