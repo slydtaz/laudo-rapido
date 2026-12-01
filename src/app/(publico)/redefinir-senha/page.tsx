@@ -116,11 +116,14 @@ export default function PaginaRedefinirSenha() {
                 type="text"
                 inputMode="text"
                 autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
                 value={codigo2FA}
-                onChange={(evento) => setCodigo2FA(evento.target.value)}
+                onChange={(evento) => setCodigo2FA(evento.target.value.toUpperCase())}
                 maxLength={29}
-                className="input"
+                className="input font-mono tracking-wide"
               />
+              <p className="mt-2 text-xs leading-relaxed text-muted">{t('redefinir2faAjuda')}</p>
             </div>
             <button type="submit" className="btn btn-primary w-full">
               {t('redefinirBotao')}
