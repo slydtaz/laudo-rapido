@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createElement } from 'react'
 
 import HomePage from '@/app/(app)/page'
@@ -59,9 +59,11 @@ describe('painel inicial do técnico', () => {
     )
     renderizarInicio()
 
-    const resumo = screen.getByRole('region', { name: 'Seu resumo' })
-    const contagens = within(resumo).getAllByText(/^(0|2)$/).map((item) => item.textContent).sort()
-    expect(contagens).toEqual(['0', '2'])
+    await waitFor(() => {
+      const resumo = screen.getByRole('region', { name: 'Seu resumo' })
+      const contagens = within(resumo).getAllByText(/^(0|2)$/).map((item) => item.textContent).sort()
+      expect(contagens).toEqual(['0', '2'])
+    })
     expect(screen.getByText(/neste aparelho/i)).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Configurações|Planos|Histórico/ })).toBeNull()
   })
