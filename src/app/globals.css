@@ -657,3 +657,174 @@
   .admin-modal { animation: none; }
   .admin-tab, .admin-saturation-fill { transition: none; }
 }
+
+/* Console admin: layout amplo e polimento final fora do limite global de <main>. */
+main.admin-shell {
+  width: min(calc(100% - 2rem), 90rem);
+  max-width: 90rem;
+  padding: clamp(1.4rem, 2.5vw, 2.5rem) 0 4rem;
+}
+
+.admin-shell .admin-heading h1 {
+  max-width: 18ch;
+  font-size: clamp(1.9rem, 3.2vw, 2.65rem);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+}
+
+.admin-shell .admin-panel {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--line) 82%, var(--brand) 18%);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface) 97%, var(--brand-soft)),
+    var(--surface) 62%
+  );
+  box-shadow: var(--shadow);
+}
+
+.admin-shell .admin-panel::before {
+  position: absolute;
+  inset: 0 1.25rem auto;
+  height: 1px;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand) 34%, transparent), transparent);
+  opacity: .7;
+}
+
+.admin-shell .admin-metric {
+  display: flex;
+  min-height: 9.5rem;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.15rem 1.25rem;
+}
+
+.admin-shell .admin-metric > div:first-child {
+  align-items: center;
+}
+
+.admin-shell .admin-metric > p:last-child {
+  font-size: clamp(1.65rem, 2.2vw, 2rem);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+}
+
+.admin-shell .admin-metric-icon,
+.admin-shell .admin-ip-icon {
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid color-mix(in srgb, var(--brand) 15%, transparent);
+  background: linear-gradient(145deg, var(--brand-soft), color-mix(in srgb, var(--surface) 45%, var(--brand-soft)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
+}
+
+.admin-shell .admin-tabs {
+  position: relative;
+  align-items: center;
+  gap: .25rem;
+  border-color: color-mix(in srgb, var(--line) 86%, var(--brand) 14%);
+  box-shadow: 0 2px 10px -8px var(--fg);
+  scrollbar-width: thin;
+  scroll-padding-inline: .5rem;
+}
+
+.admin-shell .admin-tab {
+  position: relative;
+  min-height: 2.8rem;
+  border-radius: .8rem;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-tab.is-active::after {
+  position: absolute;
+  right: .85rem;
+  bottom: .28rem;
+  left: .85rem;
+  height: 2px;
+  content: '';
+  border-radius: 999px;
+  background: var(--brand);
+  opacity: .9;
+}
+
+.admin-shell .admin-event-row {
+  border-radius: .8rem;
+  padding-inline: .55rem;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.admin-shell .admin-event-row:hover {
+  background: color-mix(in srgb, var(--brand-soft) 45%, transparent);
+}
+
+.admin-shell .admin-event-row:focus-visible {
+  outline-offset: 1px;
+}
+
+.admin-shell .admin-table th {
+  letter-spacing: .075em;
+}
+
+.admin-shell .admin-table td {
+  transition: background-color 140ms ease;
+}
+
+.admin-shell .admin-modal {
+  border-color: color-mix(in srgb, var(--line) 76%, var(--brand) 24%);
+}
+
+@media (max-width: 760px) {
+  main.admin-shell {
+    width: calc(100% - 1.5rem);
+    padding-top: 1.2rem;
+    padding-bottom: 3rem;
+  }
+
+  .admin-shell .admin-heading {
+    gap: .85rem;
+  }
+
+  .admin-shell .admin-heading h1 {
+    font-size: clamp(1.8rem, 7vw, 2.3rem);
+  }
+
+  .admin-shell .admin-tabs {
+    margin-inline: -.1rem;
+    padding: .25rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .admin-shell .admin-tab {
+    min-height: 2.65rem;
+    padding-inline: .75rem;
+    scroll-snap-align: start;
+  }
+
+  .admin-shell .admin-metric {
+    min-height: 8.8rem;
+  }
+
+  .admin-shell .admin-demo-banner {
+    padding: .85rem;
+  }
+}
+
+@media (max-width: 420px) {
+  main.admin-shell {
+    width: calc(100% - 1.1rem);
+  }
+
+  .admin-shell .admin-metric {
+    padding: 1rem;
+  }
+
+  .admin-shell .admin-tab {
+    gap: .4rem;
+    padding-inline: .65rem;
+    font-size: .72rem;
+  }
+}
+
