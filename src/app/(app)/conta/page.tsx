@@ -411,6 +411,7 @@ export default function PaginaConta() {
                       {t('conta2faCopiarChave')}
                     </button>
                   </div>
+                  <p className="text-xs leading-relaxed text-muted">{t('conta2faSegredoAviso')}</p>
                 </div>
               </section>
 
