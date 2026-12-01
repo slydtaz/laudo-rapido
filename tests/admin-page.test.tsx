@@ -49,7 +49,7 @@ describe('console administrativo (interface demonstrativa)', () => {
     expect(screen.getAllByText('203.0.113.24').length).toBeGreaterThan(1)
     expect(screen.getByText('req_demo_7F2A')).toBeTruthy()
     expect(screen.getByText('Status HTTP: 429')).toBeTruthy()
-    expect(screen.getByText('Rate limit / login')).toBeTruthy()
+    expect(screen.getByText('Limite de taxa / login')).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })
 
