@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
 
 import HomePage from '@/app/(app)/page'
@@ -45,8 +45,9 @@ describe('painel inicial do técnico', () => {
     fetchMock.mockReturnValue(new Promise<Response>(() => undefined))
     renderizarInicio()
 
+    const resumo = screen.getByRole('region', { name: 'Seu resumo' })
     expect(screen.getByRole('status', { name: 'Carregando resumo' })).toBeTruthy()
-    expect(screen.queryByText('0')).toBeNull()
+    expect(within(resumo).queryByText('0')).toBeNull()
   })
 
   it('exibe dois cartões locais consistentes e aceita zero como resultado real', async () => {
@@ -57,8 +58,9 @@ describe('painel inicial do técnico', () => {
     )
     renderizarInicio()
 
-    expect(await screen.findByText('0')).toBeTruthy()
-    expect(screen.getByText('2')).toBeTruthy()
+    const resumo = screen.getByRole('region', { name: 'Seu resumo' })
+    const contagens = within(resumo).getAllByText(/^(0|2)$/).map((item) => item.textContent).sort()
+    expect(contagens).toEqual(['0', '2'])
     expect(screen.getByText(/salvos neste aparelho/i)).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Configurações|Planos|Histórico/ })).toBeNull()
   })
