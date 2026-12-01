@@ -39,6 +39,14 @@ describe('console administrativo (interface demonstrativa)', () => {
     expect(screen.getByText('1.284')).toBeTruthy()
   })
 
+  it('mantém o cabeçalho como ponto de entrada e remove ação de atualização sem integração', async () => {
+    renderizarPainel()
+
+    expect(await screen.findByRole('heading', { name: 'Painel administrativo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Atualizar' })).toBeNull()
+    expect(screen.getByText(/Integração pendente/)).toBeTruthy()
+  })
+
   it('permite investigar uma ocorrência e fechar o diálogo com Escape', async () => {
     renderizarPainel()
 
