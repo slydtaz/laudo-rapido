@@ -342,7 +342,7 @@ export default function PaginaConta() {
           {!perfil.doisFatoresAtivo && perfil.provedor === 'senha' && !segredoPendente2FA && (
             <section className="rounded-2xl border border-line p-4 sm:p-5">
               <div className="mb-4 flex items-start gap-3">
-                <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">1</span>
+                <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-[10px] font-bold text-brand-strong">{t('conta2faEtapa', { n: '1' })}</span>
                 <div>
                   <h3 className="text-sm font-semibold">{t('conta2faIniciar')}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faSenhaAtual')}</p>
@@ -382,7 +382,7 @@ export default function PaginaConta() {
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="rounded-2xl border border-line p-4 sm:p-5">
                 <div className="mb-4 flex items-start gap-3">
-                  <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">2</span>
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-[10px] font-bold text-brand-strong">{t('conta2faEtapa', { n: '2' })}</span>
                   <div>
                     <h3 className="text-sm font-semibold">{t('conta2faSegredo')}</h3>
                     <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faDescricao')}</p>
@@ -414,7 +414,7 @@ export default function PaginaConta() {
 
               <form onSubmit={confirmarAutenticador} className="rounded-2xl border border-line p-4 sm:p-5">
                 <div className="mb-4 flex items-start gap-3">
-                  <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">3</span>
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-brand-soft text-[10px] font-bold text-brand-strong">{t('conta2faEtapa', { n: '3' })}</span>
                   <div>
                     <h3 className="text-sm font-semibold">{t('conta2faConfirmar')}</h3>
                     <p className="mt-1 text-xs leading-relaxed text-muted">{t('login2faAjuda')}</p>
@@ -444,9 +444,9 @@ export default function PaginaConta() {
           )}
 
           {codigosRecuperacao.length > 0 && (
-            <section role="alert" className="space-y-4 rounded-2xl border border-warning/40 bg-warning-soft p-4 sm:p-5">
+            <section role="status" aria-live="polite" className="space-y-4 rounded-2xl border border-accent/40 bg-accent-soft p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="grid size-9 flex-none place-items-center rounded-xl bg-warning/10 text-warning" aria-hidden="true">
+                <span className="grid size-9 flex-none place-items-center rounded-xl bg-accent/10 text-accent" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 3 2.8 19h18.4L12 3Z" />
                     <path d="M12 9v4m0 3h.01" />
@@ -454,7 +454,7 @@ export default function PaginaConta() {
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold">{t('conta2faRecuperacao')}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faDesativarAviso')}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{t('conta2faArmazenarSeguro')}</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
