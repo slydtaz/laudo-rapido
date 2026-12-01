@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import AssinaturaCanvas from '@/components/AssinaturaCanvas'
+import AnexosTecnicosPreparacao from '@/components/AnexosTecnicosPreparacao'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { reduzirFoto } from '@/lib/offline/fotos'
@@ -363,6 +364,8 @@ export default function NovaVisitaPage() {
             </ul>
           )}
         </div>
+
+        <AnexosTecnicosPreparacao />
 
         <div className="divider" />
 
