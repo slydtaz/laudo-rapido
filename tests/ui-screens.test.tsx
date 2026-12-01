@@ -23,13 +23,12 @@ function comProvedores(conteudo: React.ReactNode) {
 }
 
 describe('telas principais', () => {
-  it('início tem ação principal e atalhos nomeados', () => {
+  it('início prioriza a ação principal sem duplicar a navegação persistente', () => {
     render(comProvedores(createElement(HomePage)))
 
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Registrar nova visita' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Configurações/ })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Planos/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Configurações|Planos|Histórico/ })).toBeNull()
   })
 
   it('login tem rótulos associados e botão com nome estável', () => {
