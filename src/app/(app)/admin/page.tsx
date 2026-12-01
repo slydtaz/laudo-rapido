@@ -392,6 +392,7 @@ export default function AdminPage() {
         ))}
       </nav>
 
+      {aba !== 'overview' && <div id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" hidden />}
       {aba === 'overview' && (
         <div id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" tabIndex={0} className="space-y-5 reveal">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -436,6 +437,7 @@ export default function AdminPage() {
         </div>
       )}
 
+      {aba !== 'traffic' && <div id="admin-panel-traffic" role="tabpanel" aria-labelledby="admin-tab-traffic" hidden />}
       {aba === 'traffic' && (
         <section id="admin-panel-traffic" role="tabpanel" aria-labelledby="admin-tab-traffic" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('trafficTitle'), t('trafficHint'))}
@@ -450,6 +452,7 @@ export default function AdminPage() {
         </section>
       )}
 
+      {aba !== 'events' && <div id="admin-panel-events" role="tabpanel" aria-labelledby="admin-tab-events" hidden />}
       {aba === 'events' && (
         <section id="admin-panel-events" role="tabpanel" aria-labelledby="admin-tab-events" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('recentEvents'), t('detailPending'))}
@@ -461,6 +464,7 @@ export default function AdminPage() {
         </section>
       )}
 
+      {aba !== 'apis' && <div id="admin-panel-apis" role="tabpanel" aria-labelledby="admin-tab-apis" hidden />}
       {aba === 'apis' && (
         <section id="admin-panel-apis" role="tabpanel" aria-labelledby="admin-tab-apis" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('apisTitle'), t('apisHint'))}
@@ -473,6 +477,7 @@ export default function AdminPage() {
         </section>
       )}
 
+      {aba !== 'users' && <div id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" hidden />}
       {aba === 'users' && (
         <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('usersTitle'), t('usersHint'))}
@@ -487,6 +492,7 @@ export default function AdminPage() {
         </section>
       )}
 
+      {aba !== 'integrity' && <div id="admin-panel-integrity" role="tabpanel" aria-labelledby="admin-tab-integrity" hidden />}
       {aba === 'integrity' && (
         <section id="admin-panel-integrity" role="tabpanel" aria-labelledby="admin-tab-integrity" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('integrityTitle'), t('integrityHint'))}
@@ -497,6 +503,7 @@ export default function AdminPage() {
         </section>
       )}
 
+      {aba !== 'audit' && <div id="admin-panel-audit" role="tabpanel" aria-labelledby="admin-tab-audit" hidden />}
       {aba === 'audit' && (
         <section id="admin-panel-audit" role="tabpanel" aria-labelledby="admin-tab-audit" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('auditTitle'), t('auditHint'))}
