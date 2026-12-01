@@ -397,7 +397,7 @@ export default function AdminPage() {
         <div id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" tabIndex={0} className="space-y-5 reveal">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted">{t('range')} · <span className="font-medium text-fg">{t('pending')}</span></p>
-            <button type="button" className="btn btn-ghost min-h-10" disabled title={t('apiPending')}><Icon name="pulse" size={16} />{t('refresh')}</button>
+
           </div>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metric label={t('activeUsers')} value={numero(1284)} delta={'+' + percentual(0.082)} icon="users" />
