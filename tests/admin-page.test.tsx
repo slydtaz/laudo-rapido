@@ -94,6 +94,28 @@ describe('console administrativo (interface demonstrativa)', () => {
     expect(audit.getAttribute('aria-selected')).toBe('true')
   })
 
+  it('localiza eventos, auditoria e números no idioma selecionado', async () => {
+    window.localStorage.setItem(
+      CHAVE_PREFERENCIAS,
+      JSON.stringify({ ...PREFERENCIAS_PADRAO, idioma: 'en' }),
+    )
+    renderizarPainel()
+
+    expect(await screen.findByRole('heading', { name: 'Admin dashboard' })).toBeTruthy()
+    expect(screen.getByText('1,284')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Events' }))
+    const busca = screen.getByRole('searchbox', { name: '' })
+    fireEvent.change(busca, { target: { value: 'route scanning' } })
+    expect(await screen.findByText('Route scanning')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'APIs' }))
+    expect(screen.getByText('12.8K')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Audit' }))
+    expect(screen.getByText('Alert rule viewed')).toBeTruthy()
+  })
+
   it('exibe apenas indicadores agregados na área de usuários', async () => {
     renderizarPainel()
 
