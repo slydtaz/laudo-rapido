@@ -67,7 +67,6 @@ export default function AnexosTecnicosPreparacao() {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold">{t('anexosTecnicosAcao')}</p>
-            <p className="mt-0.5 text-xs text-muted">{t('anexosTecnicosPreparacao')}</p>
           </div>
         </div>
         <button type="button" className="btn btn-soft min-h-11 w-full sm:w-auto" disabled>
