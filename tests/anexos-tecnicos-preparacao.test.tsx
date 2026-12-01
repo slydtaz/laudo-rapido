@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import AnexosTecnicosPreparacao from '@/components/AnexosTecnicosPreparacao'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
+
+afterEach(() => cleanup())
 
 function renderizar() {
   return render(
