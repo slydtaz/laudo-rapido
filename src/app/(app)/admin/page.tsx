@@ -179,9 +179,9 @@ const TEXTOS: Record<string, Record<string, string>> = {
 
 const SERIES = [18, 22, 17, 26, 31, 24, 37, 42, 34, 48, 55, 46, 61, 58, 49, 67, 73, 62, 79, 70, 85, 76, 92, 81]
 const IP_ROWS = [
-  { ip: '203.0.113.24', requests: '8.420', route: '/api/v1/auth/login', seen: 'time2m', level: 'high' as Severidade, country: 'BR' },
-  { ip: '198.51.100.18', requests: '5.180', route: '/api/v1/visitas/sync', seen: 'time4m', level: 'medium' as Severidade, country: 'US' },
-  { ip: '192.0.2.77', requests: '2.940', route: '/api/v1/conta', seen: 'time8m', level: 'low' as Severidade, country: 'BR' },
+  { ip: '203.0.113.24', requests: 8420, route: '/api/v1/auth/login', seen: 'time2m', level: 'high' as Severidade, country: 'BR' },
+  { ip: '198.51.100.18', requests: 5180, route: '/api/v1/visitas/sync', seen: 'time4m', level: 'medium' as Severidade, country: 'US' },
+  { ip: '192.0.2.77', requests: 2940, route: '/api/v1/conta', seen: 'time8m', level: 'low' as Severidade, country: 'BR' },
 ]
 const EVENTS: Evento[] = [
   { id: 'EVT-2048', title: 'Pico de requisições', ip: '203.0.113.24', route: '/api/v1/auth/login', severity: 'high', status: 'investigating', time: '16:42:08', count: '1.240 req / 5 min', detail: 'Sequência de tentativas de autenticação acima do padrão demonstrativo. É necessário correlacionar falhas, sessões e origem antes de classificar como ataque.', requestId: 'req_demo_7F2A', traceId: 'trace_demo_91AC', method: 'POST', httpStatus: 429, service: 'Auth API', signal: 'Rate limit / login' },
@@ -196,10 +196,10 @@ const SATURATION_ROWS = [
   { key: 'queue', value: 24 },
 ]
 const API_ROWS = [
-  { method: 'POST', route: '/api/v1/auth/login', volume: '12,8 mil', latency: '184 ms', errors: '2,4%', health: 'warn' },
-  { method: 'POST', route: '/api/v1/visitas/sync', volume: '8,2 mil', latency: '236 ms', errors: '0,8%', health: 'healthy' },
-  { method: 'GET', route: '/api/v1/conta', volume: '4,1 mil', latency: '92 ms', errors: '0,1%', health: 'healthy' },
-  { method: 'GET', route: '/api/v1/configuracao', volume: '2,7 mil', latency: '310 ms', errors: '4,2%', health: 'warn' },
+  { method: 'POST', route: '/api/v1/auth/login', volume: 12800, latency: 184, errors: 2.4, health: 'warn' },
+  { method: 'POST', route: '/api/v1/visitas/sync', volume: 8200, latency: 236, errors: 0.8, health: 'healthy' },
+  { method: 'GET', route: '/api/v1/conta', volume: 4100, latency: 92, errors: 0.1, health: 'healthy' },
+  { method: 'GET', route: '/api/v1/configuracao', volume: 2700, latency: 310, errors: 4.2, health: 'warn' },
 ]
 const AUDIT_ROWS = [
   { actor: 'auditAdmin', action: 'auditRuleViewed', target: 'rate-limit / auth', result: 'auditRead', time: '16:40:12' },
@@ -257,12 +257,6 @@ export default function AdminPage() {
     const dados: Record<string, [number, string, number]> = { 'EVT-2048': [1240, 'requestsShort', 5], 'EVT-2047': [860, 'requestsShort', 5], 'EVT-2046': [38, 'failuresShort', 3], 'EVT-2045': [74, 'routesShort', 2] }
     const [quantidade, unidade, minutos] = dados[evento.id]
     return `${numero(quantidade)} ${t(unidade).toLocaleLowerCase(locale)} / ${minutos} min`
-  }
-  function numeroDeTexto(valor: string) {
-    const token = valor.match(/[\d.,]+/)?.[0] ?? '0'
-    const numeroNormalizado = token.replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.')
-    const base = Number(numeroNormalizado)
-    return valor.includes('mil') ? base * 1000 : base
   }
   const [aba, setAba] = useState<Aba>('overview')
   const [filtro, setFiltro] = useState('all')
@@ -432,7 +426,7 @@ export default function AdminPage() {
           <section className="grid gap-4 lg:grid-cols-2">
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{t('topSources')}</h2><button type="button" className="text-xs font-semibold text-brand-strong" onClick={() => setAba('traffic')}>{t('viewAll')} →</button></div>
-              <div className="mt-4 space-y-4">{IP_ROWS.map((item) => <div key={item.ip} className="flex items-center gap-3"><span className="admin-ip-icon"><Icon name="traffic" size={16} /></span><div className="min-w-0 flex-1"><p className="font-mono text-sm">{item.ip}</p><p className="truncate text-xs text-muted">{item.route}</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{numero(numeroDeTexto(item.requests))}</p><p className="text-[11px] text-muted">{t('requestsShort')}</p></div></div>)}</div>
+              <div className="mt-4 space-y-4">{IP_ROWS.map((item) => <div key={item.ip} className="flex items-center gap-3"><span className="admin-ip-icon"><Icon name="traffic" size={16} /></span><div className="min-w-0 flex-1"><p className="font-mono text-sm">{item.ip}</p><p className="truncate text-xs text-muted">{item.route}</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{numero(item.requests)}</p><p className="text-[11px] text-muted">{t('requestsShort')}</p></div></div>)}</div>
             </article>
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{t('integrityTitle')}</h2><button type="button" className="text-xs font-semibold text-brand-strong" onClick={() => setAba('integrity')}>{t('viewAll')} →</button></div>
@@ -447,7 +441,7 @@ export default function AdminPage() {
           {cabecalhoSecao(t('trafficTitle'), t('trafficHint'))}
           <div className="admin-panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-semibold">{t('topSources')}</h2><p className="mt-1 text-xs text-muted">{t('syntheticNote')}</p></div><Badge tone="warning">{t('pending')}</Badge></div>
-            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{numero(numeroDeTexto(item.requests))}</td><td className="font-mono text-xs">{item.route}</td><td>{t(item.seen)}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={(event) => abrirOcorrencia(EVENTS.find((itemEvent) => itemEvent.ip === item.ip) ?? EVENTS[0], event.currentTarget)}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{numero(item.requests)}</td><td className="font-mono text-xs">{item.route}</td><td>{t(item.seen)}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={(event) => abrirOcorrencia(EVENTS.find((itemEvent) => itemEvent.ip === item.ip) ?? EVENTS[0], event.currentTarget)}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <article className="admin-panel p-5"><div className="flex items-center gap-2"><Icon name="shield" /><h3 className="font-semibold">{t('response')}</h3></div><p className="mt-2 text-sm leading-relaxed text-muted">{t('responseHint')}</p><div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" disabled className="btn btn-ghost">{t('pending')}</button></div></article>
@@ -470,7 +464,7 @@ export default function AdminPage() {
       {aba === 'apis' && (
         <section id="admin-panel-apis" role="tabpanel" aria-labelledby="admin-tab-apis" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('apisTitle'), t('apisHint'))}
-          <div className="admin-panel overflow-hidden"><div className="flex items-center justify-between border-b border-line p-5"><div><h2 className="font-semibold">{t('apisTitle')}</h2><p className="mt-1 text-xs text-muted">{t('apiPending')}</p></div><Badge tone="demo">{t('mock')}</Badge></div><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('method')}</th><th>{t('endpoint')}</th><th>{t('requestsShort')}</th><th>{t('latency')}</th><th>{t('errorRate')}</th><th>{t('health')}</th></tr></thead><tbody>{API_ROWS.map((api) => <tr key={api.route}><td><Badge tone={api.method === 'GET' ? 'info' : 'neutral'}>{api.method}</Badge></td><td className="font-mono text-xs">{api.route}</td><td className="tabular-nums">{compacto(numeroDeTexto(api.volume))}</td><td className="tabular-nums">{numero(numeroDeTexto(api.latency))} ms</td><td className="tabular-nums">{percentual(numeroDeTexto(api.errors) / 100)}</td><td><Badge tone={api.health === 'healthy' ? 'success' : 'warning'}>{api.health === 'healthy' ? t('statusHealthy') : t('statusWarn')}</Badge></td></tr>)}</tbody></table></div></div>
+          <div className="admin-panel overflow-hidden"><div className="flex items-center justify-between border-b border-line p-5"><div><h2 className="font-semibold">{t('apisTitle')}</h2><p className="mt-1 text-xs text-muted">{t('apiPending')}</p></div><Badge tone="demo">{t('mock')}</Badge></div><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('method')}</th><th>{t('endpoint')}</th><th>{t('requestsShort')}</th><th>{t('latency')}</th><th>{t('errorRate')}</th><th>{t('health')}</th></tr></thead><tbody>{API_ROWS.map((api) => <tr key={api.route}><td><Badge tone={api.method === 'GET' ? 'info' : 'neutral'}>{api.method}</Badge></td><td className="font-mono text-xs">{api.route}</td><td className="tabular-nums">{compacto(api.volume)}</td><td className="tabular-nums">{numero(api.latency)} ms</td><td className="tabular-nums">{percentual(api.errors / 100)}</td><td><Badge tone={api.health === 'healthy' ? 'success' : 'warning'}>{api.health === 'healthy' ? t('statusHealthy') : t('statusWarn')}</Badge></td></tr>)}</tbody></table></div></div>
           <div className="admin-panel flex flex-wrap items-center gap-3 p-5"><span className="admin-metric-icon"><Icon name="pulse" /></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{t('apiAvailability')}</p><p className="text-xs text-muted">{t('apiPending')}</p></div><button type="button" disabled className="btn btn-ghost">{t('refresh')}</button></div>
           <article className="admin-panel p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{t('saturation')}</h2><p className="mt-1 text-xs text-muted">{t('capacityNote')}</p></div><Badge tone="demo">{t('mock')}</Badge></div>
