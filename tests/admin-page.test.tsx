@@ -85,6 +85,14 @@ describe('console administrativo (interface demonstrativa)', () => {
     expect(screen.getByText(/Indicadores ilustrativos de capacidade/)).toBeTruthy()
   })
 
+  it('não oferece atualização inerte na área de APIs', async () => {
+    renderizarPainel()
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'APIs' }))
+
+    expect(screen.queryByRole('button', { name: 'Atualizar' })).toBeNull()
+  })
+
   it('navega entre abas com setas e mantém a semântica de tab acessível', async () => {
     renderizarPainel()
 
