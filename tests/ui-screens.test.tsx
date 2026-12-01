@@ -45,5 +45,7 @@ describe('telas principais', () => {
     expect(css).toContain('*:focus-visible')
     expect(css).toContain('prefers-reduced-motion')
     expect(css).toContain("[data-motion='reduzido']")
+    expect(css).toContain('.admin-modal { animation: none; }')
+    expect(css).toContain('.admin-tab, .admin-saturation-fill { transition: none; }')
   })
 })
