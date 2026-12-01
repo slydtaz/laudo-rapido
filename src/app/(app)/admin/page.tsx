@@ -41,6 +41,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     requestCount: 'Pico de requisições', authFailures: 'Falhas de autenticação', suspiciousPath: 'Varredura de rotas', rateLimit: 'Limite de taxa excedido',
     syntheticIp: 'IP de documentação', syntheticNote: 'Endereço reservado para exemplos. Não representa visitante real.',
     apiPending: 'Aguardando integração de telemetria', scanPending: 'Aguardando integração do scanner',
+    deltaCritical: '2 críticos', period30Days: '30 dias', thresholdAuth: 'Rate limit · autenticação', threshold5xx: 'Erros 5xx', thresholdLogin: 'Falhas de login', time2m: 'há 2 min', time4m: 'há 4 min', time8m: 'há 8 min', failuresShort: 'falhas', routesShort: 'rotas', auditAdmin: 'Admin (demo)', auditSystem: 'Sistema', auditRuleViewed: 'Regra de alerta consultada', auditEventsOpened: 'Relatório de eventos aberto', auditHealthChecked: 'Verificação de saúde', auditRead: 'Leitura', auditComplete: 'Concluída', event2048Title: 'Pico de requisições', event2048Detail: 'Muitas tentativas de login em pouco tempo. Correlacione falhas, sessões e origem antes de classificar como ataque.', event2048Signal: 'Limite de taxa / login', event2047Title: 'Limite de taxa excedido', event2047Detail: 'Volume incomum na sincronização. Pode ser retry de cliente offline ou automação abusiva; examine padrões e respostas.', event2047Signal: 'Pico de requisições', event2046Title: 'Falhas de autenticação', event2046Detail: 'Falhas repetidas de autenticação. Evite exibir identificadores de contas no painel agregado; a investigação exige acesso autorizado.', event2046Signal: 'Falha de autenticação', event2045Title: 'Varredura de rotas', event2045Detail: 'Amostra de caminhos inexistentes. Pode ser crawler, scanner legítimo ou reconhecimento automatizado.', event2045Signal: 'Varredura de caminhos',
   },
   en: {
     eyebrow: 'OPERATIONS CENTER', title: 'Admin dashboard', subtitle: 'Operational visibility and incident response for LaudoRápido.',
@@ -73,6 +74,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     requestCount: 'Request spike', authFailures: 'Authentication failures', suspiciousPath: 'Path scanning', rateLimit: 'Rate limit exceeded',
     syntheticIp: 'Documentation IP', syntheticNote: 'Reserved example address. Does not represent a real visitor.',
     apiPending: 'Waiting for telemetry integration', scanPending: 'Waiting for scanner integration',
+    deltaCritical: '2 critical', period30Days: '30 days', thresholdAuth: 'Rate limit · authentication', threshold5xx: '5xx errors', thresholdLogin: 'Login failures', time2m: '2 min ago', time4m: '4 min ago', time8m: '8 min ago', failuresShort: 'failures', routesShort: 'routes', auditAdmin: 'Admin (demo)', auditSystem: 'System', auditRuleViewed: 'Alert rule viewed', auditEventsOpened: 'Event report opened', auditHealthChecked: 'Health check', auditRead: 'Viewed', auditComplete: 'Completed', event2048Title: 'Request spike', event2048Detail: 'A high number of login attempts occurred in a short period. Correlate failures, sessions and source before classifying it as an attack.', event2048Signal: 'Login rate limit', event2047Title: 'Rate limit exceeded', event2047Detail: 'Unusual sync volume may be legitimate retries from an offline client or abusive automation. Examine patterns and server responses.', event2047Signal: 'Request burst', event2046Title: 'Authentication failures', event2046Detail: 'Repeated authentication failures. Keep account identifiers out of the aggregated dashboard; deeper investigation requires authorized access.', event2046Signal: 'Authentication failure', event2045Title: 'Route scanning', event2045Detail: 'A sample of requests to unknown paths. It may be a crawler, legitimate scanner or automated reconnaissance.', event2045Signal: 'Path scanning',
   },
   es: {
     eyebrow: 'CENTRO DE OPERACIONES', title: 'Panel administrativo', subtitle: 'Visibilidad operativa y respuesta a incidentes de LaudoRápido.',
@@ -105,6 +107,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     requestCount: 'Pico de solicitudes', authFailures: 'Fallos de autenticación', suspiciousPath: 'Escaneo de rutas', rateLimit: 'Límite de tasa excedido',
     syntheticIp: 'IP de documentación', syntheticNote: 'Dirección reservada para ejemplos. No representa a un visitante real.',
     apiPending: 'Esperando integración de telemetría', scanPending: 'Esperando integración del escáner',
+    deltaCritical: '2 críticos', period30Days: '30 días', thresholdAuth: 'Límite de tasa · autenticación', threshold5xx: 'Errores 5xx', thresholdLogin: 'Fallos de inicio de sesión', time2m: 'hace 2 min', time4m: 'hace 4 min', time8m: 'hace 8 min', failuresShort: 'fallos', routesShort: 'rutas', auditAdmin: 'Admin (demo)', auditSystem: 'Sistema', auditRuleViewed: 'Regla de alerta consultada', auditEventsOpened: 'Informe de eventos abierto', auditHealthChecked: 'Comprobación de salud', auditRead: 'Lectura', auditComplete: 'Completada', event2048Title: 'Pico de solicitudes', event2048Detail: 'Muchas tentativas de inicio de sesión en poco tiempo. Correlacione fallos, sesiones y origen antes de clasificarlo como ataque.', event2048Signal: 'Límite de tasa / inicio de sesión', event2047Title: 'Límite de tasa excedido', event2047Detail: 'El volumen inusual de sincronización puede ser un reintento legítimo sin conexión o automatización abusiva. Revise patrones y respuestas.', event2047Signal: 'Pico de solicitudes', event2046Title: 'Fallos de autenticación', event2046Detail: 'Fallos de autenticación repetidos. Evite mostrar identificadores de cuentas en el panel agregado; la investigación requiere acceso autorizado.', event2046Signal: 'Fallo de autenticación', event2045Title: 'Escaneo de rutas', event2045Detail: 'Muestra de solicitudes a rutas inexistentes. Puede ser un crawler, un escáner legítimo o reconocimiento automatizado.', event2045Signal: 'Escaneo de rutas',
   },
   fr: {
     eyebrow: 'CENTRE DES OPÉRATIONS', title: 'Tableau de bord admin', subtitle: 'Visibilité opérationnelle et réponse aux incidents de LaudoRápido.',
@@ -137,6 +140,7 @@ const TEXTOS: Record<string, Record<string, string>> = {
     requestCount: 'Pic de requêtes', authFailures: 'Échecs d’authentification', suspiciousPath: 'Scan de routes', rateLimit: 'Limite de débit dépassée',
     syntheticIp: 'IP de documentation', syntheticNote: 'Adresse réservée aux exemples. Ne représente aucun visiteur réel.',
     apiPending: 'En attente de télémétrie', scanPending: 'En attente du scanner',
+    deltaCritical: '2 critiques', period30Days: '30 jours', thresholdAuth: 'Limite de débit · authentification', threshold5xx: 'Erreurs 5xx', thresholdLogin: 'Échecs de connexion', time2m: 'il y a 2 min', time4m: 'il y a 4 min', time8m: 'il y a 8 min', failuresShort: 'échecs', routesShort: 'routes', auditAdmin: 'Admin (démo)', auditSystem: 'Système', auditRuleViewed: 'Règle d’alerte consultée', auditEventsOpened: 'Rapport d’événements ouvert', auditHealthChecked: 'Vérification de santé', auditRead: 'Consultation', auditComplete: 'Terminée', event2048Title: 'Pic de requêtes', event2048Detail: 'De nombreuses tentatives de connexion ont eu lieu en peu de temps. Corrélez les échecs, les sessions et la source avant de conclure à une attaque.', event2048Signal: 'Limite de débit · connexion', event2047Title: 'Limite de débit dépassée', event2047Detail: 'Le volume de synchronisation inhabituel peut venir de nouvelles tentatives hors ligne ou d’une automatisation abusive. Examinez les tendances et les réponses.', event2047Signal: 'Pic de requêtes', event2046Title: 'Échecs d’authentification', event2046Detail: 'Échecs d’authentification répétés. N’affichez pas d’identifiants de compte dans le tableau agrégé ; l’enquête exige un accès autorisé.', event2046Signal: 'Échec d’authentification', event2045Title: 'Analyse des routes', event2045Detail: 'Échantillon de chemins inconnus. Il peut s’agir d’un crawler, d’un scanner légitime ou d’une reconnaissance automatisée.', event2045Signal: 'Analyse des chemins',
   },
   de: {
     eyebrow: 'OPERATIONSZENTRUM', title: 'Admin-Dashboard', subtitle: 'Betriebsübersicht und Reaktion auf Vorfälle für LaudoRápido.',
@@ -169,14 +173,15 @@ const TEXTOS: Record<string, Record<string, string>> = {
     requestCount: 'Anfragespitze', authFailures: 'Authentifizierungsfehler', suspiciousPath: 'Routen-Scan', rateLimit: 'Rate-Limit überschritten',
     syntheticIp: 'Dokumentations-IP', syntheticNote: 'Reservierte Beispieladresse. Kein echter Besucher.',
     apiPending: 'Wartet auf Telemetrieintegration', scanPending: 'Wartet auf Scannerintegration',
+    deltaCritical: '2 kritisch', period30Days: '30 Tage', thresholdAuth: 'Rate-Limit · Authentifizierung', threshold5xx: '5xx-Fehler', thresholdLogin: 'Anmeldefehler', time2m: 'vor 2 Min.', time4m: 'vor 4 Min.', time8m: 'vor 8 Min.', failuresShort: 'Fehler', routesShort: 'Pfade', auditAdmin: 'Admin (Demo)', auditSystem: 'System', auditRuleViewed: 'Alarmregel aufgerufen', auditEventsOpened: 'Ereignisbericht geöffnet', auditHealthChecked: 'Zustandsprüfung', auditRead: 'Angesehen', auditComplete: 'Abgeschlossen', event2048Title: 'Anfragespitze', event2048Detail: 'In kurzer Zeit gab es viele Anmeldeversuche. Fehler, Sitzungen und Quelle korrelieren, bevor der Vorgang als Angriff eingestuft wird.', event2048Signal: 'Anmelde-Rate-Limit', event2047Title: 'Rate-Limit überschritten', event2047Detail: 'Das ungewöhnliche Sync-Volumen kann von legitimen Offline-Wiederholungen oder missbräuchlicher Automatisierung stammen. Muster und Antworten prüfen.', event2047Signal: 'Anfragespitze', event2046Title: 'Authentifizierungsfehler', event2046Detail: 'Wiederholte Authentifizierungsfehler. Keine Konto-IDs im aggregierten Dashboard anzeigen; eine Detailprüfung erfordert autorisierten Zugriff.', event2046Signal: 'Authentifizierungsfehler', event2045Title: 'Routen-Scan', event2045Detail: 'Stichprobe unbekannter Pfade. Möglich sind ein Crawler, ein legitimer Scanner oder automatisierte Aufklärung.', event2045Signal: 'Pfad-Scan',
   },
 }
 
 const SERIES = [18, 22, 17, 26, 31, 24, 37, 42, 34, 48, 55, 46, 61, 58, 49, 67, 73, 62, 79, 70, 85, 76, 92, 81]
 const IP_ROWS = [
-  { ip: '203.0.113.24', requests: '8.420', route: '/api/v1/auth/login', seen: 'há 2 min', level: 'high' as Severidade, country: 'BR', note: 'Padrão de tentativas repetidas' },
-  { ip: '198.51.100.18', requests: '5.180', route: '/api/v1/visitas/sync', seen: 'há 4 min', level: 'medium' as Severidade, country: 'US', note: 'Volume elevado em rota de sincronização' },
-  { ip: '192.0.2.77', requests: '2.940', route: '/api/v1/conta', seen: 'há 8 min', level: 'low' as Severidade, country: 'BR', note: 'Pico isolado, sem confirmação de abuso' },
+  { ip: '203.0.113.24', requests: '8.420', route: '/api/v1/auth/login', seen: 'time2m', level: 'high' as Severidade, country: 'BR' },
+  { ip: '198.51.100.18', requests: '5.180', route: '/api/v1/visitas/sync', seen: 'time4m', level: 'medium' as Severidade, country: 'US' },
+  { ip: '192.0.2.77', requests: '2.940', route: '/api/v1/conta', seen: 'time8m', level: 'low' as Severidade, country: 'BR' },
 ]
 const EVENTS: Evento[] = [
   { id: 'EVT-2048', title: 'Pico de requisições', ip: '203.0.113.24', route: '/api/v1/auth/login', severity: 'high', status: 'investigating', time: '16:42:08', count: '1.240 req / 5 min', detail: 'Sequência de tentativas de autenticação acima do padrão demonstrativo. É necessário correlacionar falhas, sessões e origem antes de classificar como ataque.', requestId: 'req_demo_7F2A', traceId: 'trace_demo_91AC', method: 'POST', httpStatus: 429, service: 'Auth API', signal: 'Rate limit / login' },
@@ -197,9 +202,9 @@ const API_ROWS = [
   { method: 'GET', route: '/api/v1/configuracao', volume: '2,7 mil', latency: '310 ms', errors: '4,2%', health: 'warn' },
 ]
 const AUDIT_ROWS = [
-  { actor: 'Admin (demo)', action: 'Regra de alerta consultada', target: 'rate-limit / auth', result: 'Leitura', time: '16:40:12' },
-  { actor: 'Admin (demo)', action: 'Relatório de eventos aberto', target: 'EVT-2048', result: 'Leitura', time: '16:32:04' },
-  { actor: 'Sistema', action: 'Verificação de saúde', target: 'API / health', result: 'Concluída', time: '16:00:00' },
+  { actor: 'auditAdmin', action: 'auditRuleViewed', target: 'rate-limit / auth', result: 'auditRead', time: '16:40:12' },
+  { actor: 'auditAdmin', action: 'auditEventsOpened', target: 'EVT-2048', result: 'auditRead', time: '16:32:04' },
+  { actor: 'auditSystem', action: 'auditHealthChecked', target: 'API / health', result: 'auditComplete', time: '16:00:00' },
 ]
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -240,6 +245,25 @@ function Metric({ label, value, delta, icon, tone = 'brand' }: { label: string; 
 export default function AdminPage() {
   const { preferencias } = usePreferencias()
   const t = (key: string) => TEXTOS[preferencias.idioma]?.[key] ?? TEXTOS.ptBR[key] ?? key
+  const locais: Record<string, string> = { ptBR: 'pt-BR', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' }
+  const locale = locais[preferencias.idioma] ?? 'pt-BR'
+  const numero = (valor: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(valor)
+  const compacto = (valor: number) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(valor)
+  const percentual = (valor: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(valor)
+  const diasSemana: Record<string, string[]> = { ptBR: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], en: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], es: ['D', 'L', 'M', 'X', 'J', 'V', 'S'], fr: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], de: ['S', 'M', 'D', 'M', 'D', 'F', 'S'] }
+  const prefixosEvento: Record<string, string> = { 'EVT-2048': 'event2048', 'EVT-2047': 'event2047', 'EVT-2046': 'event2046', 'EVT-2045': 'event2045' }
+  function textoEvento(evento: (typeof EVENTS)[number], parte: 'Title' | 'Detail' | 'Signal') { return t(prefixosEvento[evento.id] + parte) }
+  function formatarContagem(evento: (typeof EVENTS)[number]) {
+    const dados: Record<string, [number, string, number]> = { 'EVT-2048': [1240, 'requestsShort', 5], 'EVT-2047': [860, 'requestsShort', 5], 'EVT-2046': [38, 'failuresShort', 3], 'EVT-2045': [74, 'routesShort', 2] }
+    const [quantidade, unidade, minutos] = dados[evento.id]
+    return `${numero(quantidade)} ${t(unidade).toLocaleLowerCase(locale)} / ${minutos} min`
+  }
+  function numeroDeTexto(valor: string) {
+    const token = valor.match(/[\d.,]+/)?.[0] ?? '0'
+    const numeroNormalizado = token.replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.')
+    const base = Number(numeroNormalizado)
+    return valor.includes('mil') ? base * 1000 : base
+  }
   const [aba, setAba] = useState<Aba>('overview')
   const [filtro, setFiltro] = useState('all')
   const [busca, setBusca] = useState('')
@@ -289,9 +313,9 @@ export default function AdminPage() {
   }, [selecionado])
 
   const eventosVisiveis = useMemo(() => EVENTS.filter((evento) => {
-    const combinaBusca = (evento.title + ' ' + evento.ip + ' ' + evento.route + ' ' + evento.id + ' ' + evento.requestId + ' ' + evento.service).toLowerCase().includes(busca.toLowerCase())
-    return combinaBusca && (filtro === 'all' || evento.severity === filtro)
-  }), [busca, filtro])
+    const pesquisavel = [textoEvento(evento, 'Title'), textoEvento(evento, 'Detail'), textoEvento(evento, 'Signal'), evento.ip, evento.route, evento.id, evento.requestId, evento.service].join(' ')
+    return pesquisavel.toLowerCase().includes(busca.toLowerCase()) && (filtro === 'all' || evento.severity === filtro)
+  }), [busca, filtro, locale])
 
   const abas: Array<{ id: Aba; label: string; icon: string }> = [
     { id: 'overview', label: t('overview'), icon: 'overview' },
@@ -381,10 +405,10 @@ export default function AdminPage() {
             <button type="button" className="btn btn-ghost min-h-10" disabled title={t('apiPending')}><Icon name="pulse" size={16} />{t('refresh')}</button>
           </div>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric label={t('activeUsers')} value="1.284" delta="+8,2%" icon="users" />
-            <Metric label={t('requests')} value="84,6 mil" delta="+12,4%" icon="traffic" />
-            <Metric label={t('alerts')} value="07" delta="2 críticos" icon="events" tone="warning" />
-            <Metric label={t('apiAvailability')} value="99,94%" delta="30 dias" icon="pulse" tone="success" />
+            <Metric label={t('activeUsers')} value={numero(1284)} delta={'+' + percentual(0.082)} icon="users" />
+            <Metric label={t('requests')} value={compacto(84600)} delta={'+' + percentual(0.124)} icon="traffic" />
+            <Metric label={t('alerts')} value={numero(7)} delta={t('deltaCritical')} icon="events" tone="warning" />
+            <Metric label={t('apiAvailability')} value={percentual(0.9994)} delta={t('period30Days')} icon="pulse" tone="success" />
           </section>
           <section className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
             <article className="admin-panel p-5 sm:p-6">
@@ -401,14 +425,14 @@ export default function AdminPage() {
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{t('recentEvents')}</h2><button type="button" onClick={() => setAba('events')} className="text-xs font-semibold text-brand-strong">{t('viewAll')} →</button></div>
               <div className="mt-4 space-y-3">
-                {EVENTS.slice(0, 3).map((evento) => <button key={evento.id} type="button" onClick={(event) => abrirOcorrencia(evento, event.currentTarget)} className="admin-event-row w-full text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{evento.title}</span><span className="mt-1 block text-xs text-muted">{evento.ip} · {evento.time}</span></span>{severidade(evento.severity)}</button>)}
+                {EVENTS.slice(0, 3).map((evento) => <button key={evento.id} type="button" onClick={(event) => abrirOcorrencia(evento, event.currentTarget)} className="admin-event-row w-full text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{textoEvento(evento, 'Title')}</span><span className="mt-1 block text-xs text-muted">{evento.ip} · {evento.time}</span></span>{severidade(evento.severity)}</button>)}
               </div>
             </article>
           </section>
           <section className="grid gap-4 lg:grid-cols-2">
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{t('topSources')}</h2><button type="button" className="text-xs font-semibold text-brand-strong" onClick={() => setAba('traffic')}>{t('viewAll')} →</button></div>
-              <div className="mt-4 space-y-4">{IP_ROWS.map((item) => <div key={item.ip} className="flex items-center gap-3"><span className="admin-ip-icon"><Icon name="traffic" size={16} /></span><div className="min-w-0 flex-1"><p className="font-mono text-sm">{item.ip}</p><p className="truncate text-xs text-muted">{item.route}</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{item.requests}</p><p className="text-[11px] text-muted">{t('requestsShort')}</p></div></div>)}</div>
+              <div className="mt-4 space-y-4">{IP_ROWS.map((item) => <div key={item.ip} className="flex items-center gap-3"><span className="admin-ip-icon"><Icon name="traffic" size={16} /></span><div className="min-w-0 flex-1"><p className="font-mono text-sm">{item.ip}</p><p className="truncate text-xs text-muted">{item.route}</p></div><div className="text-right"><p className="text-sm font-semibold tabular-nums">{numero(numeroDeTexto(item.requests))}</p><p className="text-[11px] text-muted">{t('requestsShort')}</p></div></div>)}</div>
             </article>
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{t('integrityTitle')}</h2><button type="button" className="text-xs font-semibold text-brand-strong" onClick={() => setAba('integrity')}>{t('viewAll')} →</button></div>
@@ -423,7 +447,7 @@ export default function AdminPage() {
           {cabecalhoSecao(t('trafficTitle'), t('trafficHint'))}
           <div className="admin-panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5"><div><h2 className="font-semibold">{t('topSources')}</h2><p className="mt-1 text-xs text-muted">{t('syntheticNote')}</p></div><Badge tone="warning">{t('pending')}</Badge></div>
-            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{item.requests}</td><td className="font-mono text-xs">{item.route}</td><td>{item.seen}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={(event) => abrirOcorrencia(EVENTS.find((itemEvent) => itemEvent.ip === item.ip) ?? EVENTS[0], event.currentTarget)}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('source')}</th><th>{t('requestsShort')}</th><th>{t('endpoint')}</th><th>{t('lastSeen')}</th><th>{t('severity')}</th><th>{t('action')}</th></tr></thead><tbody>{IP_ROWS.map((item) => <tr key={item.ip}><td><span className="font-mono text-sm">{item.ip}</span><span className="mt-1 block text-[11px] text-muted">{t('syntheticIp')} · {item.country}</span></td><td className="font-semibold tabular-nums">{numero(numeroDeTexto(item.requests))}</td><td className="font-mono text-xs">{item.route}</td><td>{t(item.seen)}</td><td>{severidade(item.level)}</td><td><button type="button" className="btn btn-ghost min-h-9 px-3 text-xs" onClick={(event) => abrirOcorrencia(EVENTS.find((itemEvent) => itemEvent.ip === item.ip) ?? EVENTS[0], event.currentTarget)}>{t('inspect')}</button></td></tr>)}</tbody></table></div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <article className="admin-panel p-5"><div className="flex items-center gap-2"><Icon name="shield" /><h3 className="font-semibold">{t('response')}</h3></div><p className="mt-2 text-sm leading-relaxed text-muted">{t('responseHint')}</p><div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" disabled className="btn btn-ghost">{t('pending')}</button></div></article>
@@ -437,7 +461,7 @@ export default function AdminPage() {
           {cabecalhoSecao(t('recentEvents'), t('detailPending'))}
           <div className="admin-panel space-y-4 p-4 sm:p-5">
             <div className="grid gap-3 md:grid-cols-[1fr_auto]"><input className="input" type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder={t('search')} /><div className="flex flex-wrap gap-2">{['all', 'critical', 'high', 'medium', 'low'].map((value) => <button key={value} type="button" onClick={() => setFiltro(value)} aria-pressed={filtro === value} className={'btn min-h-10 px-3 text-xs ' + (filtro === value ? 'btn-primary' : 'btn-ghost')}>{value === 'all' ? t('all') : t(value)}</button>)}</div></div>
-            <div className="divide-y divide-line">{eventosVisiveis.map((evento) => <button key={evento.id} type="button" onClick={(event) => abrirOcorrencia(evento, event.currentTarget)} className="admin-event-row w-full py-4 text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{evento.title}</span>{severidade(evento.severity)}</span><span className="mt-1 block truncate text-xs text-muted">{evento.ip} · {evento.route} · {evento.count}</span></span><span className="hidden text-xs text-muted sm:block">{evento.time}</span>{estado(evento.status)}</button>)}</div>
+            <div className="divide-y divide-line">{eventosVisiveis.map((evento) => <button key={evento.id} type="button" onClick={(event) => abrirOcorrencia(evento, event.currentTarget)} className="admin-event-row w-full py-4 text-left"><span className={'admin-event-mark mark-' + evento.severity} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{textoEvento(evento, 'Title')}</span>{severidade(evento.severity)}</span><span className="mt-1 block truncate text-xs text-muted">{evento.ip} · {evento.route} · {formatarContagem(evento)}</span></span><span className="hidden text-xs text-muted sm:block">{evento.time}</span>{estado(evento.status)}</button>)}</div>
             {eventosVisiveis.length === 0 && <p className="py-8 text-center text-sm text-muted">{t('noEvents')}</p>}
           </div>
         </section>
@@ -446,7 +470,7 @@ export default function AdminPage() {
       {aba === 'apis' && (
         <section id="admin-panel-apis" role="tabpanel" aria-labelledby="admin-tab-apis" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('apisTitle'), t('apisHint'))}
-          <div className="admin-panel overflow-hidden"><div className="flex items-center justify-between border-b border-line p-5"><div><h2 className="font-semibold">{t('apisTitle')}</h2><p className="mt-1 text-xs text-muted">{t('apiPending')}</p></div><Badge tone="demo">{t('mock')}</Badge></div><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('method')}</th><th>{t('endpoint')}</th><th>{t('requestsShort')}</th><th>{t('latency')}</th><th>{t('errorRate')}</th><th>{t('health')}</th></tr></thead><tbody>{API_ROWS.map((api) => <tr key={api.route}><td><Badge tone={api.method === 'GET' ? 'info' : 'neutral'}>{api.method}</Badge></td><td className="font-mono text-xs">{api.route}</td><td className="tabular-nums">{api.volume}</td><td className="tabular-nums">{api.latency}</td><td className="tabular-nums">{api.errors}</td><td><Badge tone={api.health === 'healthy' ? 'success' : 'warning'}>{api.health === 'healthy' ? t('statusHealthy') : t('statusWarn')}</Badge></td></tr>)}</tbody></table></div></div>
+          <div className="admin-panel overflow-hidden"><div className="flex items-center justify-between border-b border-line p-5"><div><h2 className="font-semibold">{t('apisTitle')}</h2><p className="mt-1 text-xs text-muted">{t('apiPending')}</p></div><Badge tone="demo">{t('mock')}</Badge></div><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('method')}</th><th>{t('endpoint')}</th><th>{t('requestsShort')}</th><th>{t('latency')}</th><th>{t('errorRate')}</th><th>{t('health')}</th></tr></thead><tbody>{API_ROWS.map((api) => <tr key={api.route}><td><Badge tone={api.method === 'GET' ? 'info' : 'neutral'}>{api.method}</Badge></td><td className="font-mono text-xs">{api.route}</td><td className="tabular-nums">{compacto(numeroDeTexto(api.volume))}</td><td className="tabular-nums">{numero(numeroDeTexto(api.latency))} ms</td><td className="tabular-nums">{percentual(numeroDeTexto(api.errors) / 100)}</td><td><Badge tone={api.health === 'healthy' ? 'success' : 'warning'}>{api.health === 'healthy' ? t('statusHealthy') : t('statusWarn')}</Badge></td></tr>)}</tbody></table></div></div>
           <div className="admin-panel flex flex-wrap items-center gap-3 p-5"><span className="admin-metric-icon"><Icon name="pulse" /></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{t('apiAvailability')}</p><p className="text-xs text-muted">{t('apiPending')}</p></div><button type="button" disabled className="btn btn-ghost">{t('refresh')}</button></div>
           <article className="admin-panel p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{t('saturation')}</h2><p className="mt-1 text-xs text-muted">{t('capacityNote')}</p></div><Badge tone="demo">{t('mock')}</Badge></div>
@@ -459,12 +483,12 @@ export default function AdminPage() {
         <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('usersTitle'), t('usersHint'))}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric label={t('totalAccounts')} value="2.846" delta="+6,1%" icon="users" />
-            <Metric label={t('activeUsers')} value="1.284" delta="+8,2%" icon="pulse" />
-            <Metric label={t('activeSessions')} value="936" delta="24h" icon="clock" />
-            <Metric label={t('mfa')} value="68,4%" delta="MFA" icon="lock" tone="success" />
+            <Metric label={t('totalAccounts')} value={numero(2846)} delta={'+' + percentual(0.061)} icon="users" />
+            <Metric label={t('activeUsers')} value={numero(1284)} delta={'+' + percentual(0.082)} icon="pulse" />
+            <Metric label={t('activeSessions')} value={numero(936)} delta="24h" icon="clock" />
+            <Metric label={t('mfa')} value={percentual(0.684)} delta="MFA" icon="lock" tone="success" />
           </div>
-          <div className="admin-panel p-5 sm:p-6"><h2 className="font-semibold">{t('newAccounts')}</h2><div className="mt-5 flex h-32 items-end gap-2">{[34, 48, 40, 62, 55, 72, 86].map((value, index) => <div key={index} className="flex flex-1 flex-col items-center gap-2"><div className="admin-mini-bar w-full" style={{ height: value + '%' }} /><span className="text-[10px] text-muted">{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'][index]}</span></div>)}</div></div>
+          <div className="admin-panel p-5 sm:p-6"><h2 className="font-semibold">{t('newAccounts')}</h2><div className="mt-5 flex h-32 items-end gap-2">{[34, 48, 40, 62, 55, 72, 86].map((value, index) => <div key={index} className="flex flex-1 flex-col items-center gap-2"><div className="admin-mini-bar w-full" style={{ height: value + '%' }} /><span className="text-[10px] text-muted">{diasSemana[preferencias.idioma]?.[index] ?? diasSemana.ptBR[index]}</span></div>)}</div></div>
           <div className="admin-privacy-note"><span className="admin-privacy-icon"><Icon name="lock" /></span><div><p className="text-sm font-semibold">{t('privacy')}</p><p className="mt-1 text-xs leading-relaxed">{t('privacyText')}</p></div></div>
         </section>
       )}
@@ -475,14 +499,14 @@ export default function AdminPage() {
           <div className="grid gap-3 md:grid-cols-2">
             {[['pipeline', 'CI', 'GitHub Actions'], ['code', 'SAST', 'CodeQL / análise estática'], ['dependencies', 'SCA', 'Dependências e advisories'], ['secrets', 'Secrets', 'Secret scanning']].map(([key, short, description]) => <article key={key} className="admin-panel p-5"><div className="flex items-start justify-between gap-3"><span className="admin-metric-icon"><Icon name="integrity" /></span><Badge tone="warning">{t('notConnected')}</Badge></div><h3 className="mt-4 font-semibold">{t(key)}</h3><p className="mt-1 text-xs text-muted">{description}</p><p className="mt-4 rounded-lg bg-surface-2 p-3 text-xs text-muted">{t('scanPending')}</p></article>)}
           </div>
-          <article className="admin-panel p-5 sm:p-6"><h2 className="font-semibold">{t('thresholds')}</h2><p className="mt-1 text-sm text-muted">{t('thresholdText')}</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">Rate limit · auth</p><p className="mt-1 text-lg font-semibold">10 req / min</p></div><div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">Erro 5xx</p><p className="mt-1 text-lg font-semibold">5% / 5 min</p></div><div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">Login failures</p><p className="mt-1 text-lg font-semibold">8 / 10 min</p></div></div></article>
+          <article className="admin-panel p-5 sm:p-6"><h2 className="font-semibold">{t('thresholds')}</h2><p className="mt-1 text-sm text-muted">{t('thresholdText')}</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">{t('thresholdAuth')}</p><p className="mt-1 text-lg font-semibold">10 req / min</p></div><div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">{t('threshold5xx')}</p><p className="mt-1 text-lg font-semibold">5% / 5 min</p></div><div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">{t('thresholdLogin')}</p><p className="mt-1 text-lg font-semibold">8 / 10 min</p></div></div></article>
         </section>
       )}
 
       {aba === 'audit' && (
         <section id="admin-panel-audit" role="tabpanel" aria-labelledby="admin-tab-audit" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('auditTitle'), t('auditHint'))}
-          <div className="admin-panel overflow-hidden"><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('time')}</th><th>{t('actor')}</th><th>{t('change')}</th><th>{t('target')}</th><th>{t('result')}</th></tr></thead><tbody>{AUDIT_ROWS.map((row) => <tr key={row.time}><td className="font-mono text-xs">{row.time}</td><td className="text-xs">{row.actor}</td><td className="text-sm">{row.action}</td><td className="font-mono text-xs">{row.target}</td><td><Badge tone="success">{row.result}</Badge></td></tr>)}</tbody></table></div></div>
+          <div className="admin-panel overflow-hidden"><div className="overflow-x-auto"><table className="admin-table"><thead><tr><th>{t('time')}</th><th>{t('actor')}</th><th>{t('change')}</th><th>{t('target')}</th><th>{t('result')}</th></tr></thead><tbody>{AUDIT_ROWS.map((row) => <tr key={row.time}><td className="font-mono text-xs">{row.time}</td><td className="text-xs">{t(row.actor)}</td><td className="text-sm">{t(row.action)}</td><td className="font-mono text-xs">{row.target}</td><td><Badge tone="success">{t(row.result)}</Badge></td></tr>)}</tbody></table></div></div>
           <div className="admin-privacy-note"><span className="admin-privacy-icon"><Icon name="shield" /></span><div><p className="text-sm font-semibold">{t('auditTitle')}</p><p className="mt-1 text-xs leading-relaxed">{t('auditHint')}</p></div></div>
         </section>
       )}
@@ -492,14 +516,14 @@ export default function AdminPage() {
           <section ref={(element) => { modalRef.current = element }} role="dialog" aria-modal="true" aria-labelledby="admin-event-title" className="admin-modal">
             <div className="flex items-start justify-between gap-4"><div><p className="eyebrow">{selecionado.id} · {selecionado.time}</p><h2 id="admin-event-title" className="mt-2 text-xl">{t('details')}</h2></div><button type="button" ref={botaoFecharRef} className="btn btn-ghost min-h-10 px-3" onClick={fecharOcorrencia}>{t('close')} ×</button></div>
             <div className="mt-5 flex flex-wrap items-center gap-2"><Badge tone={selecionado.severity}>{t(selecionado.severity)}</Badge>{estado(selecionado.status)}</div>
-            <p className="mt-4 text-base font-semibold">{selecionado.title}</p><p className="mt-2 text-sm leading-relaxed text-muted">{selecionado.detail}</p>
+            <p className="mt-4 text-base font-semibold">{textoEvento(selecionado, 'Title')}</p><p className="mt-2 text-sm leading-relaxed text-muted">{textoEvento(selecionado, 'Detail')}</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('source')}</p><p className="mt-1 font-mono text-sm">{selecionado.ip}</p><p className="mt-1 text-[11px] text-muted">{t('syntheticIp')}</p></div>
               <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('endpoint')}</p><p className="mt-1 break-all font-mono text-sm">{selecionado.method} {selecionado.route}</p><p className="mt-1 text-[11px] text-muted">{t('httpStatus')}: {selecionado.httpStatus}</p></div>
-              <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('requestsShort')}</p><p className="mt-1 text-sm font-semibold">{selecionado.count}</p></div>
+              <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('requestsShort')}</p><p className="mt-1 text-sm font-semibold">{formatarContagem(selecionado)}</p></div>
               <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('requestId')}</p><p className="mt-1 break-all font-mono text-sm">{selecionado.requestId}</p><p className="mt-1 break-all text-[11px] text-muted">{selecionado.traceId}</p></div>
               <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('service')}</p><p className="mt-1 text-sm font-semibold">{selecionado.service}</p></div>
-              <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('signal')}</p><p className="mt-1 text-sm font-semibold">{selecionado.signal}</p></div>
+              <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('signal')}</p><p className="mt-1 text-sm font-semibold">{textoEvento(selecionado, 'Signal')}</p></div>
             </div>
             <div className="mt-5 rounded-xl border border-line p-4"><p className="text-sm font-semibold">{t('evidence')}</p><p className="mt-2 text-xs leading-relaxed text-muted">{t('detailPending')}</p><p className="mt-3 text-xs font-semibold text-muted">{t('timeline')}</p><div className="mt-2 flex items-center gap-2 text-xs text-muted"><span className="admin-timeline-dot" />{selecionado.time} · {selecionado.title}</div></div>
             <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" className="btn btn-primary" onClick={fecharOcorrencia}>{t('close')}</button></div>
