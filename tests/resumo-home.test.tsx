@@ -51,13 +51,19 @@ describe('resumo local na home', () => {
     })
   })
 
-  it('mantém o resumo em zero quando não há sessão', async () => {
+  it('não inventa métricas quando não há sessão e oferece recuperação', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({})))
 
     render(comProvedores(createElement(HomePage)))
 
     expect(await screen.findByText('Seu resumo')).toBeTruthy()
-    const valores = screen.getAllByText(/^\d+$/).map((no) => no.textContent)
-    expect(valores.every((valor) => valor === '0')).toBe(true)
+
+    // Sem tenant verificado a tela não mostra zeros falsos: exibe o estado
+    // indisponível e oferece nova tentativa.
+    expect(
+      await screen.findByText('Não foi possível carregar os dados deste aparelho.'),
+    ).toBeTruthy()
+    expect(screen.queryAllByText(/^\d+$/)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeTruthy()
   })
 })
