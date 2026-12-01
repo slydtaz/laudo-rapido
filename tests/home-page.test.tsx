@@ -47,7 +47,11 @@ describe('painel inicial do técnico', () => {
     renderizarInicio()
 
     const resumo = screen.getByRole('region', { name: 'Seu resumo' })
-    expect(screen.getByRole('status', { name: 'Carregando resumo' })).toBeTruthy()
+    const status = screen.getByRole('status', { name: 'Carregando resumo' })
+    expect(status).toBeTruthy()
+    expect(within(status).getByText('Carregando resumo')).toBeTruthy()
+    expect(status.getAttribute('aria-busy')).toBe('true')
+    expect(resumo.hasAttribute('aria-busy')).toBe(false)
     expect(within(resumo).queryByText('0')).toBeNull()
   })
 
@@ -65,6 +69,8 @@ describe('painel inicial do técnico', () => {
       expect(contagens).toEqual(['0', '2'])
     })
     expect(within(screen.getByRole('region', { name: 'Seu resumo' })).getByText('Contagens locais salvas neste aparelho.')).toBeTruthy()
+    expect(pendenciasRestantes).toHaveBeenCalledWith('empresa-1')
+    expect(entregasSalvas).toHaveBeenCalledWith('empresa-1')
     expect(screen.queryByRole('link', { name: /Configurações|Planos|Histórico/ })).toBeNull()
   })
 
@@ -79,9 +85,25 @@ describe('painel inicial do técnico', () => {
     renderizarInicio()
 
     expect(await screen.findByText('Não foi possível carregar os dados deste aparelho.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+    const tentar = screen.getByRole('button', { name: 'Tentar novamente' })
+    expect(screen.getByRole('status').contains(tentar)).toBe(false)
+    fireEvent.click(tentar)
 
     expect(await screen.findByText('2')).toBeTruthy()
     expect(screen.getByText('1')).toBeTruthy()
+  })
+
+  it('não atribui falha de leitura local à conexão', async () => {
+    fetchMock.mockResolvedValue(respostaSessao())
+    vi.mocked(pendenciasRestantes).mockRejectedValueOnce(new Error('IndexedDB indisponível'))
+    vi.mocked(entregasSalvas).mockResolvedValue(
+      Array.from({ length: 1 }, () => ({})) as unknown as Awaited<ReturnType<typeof entregasSalvas>>,
+    )
+    renderizarInicio()
+
+    expect(
+      await screen.findByText('Os registros locais permanecem salvos. Tente novamente em instantes.'),
+    ).toBeTruthy()
+    expect(within(screen.getByRole('status')).queryByText(/conexão|conectado/i)).toBeNull()
   })
 })

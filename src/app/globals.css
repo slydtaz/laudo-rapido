@@ -690,18 +690,12 @@
   padding: 1.25rem 1.35rem;
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, var(--brand-soft)), var(--surface) 68%);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .home-metric::before {
   right: 1.3rem;
   left: 1.3rem;
   opacity: .42;
-}
-
-.home-metric:hover {
-  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
-  box-shadow: var(--shadow-lift);
 }
 
 .home-metric-heading {
@@ -764,8 +758,8 @@
   align-items: center;
   gap: 1rem;
   padding: 1.15rem 1.25rem;
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-  background: color-mix(in srgb, var(--accent-soft) 28%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+  background: color-mix(in srgb, var(--danger-soft) 55%, var(--surface));
 }
 
 .home-summary-error-icon {
@@ -775,8 +769,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: .9rem;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .home-summary-error-copy {

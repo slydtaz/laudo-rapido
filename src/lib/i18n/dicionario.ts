@@ -24,7 +24,7 @@ export const ptBR = {
   homeResumoDescricao: 'Contagens locais salvas neste aparelho.',
   homeResumoCarregando: 'Carregando resumo',
   homeResumoErro: 'Não foi possível carregar os dados deste aparelho.',
-  homeResumoErroDica: 'Os registros locais permanecem salvos. Tente novamente quando houver conexão.',
+  homeResumoErroDica: 'Os registros locais permanecem salvos. Tente novamente em instantes.',
   homeTentarNovamente: 'Tentar novamente',
 
   loginTitulo: 'Entrar no LaudoRápido',
@@ -280,7 +280,7 @@ const en: DicionarioTextos = {
   homeResumoDescricao: 'Local counts saved on this device.',
   homeResumoCarregando: 'Loading summary',
   homeResumoErro: 'Could not load this device’s data.',
-  homeResumoErroDica: 'Your local records remain saved. Try again when connected.',
+  homeResumoErroDica: 'Your local records remain saved. Try again in a moment.',
   homeTentarNovamente: 'Try again',
 
   loginTitulo: 'Sign in to LaudoRápido',
@@ -533,7 +533,7 @@ const es: DicionarioTextos = {
   homeResumoDescricao: 'Recuentos locales guardados en este dispositivo.',
   homeResumoCarregando: 'Cargando resumen',
   homeResumoErro: 'No se pudieron cargar los datos de este dispositivo.',
-  homeResumoErroDica: 'Tus registros locales siguen guardados. Vuelve a intentarlo cuando haya conexión.',
+  homeResumoErroDica: 'Tus registros locales siguen guardados. Vuelve a intentarlo en unos instantes.',
   homeTentarNovamente: 'Intentar de nuevo',
 
   loginTitulo: 'Entrar en LaudoRápido',
@@ -786,7 +786,7 @@ const fr: DicionarioTextos = {
   homeResumoDescricao: 'Comptages locaux enregistrés sur cet appareil.',
   homeResumoCarregando: 'Chargement du récapitulatif',
   homeResumoErro: 'Impossible de charger les données de cet appareil.',
-  homeResumoErroDica: 'Vos enregistrements locaux restent sauvegardés. Réessayez lorsque la connexion sera rétablie.',
+  homeResumoErroDica: 'Vos enregistrements locaux restent sauvegardés. Réessayez dans un instant.',
   homeTentarNovamente: 'Réessayer',
 
   loginTitulo: 'Connexion à LaudoRápido',
@@ -1039,7 +1039,7 @@ const de: DicionarioTextos = {
   homeResumoDescricao: 'Lokale Zählwerte auf diesem Gerät gespeichert.',
   homeResumoCarregando: 'Zusammenfassung wird geladen',
   homeResumoErro: 'Die Daten dieses Geräts konnten nicht geladen werden.',
-  homeResumoErroDica: 'Ihre lokalen Einträge bleiben gespeichert. Versuchen Sie es erneut, sobald eine Verbindung besteht.',
+  homeResumoErroDica: 'Ihre lokalen Einträge bleiben gespeichert. Versuchen Sie es in einem Moment erneut.',
   homeTentarNovamente: 'Erneut versuchen',
 
   loginTitulo: 'Bei LaudoRápido anmelden',

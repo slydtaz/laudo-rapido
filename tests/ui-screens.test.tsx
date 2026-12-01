@@ -3,7 +3,7 @@
 import { render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import ToastProvider from '@/components/ToastProvider'
@@ -12,6 +12,11 @@ import FormularioLogin from '@/app/(publico)/login/FormularioLogin'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}))
+
+vi.mock('@/lib/offline/queue', () => ({
+  pendenciasRestantes: vi.fn(() => new Promise(() => undefined)),
+  entregasSalvas: vi.fn(() => new Promise(() => undefined)),
 }))
 
 function comProvedores(conteudo: React.ReactNode) {
@@ -23,6 +28,14 @@ function comProvedores(conteudo: React.ReactNode) {
 }
 
 describe('telas principais', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('início prioriza a ação principal sem duplicar a navegação persistente', () => {
     render(comProvedores(createElement(HomePage)))
 

@@ -3,19 +3,12 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 
+import { tagDoIdioma } from '@/lib/config/preferencias'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import { useT } from '@/lib/i18n/useT'
 import { entregasSalvas, pendenciasRestantes } from '@/lib/offline/queue'
 
 type EstadoResumo = 'carregando' | 'pronto' | 'erro'
-
-const LOCALES: Record<string, string> = {
-  ptBR: 'pt-BR',
-  en: 'en-US',
-  es: 'es-ES',
-  fr: 'fr-FR',
-  de: 'de-DE',
-}
 
 function IconeResumo({ tipo }: { tipo: 'pendentes' | 'entregues' }) {
   const props = {
@@ -85,7 +78,7 @@ export default function HomePage() {
     void carregarResumo()
   }, [carregarResumo])
 
-  const locale = LOCALES[preferencias.idioma] ?? 'pt-BR'
+  const locale = tagDoIdioma(preferencias.idioma)
   const formatarNumero = (valor: number) => new Intl.NumberFormat(locale).format(valor)
 
   return (
@@ -113,12 +106,11 @@ export default function HomePage() {
 
       <section
         className="home-summary space-y-4"
-        aria-label={t('homeResumo')}
-        aria-busy={estadoResumo === 'carregando'}
+        aria-labelledby="home-resumo-titulo"
       >
         <div className="home-section-heading">
           <div>
-            <h2>{t('homeResumo')}</h2>
+            <h2 id="home-resumo-titulo">{t('homeResumo')}</h2>
             <p>{t('homeResumoDescricao')}</p>
           </div>
         </div>
@@ -130,6 +122,7 @@ export default function HomePage() {
             aria-label={t('homeResumoCarregando')}
             aria-busy="true"
           >
+            <span className="sr-only">{t('homeResumoCarregando')}</span>
             {[0, 1].map((item) => (
               <div key={item} className="card home-metric home-metric-skeleton" aria-hidden="true">
                 <span className="skeleton h-4 w-36" />
@@ -141,14 +134,14 @@ export default function HomePage() {
         )}
 
         {estadoResumo === 'erro' && (
-          <div className="card home-summary-error" role="status">
+          <div className="card home-summary-error">
             <span className="home-summary-error-icon" aria-hidden="true">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3 2.8 19h18.4L12 3Z" />
                 <path d="M12 9v4m0 3h.01" />
               </svg>
             </span>
-            <div className="home-summary-error-copy">
+            <div className="home-summary-error-copy" role="status">
               <p className="font-semibold">{t('homeResumoErro')}</p>
               <p>{t('homeResumoErroDica')}</p>
             </div>
