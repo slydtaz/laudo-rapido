@@ -404,13 +404,13 @@ export default function AdminPage() {
             <p className="text-xs text-muted">{t('range')} · <span className="font-medium text-fg">{t('pending')}</span></p>
             <button type="button" className="btn btn-ghost min-h-10" disabled title={t('apiPending')}><Icon name="pulse" size={16} />{t('refresh')}</button>
           </div>
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metric label={t('activeUsers')} value={numero(1284)} delta={'+' + percentual(0.082)} icon="users" />
             <Metric label={t('requests')} value={compacto(84600)} delta={'+' + percentual(0.124)} icon="traffic" />
             <Metric label={t('alerts')} value={numero(7)} delta={t('deltaCritical')} icon="events" tone="warning" />
             <Metric label={t('apiAvailability')} value={percentual(0.9994)} delta={t('period30Days')} icon="pulse" tone="success" />
           </section>
-          <section className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
+          <section className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
             <article className="admin-panel p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{t('trafficTitle')}</h2><p className="mt-1 text-xs text-muted">{t('trafficHint')}</p></div><Badge tone="demo">{t('mock')}</Badge></div>
               <div className="mt-5">
@@ -482,7 +482,7 @@ export default function AdminPage() {
       {aba === 'users' && (
         <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabIndex={0} className="space-y-5 reveal">
           {cabecalhoSecao(t('usersTitle'), t('usersHint'))}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metric label={t('totalAccounts')} value={numero(2846)} delta={'+' + percentual(0.061)} icon="users" />
             <Metric label={t('activeUsers')} value={numero(1284)} delta={'+' + percentual(0.082)} icon="pulse" />
             <Metric label={t('activeSessions')} value={numero(936)} delta="24h" icon="clock" />
@@ -525,7 +525,7 @@ export default function AdminPage() {
               <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('service')}</p><p className="mt-1 text-sm font-semibold">{selecionado.service}</p></div>
               <div className="rounded-xl bg-surface-2 p-3"><p className="text-xs text-muted">{t('signal')}</p><p className="mt-1 text-sm font-semibold">{textoEvento(selecionado, 'Signal')}</p></div>
             </div>
-            <div className="mt-5 rounded-xl border border-line p-4"><p className="text-sm font-semibold">{t('evidence')}</p><p className="mt-2 text-xs leading-relaxed text-muted">{t('detailPending')}</p><p className="mt-3 text-xs font-semibold text-muted">{t('timeline')}</p><div className="mt-2 flex items-center gap-2 text-xs text-muted"><span className="admin-timeline-dot" />{selecionado.time} · {selecionado.title}</div></div>
+            <div className="mt-5 rounded-xl border border-line p-4"><p className="text-sm font-semibold">{t('evidence')}</p><p className="mt-2 text-xs leading-relaxed text-muted">{t('detailPending')}</p><p className="mt-3 text-xs font-semibold text-muted">{t('timeline')}</p><div className="mt-2 flex items-center gap-2 text-xs text-muted"><span className="admin-timeline-dot" />{selecionado.time} · {textoEvento(selecionado, 'Title')}</div></div>
             <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" disabled className="btn btn-danger" title={t('noBlock')}>{t('block')}</button><button type="button" className="btn btn-primary" onClick={fecharOcorrencia}>{t('close')}</button></div>
           </section>
         </div>
