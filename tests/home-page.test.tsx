@@ -64,7 +64,7 @@ describe('painel inicial do técnico', () => {
       const contagens = within(resumo).getAllByText(/^(0|2)$/).map((item) => item.textContent).sort()
       expect(contagens).toEqual(['0', '2'])
     })
-    expect(within(screen.getByRole('region', { name: 'Seu resumo' })).getByText('Informações salvas neste aparelho.')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Seu resumo' })).getByText('Contagens locais salvas neste aparelho.')).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Configurações|Planos|Histórico/ })).toBeNull()
   })
 
