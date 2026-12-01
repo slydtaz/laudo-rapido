@@ -105,7 +105,7 @@ describe('console administrativo (interface demonstrativa)', () => {
     expect(screen.getByText('1,284')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Events' }))
-    const busca = screen.getByRole('searchbox', { name: '' })
+    const busca = screen.getByRole('searchbox', { name: 'Search by IP, route or event' })
     fireEvent.change(busca, { target: { value: 'route scanning' } })
     expect(await screen.findByText('Route scanning')).toBeTruthy()
 
