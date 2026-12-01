@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
 
 import HomePage from '@/app/(app)/page'
@@ -37,6 +37,7 @@ describe('painel inicial do técnico', () => {
   })
 
   afterEach(() => {
+    cleanup()
     vi.unstubAllGlobals()
     window.localStorage.clear()
   })
