@@ -45,7 +45,12 @@ describe('resumo local na home', () => {
   })
 
   it('mostra pendências e entregas do IndexedDB quando há sessão', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respostaSessao()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' }),
+      ),
+    )
 
     render(comProvedores(createElement(HomePage)))
 
@@ -61,7 +66,12 @@ describe('resumo local na home', () => {
   it('mostra zero somente quando o tenant tem uma fila vazia de fato', async () => {
     vi.mocked(pendenciasRestantes).mockResolvedValue(0)
     vi.mocked(entregasSalvas).mockResolvedValue([])
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respostaSessao()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' }),
+      ),
+    )
 
     render(comProvedores(createElement(HomePage)))
 
@@ -72,7 +82,12 @@ describe('resumo local na home', () => {
 
   it('mostra erro de leitura, em vez de converter falha do IndexedDB em zero', async () => {
     vi.mocked(pendenciasRestantes).mockRejectedValueOnce(new Error('IndexedDB indisponível'))
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respostaSessao()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' }),
+      ),
+    )
 
     render(comProvedores(createElement(HomePage)))
 
@@ -82,7 +97,12 @@ describe('resumo local na home', () => {
   })
 
   it('falha de forma explícita quando a sessão não retorna o tenant', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respostaSessao('')))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        url === '/api/v1/sessao' ? respostaSessao('') : Response.json({ nome: 'Técnico Teste' }),
+      ),
+    )
 
     render(comProvedores(createElement(HomePage)))
 

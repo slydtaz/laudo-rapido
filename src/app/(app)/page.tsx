@@ -89,26 +89,24 @@ export default function HomePage() {
 
     void (async () => {
       try {
-        const [respostaSessao, respostaPerfil] = await Promise.all([
-          fetch('/api/v1/sessao'),
-          fetch('/api/v1/conta'),
-        ])
-
+        const respostaSessao = await fetch('/api/v1/sessao')
         if (!respostaSessao.ok) throw new Error('A sessão não pôde ser consultada.')
         const sessao = (await respostaSessao.json()) as { empresaId?: string }
         if (!sessao.empresaId) throw new Error('A sessão não retornou uma empresa válida.')
 
-        const resumoPromise = Promise.all([
+        const perfilPromise = fetch('/api/v1/conta')
+          .then(async (resposta) => {
+            if (!resposta.ok) return ''
+            const perfil = (await resposta.json()) as { nome?: unknown }
+            return typeof perfil.nome === 'string' ? perfil.nome.trim() : ''
+          })
+          .catch(() => '')
+
+        const [pendentes, entregas, nome] = await Promise.all([
           pendenciasRestantes(sessao.empresaId),
           entregasSalvas(sessao.empresaId),
+          perfilPromise,
         ])
-
-        const [pendentes, entregas] = await resumoPromise
-        let nome = ''
-        if (respostaPerfil.ok) {
-          const perfil = (await respostaPerfil.json()) as { nome?: unknown }
-          if (typeof perfil.nome === 'string') nome = perfil.nome.trim()
-        }
 
         if (!ativo) return
         setResumo({ pendentes, entregues: entregas.length })
