@@ -13,34 +13,34 @@ describe('páginas adicionais de segurança da conta', () => {
     render(<AccountSecurityExtra screen="authenticator" />)
     expect(screen.getByRole('heading', { name: 'Aplicativo autenticador' })).toBeTruthy()
     expect(screen.getByText(/QR Code real será gerado pelo servidor/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Ativar autenticador/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Ativar autenticador/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('mostra a confirmação por e-mail sem enviar códigos reais', () => {
     render(<AccountSecurityExtra screen="email" />)
     expect(screen.getByRole('heading', { name: 'Verificação por e-mail' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Enviar código/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Enviar código/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('lista sessões explicitamente fictícias e não permite revogá-las', () => {
     render(<AccountSecurityExtra screen="devices" />)
     expect(screen.getByText(/Dispositivos de exemplo/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Encerrar outras sessões/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Encerrar outras sessões/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('explica a recuperação sem mostrar códigos secretos fictícios como reais', () => {
     render(<AccountSecurityExtra screen="recovery" />)
     expect(screen.getByRole('heading', { name: 'Códigos de recuperação' })).toBeTruthy()
     expect(screen.getByText(/nenhum código real é exibido/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Gerar códigos/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Gerar códigos/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
 describe('etapas de prévia da exclusão de conta', () => {
   it('apresenta inventário de dados e não finge exportar', () => {
     render(<AccountDeletionExtra screen="review" />)
-    expect(screen.getByRole('heading', { name: 'Revisar dados e responsabilidades' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Exportar dados/ })).toBeDisabled()
+    expect(screen.getByRole('heading', { level: 1, name: 'Revisar dados e responsabilidades' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: /Exportar dados/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByRole('link', { name: /Ir para confirmação/ }).getAttribute('href')).toBe('/conta/excluir/confirmar')
   })
 
@@ -48,6 +48,6 @@ describe('etapas de prévia da exclusão de conta', () => {
     render(<AccountDeletionExtra screen="confirm" />)
     expect(screen.getByRole('heading', { name: 'Confirmar exclusão da conta' })).toBeTruthy()
     expect(screen.getByText(/reautenticação e MFA ainda não estão conectados/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Solicitar exclusão/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Solicitar exclusão/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
