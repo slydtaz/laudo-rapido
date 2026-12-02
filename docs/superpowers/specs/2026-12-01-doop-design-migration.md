@@ -485,3 +485,24 @@ A migração integral das páginas no código só deve começar depois de:
 5. O inventário de PRs dependentes (#30, #31, #14 e #16) ter sido atualizado.
 
 Antes disso, podem ser feitas melhorias isoladas já registradas na branch (efeito de borda dos botões e resolver de rota), mas não declarar o redesign completo implementado.
+
+
+## 23. Atualização adicional de cobertura mobile
+
+Depois da atualização anterior do inventário, foram criados:
+- `31 · Sem conexão · mobile` — frame `g7qhE5zlVN`, rota `/offline`, 390×844, Draft.
+- `32 · Aplicativo em desenvolvimento · mobile` — frame `TjYVPnouz4`, rota `/em-desenvolvimento`, 390×844, Draft.
+
+A cobertura mobile agora possui uma proposta de frame para cada rota do main, incluindo páginas públicas, área técnica, entrega por token e documentos legais. A revisão por screenshot ainda não está concluída para:
+- `VUXNYb8NI9` — Entrega do laudo mobile.
+- `g7qhE5zlVN` — Sem conexão mobile.
+- `TjYVPnouz4` — Aplicativo em desenvolvimento mobile.
+
+O renderer Doop retornou "renderer busy" e erros internos repetidos durante essas capturas. Os frames estão salvos, mas não devem ser considerados visualmente revisados até que a captura seja feita com sucesso.
+
+### Estado global do canvas
+- 32 frames no canvas no momento desta atualização.
+- Todas as telas mantidas em Draft.
+- O frame Admin ainda corresponde ao escopo do PR #30, que não está integrado ao main.
+- O projeto ainda não teve todas as telas do canvas aprovadas pelo usuário.
+- Nenhuma reconstrução integral das páginas foi iniciada no código.
