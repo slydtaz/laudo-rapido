@@ -16,20 +16,7 @@ export default function PaginaCookies() {
         <p className="legal-precedence-note">{documento.aviso}</p>
       </header>
 
-      <nav aria-label="Documentos legais" className="legal-document-nav">
-        <Link href="/privacidade" className="legal-document-link">
-          <Icon name="shield-check" size={16} />
-          <span>Privacidade</span>
-        </Link>
-        <Link href="/termos" className="legal-document-link">
-          <Icon name="file-text" size={16} />
-          <span>Termos de uso</span>
-        </Link>
-        <Link href="/cookies" aria-current="page" className="legal-document-link is-active">
-          <Icon name="cookie" size={16} />
-          <span>Cookies</span>
-        </Link>
-      </nav>
+      <NavegacaoDocumentosLegais atual="cookies" />
 
       {documento.secoes.map((secao) => (
         <section key={secao.titulo} className="legal-section-card">
