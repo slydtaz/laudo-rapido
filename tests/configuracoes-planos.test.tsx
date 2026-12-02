@@ -153,7 +153,7 @@ describe('configurações e planos', () => {
     expect(container.querySelector('form')).toBeNull()
     for (const rotulo of ['Termos de Uso', 'Privacidade']) {
       expect(screen.getByRole('link', { name: rotulo }).getAttribute('href')).toBe(
-        rotulo === 'Privacidade' ? '/privacidade' : '/termos',
+        rotulo === 'Privacidade' ? '/documentos?doc=privacidade' : '/documentos?doc=termos',
       )
     }
   })

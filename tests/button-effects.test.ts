@@ -9,11 +9,14 @@ describe('estilo dos botões alinhado ao Doop', () => {
   it('não aplica o anel metálico giratório globalmente', () => {
     expect(layout).not.toContain('button-effects.css')
     expect(css).not.toContain('--lr-btn-glow-angle')
-    expect(css).toMatch(/\.btn-primary\s*\{[^}]*background:\s*var\(--brand\)/s)
+    expect(css).toContain('@keyframes lr-edge-orbit')
+    expect(css).toContain('radial-gradient(36% 50%')
+    expect(css).toContain('animation: lr-edge-orbit')
   })
 
   it('mantém movimento respeitando as preferências de acessibilidade', () => {
-    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/)
+    expect(css).not.toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/)
     expect(css).toMatch(/\[data-motion=['"]reduzido['"]\]/)
+    expect(css).toContain('--lr-edge-x')
   })
 })
