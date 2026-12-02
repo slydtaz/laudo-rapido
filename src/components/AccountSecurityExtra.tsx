@@ -1,5 +1,3 @@
-'use client'
-
 import Link from 'next/link'
 import Icon from '@/components/Icon'
 
@@ -21,7 +19,7 @@ function Header({ title, description }: { title: string; description: string }) 
         <p>{description}</p>
       </div>
       <Link href="/conta/seguranca" className="product-button account-flow-back">
-        <Icon name="arrow-left" size={15} /> Visão geral
+        <Icon name="arrow-right" size={15} /> Visão geral
       </Link>
     </header>
   )
@@ -73,7 +71,7 @@ function Authenticator() {
           </ol>
         </div>
         <div className="account-flow-qr-placeholder" aria-label="Área reservada para QR Code real">
-          <div className="account-flow-qr-mark"><Icon name="qr-code" size={36} /></div>
+          <div className="account-flow-qr-mark"><Icon name="blocks" size={36} /></div>
           <strong>QR Code indisponível na prévia</strong>
           <p>O QR Code real será gerado pelo servidor após criar um segredo TOTP único.</p>
         </div>
@@ -90,7 +88,7 @@ function EmailFactor() {
   return (
     <section className="account-flow-card">
       <div className="account-flow-copy">
-        <span className="account-flow-icon"><Icon name="mail" size={22} /></span>
+        <span className="account-flow-icon"><Icon name="lock-keyhole" size={22} /></span>
         <h2>Use o endereço verificado como segundo fator</h2>
         <p>O código de uso único precisa expirar rapidamente, ser validado no servidor, ter limite de tentativas e nunca ser registrado em logs.</p>
       </div>
@@ -115,14 +113,14 @@ function Devices() {
   return (
     <>
       <section className="account-flow-card">
-        <div className="account-flow-section-heading"><div><h2>Dispositivos e sessões</h2><p>Exemplos de como os acessos ativos serão apresentados.</p></div><span className="account-flow-pill">Dados fictícios</span></div>
+        <div className="account-flow-section-heading"><div><h2>Dispositivos de exemplo e sessões</h2><p>Exemplos de como os acessos ativos serão apresentados.</p></div><span className="account-flow-pill">Dados fictícios</span></div>
         <div className="account-flow-device">
-          <span className="account-flow-icon"><Icon name="monitor" size={20} /></span>
+          <span className="account-flow-icon"><Icon name="layers-3" size={20} /></span>
           <div><strong>Navegador neste computador</strong><p>São Paulo, Brasil · atividade recente de demonstração</p><small>Dispositivo atual · exemplo fictício</small></div>
           <span className="account-flow-pill is-current">Atual</span>
         </div>
         <div className="account-flow-device">
-          <span className="account-flow-icon"><Icon name="smartphone" size={20} /></span>
+          <span className="account-flow-icon"><Icon name="user-round" size={20} /></span>
           <div><strong>Celular Android</strong><p>Localização indisponível · último acesso ilustrativo</p><small>Exemplo de sessão, não representa um dispositivo real</small></div>
           <button type="button" className="product-button" disabled>Encerrar</button>
         </div>
@@ -139,7 +137,7 @@ function Recovery() {
   return (
     <section className="account-flow-card">
       <div className="account-flow-copy">
-        <span className="account-flow-icon"><Icon name="key-round" size={22} /></span>
+        <span className="account-flow-icon"><Icon name="lock-keyhole" size={22} /></span>
         <h2>Tenha uma alternativa caso perca o autenticador</h2>
         <p>Códigos de recuperação devem ser gerados uma única vez, armazenados como hash e invalidados depois do uso. Nunca devem ficar disponíveis em uma página comum da conta.</p>
       </div>
