@@ -3,6 +3,7 @@
 Status: em andamento, não concluído.
 Branch: design/doop-continuity.
 Base: main.
+PR: https://github.com/slydtaz/laudo-rapido/pull/32.
 Especificação: docs/superpowers/specs/2026-12-01-doop-design-migration.md.
 
 ## Regras permanentes
@@ -183,7 +184,7 @@ Feito:
 - [x] NavegacaoApp usa a rota mais específica.
 
 Não verificado:
-- [ ] CI do head final.
+- [ ] CI do head final 69a0197; os heads intermediários ef36c5d, 4dcbc5d, 94b8eff e cc3a43f passaram em CI.
 - [ ] pnpm test executado localmente nesta sessão.
 - [ ] pnpm build executado localmente nesta sessão.
 - [ ] Render visual do botão em navegadores reais.
@@ -204,7 +205,7 @@ Ainda não feito:
 1. Verificar Actions e status do head desta branch.
 2. Corrigir falhas de testes/build antes de avançar.
 3. Validar o efeito de borda e a regra de navegação.
-4. Abrir/atualizar PR de continuidade com este plano e a especificação.
+4. Manter o PR #32 Draft e atualizar sua descrição/checklist conforme as etapas avancem.
 5. Reconciliar #14/#16/#30/#31 e só então avançar com tokens e AppShell.
 6. Atualizar este plano em cada retomada com evidência, arquivos, checks e próximo passo.
 
