@@ -2017,10 +2017,14 @@
     pointer-events: none;
     background-color: transparent;
     background-image:
-      radial-gradient(ellipse 48rem 38rem at 10% 12%, color-mix(in srgb, var(--brand) 40%, transparent) 0%, transparent 73%),
-      radial-gradient(ellipse 44rem 38rem at 93% 16%, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 74%),
-      radial-gradient(ellipse 52rem 46rem at 52% 98%, color-mix(in srgb, var(--brand-strong) 30%, transparent) 0%, transparent 76%);
+      radial-gradient(ellipse 48rem 38rem at 10% 12%, color-mix(in srgb, var(--brand) 48%, transparent) 0%, transparent 73%),
+      radial-gradient(ellipse 44rem 38rem at 93% 16%, color-mix(in srgb, var(--accent) 42%, transparent) 0%, transparent 74%),
+      radial-gradient(ellipse 52rem 46rem at 52% 98%, color-mix(in srgb, var(--brand-strong) 38%, transparent) 0%, transparent 76%);
+    background-size: 145% 145%, 155% 155%, 165% 165%;
+    background-position: 0% 0%, 100% 0%, 50% 100%;
     background-repeat: no-repeat;
+    animation: global-mesh-drift 18s ease-in-out infinite alternate;
+    will-change: background-position;
   }
 
   .global-mesh::before,
@@ -2077,6 +2081,12 @@
       opacity: .52;
     }
   }
+}
+
+@keyframes global-mesh-drift {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  50% { background-position: 42% 36%, 58% 44%, 38% 55%; }
+  100% { background-position: 100% 72%, 0% 100%, 66% 0%; }
 }
 
 @keyframes global-mesh-blob-one {
@@ -2213,6 +2223,7 @@
 }
 
 /* A preferência de movimento do site continua sendo a fonte de verdade. */
+[data-motion='reduzido'] .global-mesh,
 [data-motion='reduzido'] .global-mesh::before,
 [data-motion='reduzido'] .global-mesh::after {
   animation: none !important;
@@ -2239,8 +2250,13 @@
   .product-button-primary:hover:not(:disabled) { background:linear-gradient(115deg,var(--brand-strong),var(--brand)); color:var(--on-brand); }
   .product-button-danger { border-color:color-mix(in srgb,var(--danger) 35%,var(--line)); background:var(--danger-soft); color:var(--danger); }
   .product-button:disabled { opacity:.5; cursor:not-allowed; }
-  /* Borda neon orbital + glow pulsante. O aro é um conic-gradient mascarado,
-     por isso acompanha qualquer proporção sem alterar o layout nem recortar o brilho. */
+  /* A posição do gradiente gira, não a caixa: o contorno mantém a geometria exata do botão. */
+  @property --product-neon-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+
   .product-button-primary:not(:disabled),
   .btn-primary:not(:disabled) {
     position: relative;
@@ -2257,9 +2273,9 @@
     padding: 1.5px;
     border-radius: inherit;
     background: conic-gradient(
-      from 0deg,
+      from var(--product-neon-angle),
       transparent 0deg 48deg,
-      color-mix(in srgb, var(--brand) 72%, white) 82deg,
+      color-mix(in srgb, var(--brand) 72%, transparent) 82deg,
       #ffffff 112deg,
       color-mix(in srgb, var(--brand-strong) 94%, white) 154deg,
       color-mix(in srgb, var(--brand) 78%, transparent) 205deg,
@@ -2270,11 +2286,11 @@
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask-composite: exclude;
     pointer-events: none;
-    animation: product-neon-orbit 3.2s linear infinite;
+    animation: product-neon-angle 3.2s linear infinite;
   }
 
-  @keyframes product-neon-orbit {
-    to { transform: rotate(1turn); }
+  @keyframes product-neon-angle {
+    to { --product-neon-angle: 360deg; }
   }
 
   @keyframes product-neon-pulse {
