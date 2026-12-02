@@ -26,9 +26,10 @@ describe('telas de produto em modo apenas visual', () => {
     expect(screen.getByRole('button', { name: /Salvar laudo/ })).toBeDisabled()
   })
 
-  it('mantém exclusão e compartilhamento desabilitados sem backend', () => {
+  it('encaminha a exclusão para revisão e mantém compartilhamento desabilitado sem backend', () => {
     const { rerender } = render(<LaudosDesign screen="delete" />)
-    expect(screen.getByRole('button', { name: /Solicitar exclusão/ })).toBeDisabled()
+    expect(screen.getByRole('link', { name: /Revisar dados e continuar/ }).getAttribute('href')).toBe('/conta/excluir/revisao')
+    expect(screen.queryByRole('button', { name: /Solicitar exclusão/ })).toBeNull()
     rerender(<LaudosDesign screen="share" />)
     expect(screen.getByRole('button', { name: /Enviar convite/ })).toBeDisabled()
   })
