@@ -178,7 +178,7 @@ Feito:
 - [x] Branch design/doop-continuity criada de main.
 - [x] Teste inicial de borda em tests/button-effects.test.ts.
 - [x] src/app/button-effects.css criado com conic-gradient, ângulo registrável, variantes, hover, foco, disabled e movimento reduzido.
-- [x] CSS importado em src/app/globals.css.
+- [x] CSS carregado em src/app/layout.tsx após src/app/globals.css.
 - [x] Teste de rota ativa em tests/rota-ativa.test.ts.
 - [x] Helper src/lib/navegacao/rota-ativa.ts criado.
 - [x] NavegacaoApp usa a rota mais específica.
@@ -263,8 +263,8 @@ Mobile:
 - 30 Entrega por link — VUXNYb8NI9 (screenshot falhou na ferramenta e precisa de nova revisão)
 
 Pendências:
-- [ ] Criar /offline mobile.
-- [ ] Criar /em-desenvolvimento mobile.
+- [x] Criar /offline mobile — frame g7qhE5zlVN.
+- [x] Criar /em-desenvolvimento mobile — frame TjYVPnouz4.
 - [ ] Repetir screenshot de VUXNYb8NI9.
 - [ ] Rever frames mobile originais Home/Admin/Legal.
 - [ ] Aprovação humana explícita antes do redesign integral em código.
@@ -280,3 +280,16 @@ Pendências:
 
 ### Estado do trabalho
 Os frames recentes estão todos Draft. O Doop começou a falhar internamente nas últimas chamadas; não marcar os dois frames mobile de contingência como criados até o canvas voltar a responder.
+
+
+## Atualização mobile final desta continuação
+
+- [x] /offline mobile criado — g7qhE5zlVN.
+- [x] /em-desenvolvimento mobile criado — TjYVPnouz4.
+- [x] Login, registro autorizado, recuperação, redefinição e verificação em mobile.
+- [x] Entrega por link mobile criada — VUXNYb8NI9.
+- [ ] Screenshots de VUXNYb8NI9, g7qhE5zlVN e TjYVPnouz4: o renderer Doop retornou busy/erro interno. Repetir antes de considerar QA visual encerrado.
+- [ ] Rever os frames mobile originais Home/Admin/Legal.
+- [ ] Obter revisão e aprovação humana do canvas completo.
+
+O canvas totaliza 32 frames no momento desta atualização. Todos continuam Draft. A implementação integral do site no código ainda não começou; permanecem apenas as mudanças isoladas registradas anteriormente (borda de botões e resolver da rota ativa).
