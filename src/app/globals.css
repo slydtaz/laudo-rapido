@@ -84,10 +84,7 @@
   body {
     @apply bg-bg text-fg font-body antialiased;
     min-height: 100dvh;
-    background-image:
-      radial-gradient(60rem 30rem at 100% -10%, var(--brand-soft), transparent 70%),
-      radial-gradient(40rem 24rem at -10% 100%, var(--accent-soft), transparent 72%);
-    background-repeat: no-repeat;
+    background-image: none;
   }
 
   main {
@@ -274,22 +271,6 @@
     position: relative;
     isolation: isolate;
     overflow-x: clip;
-  }
-
-  body::before {
-    content: '';
-    position: fixed;
-    inset: -18rem;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.82;
-    background:
-      radial-gradient(34rem 30rem at 16% 19%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 72%),
-      radial-gradient(29rem 26rem at 83% 12%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 74%),
-      radial-gradient(34rem 30rem at 72% 88%, color-mix(in srgb, var(--brand) 21%, transparent), transparent 74%);
-    transform: translate3d(0, 0, 0);
-    will-change: transform, opacity;
-    animation: ambient-drift 14s ease-in-out infinite alternate;
   }
 
   html { scroll-padding-top: 6rem; }
@@ -525,17 +506,6 @@
   details[open] summary { color: var(--brand-strong); }
 }
 
-@keyframes ambient-drift {
-  0% {
-    transform: translate3d(-78px, -46px, 0) scale(0.92);
-    opacity: 0.48;
-  }
-  100% {
-    transform: translate3d(92px, 68px, 0) scale(1.14);
-    opacity: 0.88;
-  }
-}
-
 @keyframes gradient-breathe {
   0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.96); opacity: 0.4; }
   100% { transform: translate3d(-1.2rem, 1rem, 0) rotate(20deg) scale(1.05); opacity: 0.72; }
@@ -574,7 +544,6 @@
   .home-hero { padding: 1.35rem; }
 }
 
-[data-motion='reduzido'] body::before,
 [data-motion='reduzido'] .home-hero::before { animation: none !important; }
 
 
@@ -1931,55 +1900,8 @@
 }
 
 
-/* A preferência FX do site prevalece sobre a redução de movimento do sistema. */
-@keyframes lr-edge-orbit {
-  0%, 100% {
-    background-image: radial-gradient(36% 50% at 50% 0%, rgb(255 255 255 / 100%) 0%, rgb(255 255 255 / 20%) 100%);
-  }
-  25% {
-    background-image: radial-gradient(36% 50% at 100% 50%, rgb(255 255 255 / 100%) 0%, rgb(255 255 255 / 20%) 100%);
-  }
-  50% {
-    background-image: radial-gradient(36% 50% at 50% 100%, rgb(255 255 255 / 100%) 0%, rgb(255 255 255 / 20%) 100%);
-  }
-  75% {
-    background-image: radial-gradient(36% 50% at 0% 50%, rgb(255 255 255 / 100%) 0%, rgb(255 255 255 / 20%) 100%);
-  }
-}
+/* Os estilos do botão primário são consolidados no bloco visual final. */
 @layer components {
-  .btn-primary {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background-image: radial-gradient(36% 50% at 50% 0%, rgb(255 255 255 / 100%) 0%, rgb(255 255 255 / 20%) 100%);
-    background-color: transparent;
-    color: var(--on-brand);
-    animation: lr-edge-orbit 3.2s linear infinite;
-    box-shadow: 0 7px 20px -12px var(--brand);
-    transition: transform 180ms cubic-bezier(.22,1,.36,1), box-shadow 180ms ease, filter 180ms ease;
-  }
-  .btn-primary::before {
-    position: absolute;
-    z-index: -1;
-    inset: 1px;
-    border-radius: inherit;
-    background: linear-gradient(115deg, var(--brand), var(--brand-strong));
-    content: '';
-    pointer-events: none;
-  }
-  .btn-primary > * { position: relative; z-index: 1; }
-  .btn-primary:hover:not(:disabled) {
-    animation: none;
-    background: radial-gradient(50% 50% at 50% 50%, rgb(255 255 255) 0%, rgb(255 255 255) 100%);
-    background-color: rgb(255 255 255);
-    box-shadow: 0 8px 22px -12px var(--brand), 0 0 0 1px rgb(255 255 255 / 24%);
-    filter: none;
-    transform: translateY(-1px);
-  }
-  .btn-primary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
-  .btn-primary:disabled { animation: none; }
   .app-sidebar {
     background: radial-gradient(20rem 18rem at -18% 4%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 72%), color-mix(in srgb, var(--surface) 96%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(135%);
@@ -2077,62 +1999,122 @@
 }
 
 
-/* Correções visuais da rodada 2026-12: movimento contínuo, fundo visível e mobile legível. */
-/* Uma linha estreita percorre o caminho arredondado no contorno. */
-@keyframes lr-border-trace { from { offset-distance:0%; } to { offset-distance:100%; } }
-
+/* Botões primários sem contorno animado até a escolha do efeito definitivo. */
 @layer base {
-  body > * {
+  body > :not(.global-mesh) {
     position: relative;
     z-index: 1;
   }
+
+  .global-mesh {
+    position: fixed;
+    z-index: 0;
+    inset: -5%;
+    overflow: hidden;
+    isolation: isolate;
+    pointer-events: none;
+    opacity: .72;
+    mix-blend-mode: multiply;
+  }
+
+  .global-mesh__blob {
+    position: absolute;
+    display: block;
+    width: clamp(18rem, 48vw, 46rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    filter: blur(38px) saturate(125%);
+    opacity: .72;
+    mix-blend-mode: multiply;
+    will-change: transform;
+  }
+
+  .global-mesh__blob--one {
+    top: -18%;
+    left: -12%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--brand) 42%, transparent) 0%, color-mix(in srgb, var(--brand) 17%, transparent) 38%, transparent 68%);
+    animation: global-mesh-one 26s ease-in-out infinite alternate;
+  }
+
+  .global-mesh__blob--two {
+    bottom: -22%;
+    left: 12%;
+    width: clamp(20rem, 54vw, 50rem);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, color-mix(in srgb, var(--accent) 13%, transparent) 40%, transparent 70%);
+    animation: global-mesh-two 31s ease-in-out infinite alternate;
+  }
+
+  .global-mesh__blob--three {
+    top: -14%;
+    right: -16%;
+    width: clamp(19rem, 50vw, 48rem);
+    background: radial-gradient(circle, color-mix(in srgb, var(--brand-strong) 36%, transparent) 0%, color-mix(in srgb, var(--brand-strong) 12%, transparent) 40%, transparent 69%);
+    animation: global-mesh-three 29s ease-in-out infinite alternate;
+  }
+
+  .global-mesh__blob--four {
+    right: 8%;
+    bottom: -24%;
+    width: clamp(18rem, 46vw, 44rem);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent) 0%, color-mix(in srgb, var(--brand) 12%, transparent) 42%, transparent 70%);
+    animation: global-mesh-four 35s ease-in-out infinite alternate;
+  }
+
+  :root[data-theme='escuro'] .global-mesh {
+    opacity: .62;
+    mix-blend-mode: screen;
+  }
+
+  :root[data-theme='escuro'] .global-mesh__blob {
+    mix-blend-mode: screen;
+    opacity: .68;
+  }
+
+  @media (max-width: 640px) {
+    .global-mesh__blob {
+      width: clamp(18rem, 82vw, 34rem);
+      filter: blur(28px) saturate(120%);
+    }
+  }
+}
+
+@keyframes global-mesh-one {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(13vw, 9vh, 0) scale(1.16); }
+}
+@keyframes global-mesh-two {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.08); }
+  50% { transform: translate3d(10vw, -12vh, 0) scale(.92); }
+}
+@keyframes global-mesh-three {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-15vw, 11vh, 0) scale(1.18); }
+}
+@keyframes global-mesh-four {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04); }
+  50% { transform: translate3d(-11vw, -10vh, 0) scale(.91); }
 }
 
 @layer components {
   .btn-primary {
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: 999px;
     background: linear-gradient(115deg, var(--brand), var(--brand-strong));
-    background-color: var(--brand);
-    animation: none;
-    overflow: hidden;
+    color: var(--on-brand);
+    box-shadow: 0 7px 20px -12px var(--brand);
+    transition: transform 180ms cubic-bezier(.22,1,.36,1), box-shadow 180ms ease, background 180ms ease;
   }
 
-  /* Fallback universal: quando Motion Path não existe, não há spinner nem máscara. */
   .btn-primary::after { content: none; display: none; }
-
-  /* Faixa de luz estreita que percorre o perímetro, sem girar o botão ou um disco central. */
-  @supports (offset-path: inset(0 round 999px)) {
-    .btn-primary::after {
-      position: absolute;
-      z-index: 0;
-      top: 0;
-      left: 0;
-      display: block;
-      width: 32px;
-      height: 2px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, transparent, rgb(255 255 255 / 98%), transparent);
-      box-shadow: 0 0 5px rgb(255 255 255 / 42%);
-      content: '';
-      pointer-events: none;
-      offset-path: inset(1px round 999px);
-      offset-anchor: 50% 50%;
-      offset-rotate: auto;
-      offset-distance: 0%;
-      animation: lr-border-trace 3.6s linear infinite;
-    }
-  }
 
   .btn-primary:hover:not(:disabled) {
     background: linear-gradient(115deg, var(--brand-strong), var(--brand));
-    background-color: var(--brand-strong);
+    box-shadow: 0 10px 24px -12px var(--brand);
+    transform: translateY(-1px);
   }
 
-  .btn-primary:hover:not(:disabled)::after {
-    animation-play-state: paused;
-    opacity: .35;
-  }
-
-  .btn-primary:disabled::after { display: none; }
+  .btn-primary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
 
   /* Remove o risco vertical antigo dos itens ativos. A seleção passa a ser feita pelo fundo. */
   .app-sidebar-nav .app-nav-link::after,
@@ -2235,7 +2217,7 @@
 }
 
 /* A preferência de movimento do site continua sendo a fonte de verdade. */
-[data-motion='reduzido'] .btn-primary::after { display: none !important; animation: none !important; }
+[data-motion='reduzido'] .global-mesh__blob { animation: none !important; }
 
 
 /* Superfícies da experiência visual dos laudos e das páginas de conta. */
