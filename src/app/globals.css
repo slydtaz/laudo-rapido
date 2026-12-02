@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './button-effects.css';
 
 /* Tokens de tema. O script em layout.tsx define data-theme antes da pintura. */
 :root {
