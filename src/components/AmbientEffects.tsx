@@ -33,8 +33,8 @@ export default function AmbientEffects() {
       seed: Math.random() * 1000 + index * 91,
       color,
       size: 0.32 + Math.random() * 0.2,
-      speedX: 0.022 + Math.random() * 0.018,
-      speedY: 0.018 + Math.random() * 0.02,
+      speedX: 0.052 + Math.random() * 0.045,
+      speedY: 0.043 + Math.random() * 0.04,
       phase: Math.random() * 100,
     }))
 
@@ -65,7 +65,7 @@ export default function AmbientEffects() {
         const drift = seconds * blob.speedX + blob.phase
         const x = width * (0.08 + smoothNoise(blob.seed, drift) * 0.84)
         const y = height * (0.06 + smoothNoise(blob.seed + 37, seconds * blob.speedY + blob.phase * 0.73) * 0.88)
-        const radius = Math.max(width, height) * blob.size * (0.78 + smoothNoise(blob.seed + 83, seconds * 0.013 + blob.phase) * 0.48)
+        const radius = Math.max(width, height) * blob.size * (0.78 + smoothNoise(blob.seed + 83, seconds * 0.024 + blob.phase) * 0.48)
         const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
         const centerAlpha = index === 2 ? 0.22 : 0.2
         gradient.addColorStop(0, `rgba(${blob.color}, ${centerAlpha})`)
@@ -143,17 +143,31 @@ export default function AmbientEffects() {
       })
     }
 
-    observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.setAttribute('data-revealed', 'true')
-        observer?.unobserve(entry.target)
-      })
-    }, { threshold: 0.06, rootMargin: '0px 0px -7% 0px' })
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          entry.target.setAttribute('data-revealed', 'true')
+          observer?.unobserve(entry.target)
+        })
+      }, { threshold: 0.06, rootMargin: '0px 0px -7% 0px' })
+    }
 
-    const contentObserver = new MutationObserver(scan)
+    const contentObserver = new MutationObserver(() => {
+      if (observer) scan()
+      else {
+        document.querySelectorAll('main > *, .product-list > *, .product-stats > *').forEach((element) => {
+          element.setAttribute('data-revealed', 'true')
+        })
+      }
+    })
     contentObserver.observe(document.body, { childList: true, subtree: true })
     scan()
+    if (!observer) {
+      document.querySelectorAll('main > *, .product-list > *, .product-stats > *').forEach((element) => {
+        element.setAttribute('data-revealed', 'true')
+      })
+    }
 
     return () => {
       stop()
