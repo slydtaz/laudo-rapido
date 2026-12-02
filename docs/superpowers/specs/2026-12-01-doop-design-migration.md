@@ -2,7 +2,7 @@
 
 **Status:** em andamento, não concluído  
 **Branch de continuidade:** design/doop-continuity  
-**PR de continuidade:** será vinculada após a criação  
+**PR de continuidade:** https://github.com/slydtaz/laudo-rapido/pull/32  
 **Fonte de verdade visual:** https://doop.design/c/K1Vp6nQmX4  
 **Aplicação:** slydtaz/laudo-rapido
 
@@ -335,12 +335,12 @@ Quando o usuário disser "continua o trabalho do PR #32":
 - Criada branch design/doop-continuity a partir de main.
 - Adicionado teste inicial do efeito de borda em tests/button-effects.test.ts.
 - Criado src/app/button-effects.css com borda metálica animada por conic-gradient e @property, variantes de botão, estados disabled, hover, foco e movimento reduzido.
-- Importado o arquivo no início de src/app/globals.css.
+- Importado src/app/button-effects.css em src/app/layout.tsx, depois de src/app/globals.css, para que as regras do efeito prevaleçam na cascata.
 - Adicionado teste de regra de rota mais específica em tests/rota-ativa.test.ts.
 - Criado src/lib/navegacao/rota-ativa.ts e integrado em src/components/NavegacaoApp.tsx. /visitas/nova ganha de /visitas; o matcher respeita limite de segmento.
 
 ### Não verificado ainda
-- A execução remota de CI está em andamento ou ainda sem conclusão nesta documentação.
+- CI remoto passou nos heads intermediários ef36c5d, 4dcbc5d, 94b8eff e cc3a43f. A execução para o head atual 69a0197 estava em andamento no momento da última consulta; conferir o check atual antes de continuar.
 - Nenhum build/teste foi executado localmente nesta sessão.
 - O efeito ainda não foi medido visualmente em browser real nem em múltiplos navegadores.
 - A paleta principal continua sendo a atual até a fase de migração de tokens Doop.
