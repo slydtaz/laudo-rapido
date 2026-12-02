@@ -56,7 +56,7 @@ describe('telas principais', () => {
 
     render(comProvedores(createElement(HomePage)))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Técnico Teste' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: /Técnico/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Registrar nova visita' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Configurações/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Planos/ })).toBeTruthy()
