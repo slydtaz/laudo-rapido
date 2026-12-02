@@ -5,8 +5,7 @@ import { db } from '../src/lib/db/client'
 import { empresas, usuarios } from '../src/lib/db/schema'
 
 async function main(): Promise<void> {
-  // Preview-only, explicit opt-in. This script is used for a single controlled
-  // deployment and is not a production account-registration mechanism.
+  // Explicit one-time opt-in, restricted to a Vercel Preview environment.
   if (
     process.env.VERCEL_ENV !== 'preview' ||
     process.env.PREVIEW_ACCOUNT_BOOTSTRAP !== 'true'
@@ -22,6 +21,8 @@ async function main(): Promise<void> {
     throw new Error('Preview account environment is missing or invalid.')
   }
 
+  // Do not run migrations here: the preview application role is deliberately
+  // DML-only and cannot CREATE objects in the preview schema.
   const senhaHash = await hashSenha(senha)
 
   await db.transaction(async (tx) => {
