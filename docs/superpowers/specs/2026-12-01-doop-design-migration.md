@@ -8,9 +8,9 @@
 
 ## 1. Objetivo
 
-Adotar a linguagem visual do canvas Doop como identidade principal de toda a aplicação LaudoRápido, preservando a funcionalidade real já existente. O resultado deve ser uma interface nativa de Next.js, não um iframe ou uma coleção de HTMLs isolados.
+O canvas Doop deve representar o **site LaudoRápido completo**, página por página, e não apenas servir como referência estética para alguns componentes. A entrega principal desta frente é um protótipo integral navegável/inspecionável no Doop, cobrindo todas as rotas reais atuais, suas variantes desktop e mobile e os estados funcionais relevantes.
 
-O Doop é a referência de apresentação, layout, hierarquia, tipografia, cores, superfícies, estados e microinterações. A aplicação continua sendo a fonte de verdade para rotas, permissões, formulários, dados, sincronização offline, PDFs, APIs e regras de negócio.
+Somente depois de o canvas cobrir o produto inteiro, ser revisado e aprovado pelo usuário, a implementação deve reproduzir o desenho completo no código Next.js/React. O código continua sendo a fonte de verdade para rotas, permissões, formulários, dados, sincronização offline, PDFs, APIs e regras de negócio. O Doop define a experiência visual e a disposição integral das telas.
 
 ## 2. Abordagem escolhida
 
@@ -355,3 +355,133 @@ Quando o usuário disser "continua o trabalho do PR #32":
 - Integração/revisão dos PRs anteriores.
 
 Este documento deve ser atualizado ao final de cada continuação, sem apagar o histórico anterior.
+
+
+## 18. Correção de escopo confirmada pelo usuário
+
+O usuário esclareceu que não deseja apenas aplicar cores, tipografia e componentes Doop sobre páginas que continuem com a composição anterior. O que ele quer é que o **próprio canvas Doop seja o desenho completo do site atual**.
+
+Consequências obrigatórias:
+1. O canvas precisa conter uma tela própria para cada rota real do produto, ou documentar de forma explícita a reutilização de um mesmo template quando isso fizer sentido.
+2. Cada tela precisa ter composição desktop e mobile. Uma tela desktop não prova que a versão mobile está desenhada.
+3. Fluxos públicos, área autenticada, entrega pública de laudo e telas de contingência também fazem parte do site completo.
+4. Estados de loading, vazio, erro, sucesso, token inválido/ausente, offline e acesso restrito devem ser desenhados quando existirem no comportamento real.
+5. Dados demonstrativos devem ser identificados como demonstração. Não representar métricas ou conteúdo inventado como se fossem dados reais.
+6. Não iniciar a reconstrução integral do frontend no código antes de a cobertura do canvas estar completa e o usuário ter revisado/aprovado os frames.
+7. Os frames atuais continuam Draft. Nenhum frame foi aprovado em nome do usuário.
+
+## 19. Inventário real de rotas do main
+
+Rotas autenticadas/da aplicação:
+- `/` — Home do técnico.
+- `/visitas` — histórico de visitas/laudos.
+- `/visitas/nova` — captura de nova visita.
+- `/configuracoes` — preferências e conteúdo do aplicativo.
+- `/conta` — perfil e credenciais.
+- `/planos` — catálogo de planos e preços de referência.
+- `/o/[token]` — entrega do laudo por token. Apesar de estar dentro do route group `(app)`, a experiência da entrega é desenhada como visualização de destinatário, sem navegação do técnico.
+
+Rotas públicas:
+- `/login`.
+- `/registro` — rota de registro protegida por `exigirAcesso`; não é cadastro público livre.
+- `/esqueci-senha`.
+- `/redefinir-senha`.
+- `/verificar-email`.
+- `/offline`.
+- `/em-desenvolvimento`.
+- `/privacidade`.
+- `/termos`.
+- `/cookies`.
+
+O console `/admin` está no PR #30, não no main atual. O frame Admin existente no canvas é uma proposta relacionada a esse PR, não prova que a rota já existe na versão integrada.
+
+Não foi identificada uma rota separada de detalhe de visita além da experiência pública de entrega por token. Não inventar uma rota de detalhe para preencher o canvas.
+
+## 20. Cobertura atual do canvas Doop
+
+Canvas: https://doop.design/c/K1Vp6nQmX4
+
+Páginas:
+- `K1Vp6nQmX4:page1` — Admin e Técnico.
+- `produto-tecnico-2026` — Produto · Área técnica.
+- `produto-publico-2026` — Produto · Área pública.
+- `produto-mobile-2026` — Produto · Mobile.
+- `page-mx5a8pd2` — Components.
+
+### Frames originais já existentes
+| Frame | Conteúdo | Dimensão | Observação |
+|---|---|---:|---|
+| SFajPAZLGX | Admin console | 1280×1050 | Relacionado ao PR #30; draft, rota /admin ainda não está no main |
+| cxluCAclMG | Home do técnico | 1280×900 | Home desktop |
+| hXQqRrbyf5 | Admin console mobile | 390×1607 | Relacionado ao PR #30 |
+| BYPsqDVYtc | Home do técnico mobile | 390×844 | Home mobile |
+| wkao8sExYz | Documentos legais | 1280×900 | Template de Privacidade/Termos/Cookies |
+| ydyt0SZ9Ik | Documentos legais mobile | 390×844 | Template mobile dos documentos |
+| hUZq-41DWD | IconButton | 480×240 | Componente global |
+
+### Frames novos de desktop criados nesta rodada
+| Frame | Rota/escopo | ID | Revisão visual |
+|---|---|---|---|
+| 07 · Histórico de laudos | /visitas | sNAr7LwUJ4 | Screenshot revisado |
+| 08 · Registrar nova visita | /visitas/nova | g0vwn2DIXR | Screenshot revisado; assinatura vazia e fila demo identificada |
+| 09 · Configurações | /configuracoes | snbGggdZt1 | Screenshot revisado |
+| 10 · Minha conta | /conta | zc4vmScX5o | Screenshot revisado; valores demonstrativos identificados |
+| 11 · Planos | /planos | FctcAyf2DM | Screenshot revisado; cópia ajustada para respeitar catálogo |
+| 12 · Entrega do laudo por link | /o/[token] | 3mdgNoPvDY | Screenshot revisado com fotos de referência Pexels |
+| 13 · Login | /login | PuloQnRoAF | Screenshot revisado; atalho para /esqueci-senha proposto |
+| 14 · Registro autorizado | /registro | RoEosxBFm6 | Screenshot revisado; registra que a rota é restrita |
+| 15 · Esqueci minha senha | /esqueci-senha | N0J5igTXE1 | Screenshot revisado; resposta genérica e caixa demo separada |
+| 16 · Redefinir senha | /redefinir-senha | cdMTbbOFKA | Screenshot revisado; validade, mismatch e sucesso |
+| 17 · Verificar e-mail | /verificar-email | ZReP4_VXhD | Screenshot revisado; estados de token e reenvio |
+| 18 · Sem conexão | /offline | lSVG47eGQ6 | Screenshot revisado |
+| 19 · Aplicativo em desenvolvimento | /em-desenvolvimento | n0kxugCQN- | Screenshot revisado |
+
+### Frames mobile criados nesta rodada
+| Frame | Rota/escopo | ID | Revisão visual |
+|---|---|---|---|
+| 20 · Histórico de laudos mobile | /visitas | zviRSx_Xmx | Screenshot revisado |
+| 21 · Nova visita mobile | /visitas/nova | HWIut9pkgu | Screenshot revisado; conteúdo continua por rolagem |
+| 22 · Configurações mobile | /configuracoes | SydhfOISG2 | Screenshot revisado |
+| 23 · Minha conta mobile | /conta | VqhRMJiV9E | Screenshot revisado |
+| 24 · Planos mobile | /planos | dV3RM3cnVM | Screenshot revisado; cards empilhados |
+| 25 · Login mobile | /login | l96K5DGSc8 | Screenshot revisado; acesso à recuperação incluído |
+| 26 · Registro autorizado mobile | /registro | oiE7E31PQr | Screenshot revisado |
+| 27 · Esqueci senha mobile | /esqueci-senha | o2dSUjS9uQ | Screenshot revisado |
+| 28 · Redefinir senha mobile | /redefinir-senha | niXjZ9qrVf | Screenshot revisado |
+| 29 · Verificar e-mail mobile | /verificar-email | 2-OF9qaqHw | Screenshot revisado |
+| 30 · Entrega do laudo mobile | /o/[token] | VUXNYb8NI9 | Frame criado; screenshot falhou na ferramenta Doop e ainda não foi revisado |
+
+### Pendências de cobertura mobile
+- [ ] Criar e revisar /offline mobile.
+- [ ] Criar e revisar /em-desenvolvimento mobile.
+- [ ] Repetir screenshot/revisão de /o/[token] mobile (VUXNYb8NI9).
+- [ ] Conferir se os frames mobile Home, Admin e documentos legais ainda correspondem à intenção do produto atual.
+- [ ] Avaliar se login/registro/recuperação precisam de estados alternativos em frames separados ou se os painéis de estados já desenhados são suficientes.
+
+Todas as telas novas permanecem Draft.
+
+## 21. Pontos de fidelidade funcional encontrados
+
+- A rota `/registro` passa por `exigirAcesso`; não mostrar como signup público irrestrito.
+- O formulário de login da main tinha rota de recuperação disponível, mas não tinha link visível para ela. O canvas propõe adicionar "Esqueceu sua senha?" para tornar o fluxo descobrível; isso é uma melhoria de UX proposta e precisa ser incluída no código apenas após a revisão do usuário.
+- A resposta de `/esqueci-senha` é genérica para todos os endereços. Não revelar se um e-mail está cadastrado.
+- `/redefinir-senha` exige token, senha com mínimo de oito caracteres e confirmação igual.
+- `/verificar-email` diferencia carregando, sucesso, token ausente e erro; o token é de uso único.
+- `/visitas/nova` é um formulário único com cliente, tipo, modelo opcional, observações, fotos, assinatura e fila offline; não redesenhar como wizard sem decisão de produto.
+- `/conta` permite alterar nome/empresa; e-mail é apenas leitura. A alteração de senha depende do provedor.
+- `/configuracoes` tem tema claro/escuro/sistema, tamanho texto normal/grande/extra, idioma pt-BR/en/es/fr/de, movimento completo/reduzido, sincronização automática e edição limitada de conteúdo. Preços e avisos legais não são editáveis por esse editor.
+- `/planos` mostra Gratuito, Pro (R$ 29,90), Equipe (R$ 79,90) e Enterprise sob consulta. Os valores são referência e não há cobrança nesta versão. Não inventar funcionalidades ou prometer contratação.
+- `/o/[token]` deve preservar o token opaco, o download/visualização do PDF e o aviso de compartilhamento do link.
+- Métricas e registros de exemplos em protótipos precisam estar rotulados como demonstrativos.
+- A entrega pública de laudo não deve herdar a navegação do técnico.
+
+## 22. Regra para iniciar a implementação integral no código
+
+A migração integral das páginas no código só deve começar depois de:
+1. Todas as rotas listadas em §19 terem frame desktop ou justificativa explícita de template compartilhado.
+2. As mesmas rotas terem cobertura mobile relevante, com especial atenção às páginas de formulário e de entrega.
+3. Os estados funcionais relevantes estarem desenhados.
+4. O usuário revisar e aprovar explicitamente o canvas.
+5. O inventário de PRs dependentes (#30, #31, #14 e #16) ter sido atualizado.
+
+Antes disso, podem ser feitas melhorias isoladas já registradas na branch (efeito de borda dos botões e resolver de rota), mas não declarar o redesign completo implementado.
