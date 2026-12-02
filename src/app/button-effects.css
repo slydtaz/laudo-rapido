@@ -21,10 +21,10 @@
 
 @layer components {
   .btn {
+    --lr-btn-glow-angle: 0deg;
     --lr-btn-fill: var(--surface);
     --lr-btn-glow: var(--brand);
     --lr-btn-glow-secondary: color-mix(in srgb, var(--accent) 68%, var(--brand));
-    --lr-btn-edge-alpha: 0.88;
 
     position: relative;
     isolation: isolate;
@@ -81,7 +81,6 @@
 
   .btn:hover:not(:disabled):not([aria-disabled='true']) {
     animation-duration: 3.4s;
-    --lr-btn-edge-alpha: 1;
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--lr-btn-glow) 23%, transparent),
       0 0 18px -10px var(--lr-btn-glow),
