@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 
@@ -416,7 +417,7 @@ export default function ConfiguracoesPage() {
               </div>
             </div>
             <div className="settings-session-actions">
-              <Link href="/conta" className="account-side-link">{t('contaLinkConfig')} <span aria-hidden="true">→</span></Link>
+              <Link href="/conta" className="account-side-link">{t('contaLinkConfig')} <Icon name="arrow-right" size={14} /></Link>
               <button type="button" onClick={sair} className="btn btn-soft min-h-11">{t('configSair')}</button>
             </div>
           </section>
@@ -424,7 +425,7 @@ export default function ConfiguracoesPage() {
           <section className="settings-side-card">
             <p className="settings-kicker">{t('configPrivacidadeTitulo')}</p>
             <p className="settings-side-hint">{t('configPrivacidadeTexto')}</p>
-            <Link href="/privacidade" className="account-side-link">{t('legalRodapePrivacidade')} <span aria-hidden="true">→</span></Link>
+            <Link href="/privacidade" className="account-side-link">{t('legalRodapePrivacidade')} <Icon name="arrow-right" size={14} /></Link>
           </section>
         </aside>
       </div>
