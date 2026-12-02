@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon, { type IconName } from '@/components/Icon'
 import { useEffect, useMemo, useState } from 'react'
 
 import Skeleton from '@/components/Skeleton'
@@ -20,39 +21,17 @@ const LOCAIS: Record<Idioma, string> = {
   de: 'de',
 }
 
-function Icone({
-  tipo,
-  size = 20,
-}: {
-  tipo: 'visitas' | 'historico' | 'configuracoes' | 'planos' | 'pendentes' | 'entregues'
-  size?: number
-}) {
-  const comum = {
-    width: size,
-    height: size,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true as const,
-  }
+const ICONES_HOME: Record<'visitas' | 'historico' | 'configuracoes' | 'planos' | 'pendentes' | 'entregues', IconName> = {
+  visitas: 'file-check',
+  historico: 'clock-3',
+  configuracoes: 'sliders-horizontal',
+  planos: 'layers-3',
+  pendentes: 'clock-3',
+  entregues: 'check-circle',
+}
 
-  switch (tipo) {
-    case 'visitas':
-      return <svg {...comum}><path d="M7 3.8h7l4 4V20a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 20V5a1.2 1.2 0 0 1 1-1.2Z" /><path d="M14 4v4h4M9 14l2 2 4-4" /></svg>
-    case 'historico':
-      return <svg {...comum}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-    case 'configuracoes':
-      return <svg {...comum}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
-    case 'planos':
-      return <svg {...comum}><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21" /></svg>
-    case 'pendentes':
-      return <svg {...comum}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-    case 'entregues':
-      return <svg {...comum}><path d="m5 12 4.5 4.5L19 7" /></svg>
-  }
+function Icone({ tipo, size = 20 }: { tipo: keyof typeof ICONES_HOME; size?: number }) {
+  return <Icon name={ICONES_HOME[tipo]} size={size} />
 }
 
 export default function HomePage() {
@@ -156,7 +135,7 @@ export default function HomePage() {
         </div>
         <Link href="/visitas/nova" className="btn btn-primary home-hero-action">
           {t('homeAcao')}
-          <span aria-hidden="true">→</span>
+          <Icon name="arrow-right" size={16} />
         </Link>
       </section>
 
@@ -168,7 +147,7 @@ export default function HomePage() {
           </div>
           <Link href="/visitas" className="home-section-link">
             {t('historicoHome')}
-            <span aria-hidden="true">→</span>
+            <Icon name="arrow-right" size={16} />
           </Link>
         </div>
 
