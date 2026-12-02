@@ -2000,8 +2000,7 @@
 
 
 /* Fundo global adaptado do Gradient Mesh da NudaUI (MIT).
-   CSS-only: o background-position e dois blobs transformados têm movimento explícito.
-   A camada fica sobre o fundo do body e atrás de todos os layouts. */
+   Gradientes radiais com blobs independentes animados por transform, evitando repaint contínuo de background-position. */
 @layer base {
   body > :not(.global-mesh) {
     position: relative;
@@ -2018,82 +2017,75 @@
     pointer-events: none;
     background-color: transparent;
     background-image:
-      radial-gradient(ellipse 44rem 34rem at 12% 14%, color-mix(in srgb, var(--brand) 28%, transparent) 0%, transparent 72%),
-      radial-gradient(ellipse 42rem 36rem at 91% 16%, color-mix(in srgb, var(--accent) 23%, transparent) 0%, transparent 74%),
-      radial-gradient(ellipse 50rem 42rem at 52% 92%, color-mix(in srgb, var(--brand-strong) 22%, transparent) 0%, transparent 74%);
+      radial-gradient(ellipse 48rem 38rem at 10% 12%, color-mix(in srgb, var(--brand) 40%, transparent) 0%, transparent 73%),
+      radial-gradient(ellipse 44rem 38rem at 93% 16%, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 74%),
+      radial-gradient(ellipse 52rem 46rem at 52% 98%, color-mix(in srgb, var(--brand-strong) 30%, transparent) 0%, transparent 76%);
     background-repeat: no-repeat;
-    background-size: 200% 200%;
-    background-position: 0% 0%, 100% 0%, 50% 100%;
-    animation: global-mesh-drift 26s ease-in-out infinite alternate;
-    will-change: background-position;
   }
 
   .global-mesh::before,
   .global-mesh::after {
     content: '';
     position: absolute;
-    width: clamp(22rem, 48vw, 44rem);
+    width: clamp(24rem, 52vw, 50rem);
     aspect-ratio: 1;
     border-radius: 50%;
-    filter: blur(42px);
-    opacity: .34;
+    filter: blur(34px);
+    opacity: .46;
     pointer-events: none;
     will-change: transform;
   }
 
   .global-mesh::before {
-    top: -18%;
-    left: -12%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--brand) 54%, transparent), color-mix(in srgb, var(--brand) 15%, transparent) 62%, transparent 74%);
-    animation: global-mesh-blob-one 22s ease-in-out infinite alternate;
+    top: -20%;
+    left: -13%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--brand) 64%, transparent) 0%, color-mix(in srgb, var(--brand) 30%, transparent) 40%, transparent 72%);
+    animation: global-mesh-blob-one 19s ease-in-out infinite alternate;
   }
 
   .global-mesh::after {
-    right: -13%;
-    bottom: -24%;
-    width: clamp(23rem, 52vw, 48rem);
-    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 48%, transparent), color-mix(in srgb, var(--brand-strong) 13%, transparent) 58%, transparent 74%);
-    animation: global-mesh-blob-two 29s ease-in-out infinite alternate;
+    right: -15%;
+    bottom: -28%;
+    width: clamp(25rem, 58vw, 54rem);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 58%, transparent) 0%, color-mix(in srgb, var(--brand-strong) 25%, transparent) 42%, transparent 74%);
+    animation: global-mesh-blob-two 23s ease-in-out infinite alternate;
   }
 
   :root[data-theme='escuro'] .global-mesh::before,
   :root[data-theme='escuro'] .global-mesh::after {
-    opacity: .48;
+    opacity: .58;
   }
 
   @media (max-width: 760px) {
     .global-mesh {
-      background-size: 240% 220%;
-      animation-duration: 34s;
+      background-image:
+        radial-gradient(ellipse 30rem 32rem at 0% 10%, color-mix(in srgb, var(--brand) 36%, transparent) 0%, transparent 74%),
+        radial-gradient(ellipse 30rem 32rem at 100% 20%, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 76%),
+        radial-gradient(ellipse 34rem 38rem at 50% 100%, color-mix(in srgb, var(--brand-strong) 28%, transparent) 0%, transparent 76%);
     }
 
     .global-mesh::before,
     .global-mesh::after {
-      width: clamp(19rem, 82vw, 34rem);
-      filter: blur(30px);
-      opacity: .28;
+      width: clamp(22rem, 86vw, 36rem);
+      filter: blur(26px);
+      opacity: .40;
     }
 
     :root[data-theme='escuro'] .global-mesh::before,
     :root[data-theme='escuro'] .global-mesh::after {
-      opacity: .40;
+      opacity: .52;
     }
   }
 }
 
-@keyframes global-mesh-drift {
-  from { background-position: 0% 0%, 100% 0%, 50% 100%; }
-  to { background-position: 34% 24%, 66% 28%, 76% 70%; }
-}
-
 @keyframes global-mesh-blob-one {
-  from { transform: translate3d(0, 0, 0) scale(.94); }
-  to { transform: translate3d(18vw, 14vh, 0) scale(1.18); }
+  from { transform: translate3d(0, 0, 0) scale(.9); }
+  to { transform: translate3d(17vw, 14vh, 0) scale(1.22); }
 }
 
 @keyframes global-mesh-blob-two {
-  from { transform: translate3d(0, 0, 0) scale(1.08); }
-  to { transform: translate3d(-17vw, -13vh, 0) scale(.92); }
+  from { transform: translate3d(0, 0, 0) scale(1.12); }
+  to { transform: translate3d(-18vw, -15vh, 0) scale(.88); }
 }
 
 @layer components {
@@ -2218,7 +2210,6 @@
 }
 
 /* A preferência de movimento do site continua sendo a fonte de verdade. */
-[data-motion='reduzido'] .global-mesh,
 [data-motion='reduzido'] .global-mesh::before,
 [data-motion='reduzido'] .global-mesh::after {
   animation: none !important;
