@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import RodapeLegal from '@/components/RodapeLegal'
 import ToastProvider from '@/components/ToastProvider'
+import AmbientEffects from '@/components/AmbientEffects'
 
 import './globals.css'
 
@@ -62,15 +63,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      data-scroll-behavior="smooth"
       className={`${sora.variable} ${dmSans.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
       </head>
       <body>
-        {/* Gradient Mesh adaptado da NudaUI, componente MIT. */}
-        <div className="global-mesh" aria-hidden="true" />
+        <AmbientEffects />
         <ProvedorPreferencias>
           <ToastProvider>
             {children}
