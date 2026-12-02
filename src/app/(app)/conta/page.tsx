@@ -135,7 +135,7 @@ export default function PaginaConta() {
                 <div className="account-status-row">
                   <span className={perfil.verificado ? 'account-status is-verified' : 'account-status is-unverified'}>
                     <i aria-hidden="true" />
-                    {perfil.verificado ? t('contaVerificado') : t('contaNaoVerificado')}
+                    {perfil.verificado ? t('contaEmailStatusOk') : t('contaEmailStatusPendente')}
                   </span>
                   <span className="account-provider-label">
                     {perfil.provedor === 'senha' ? t('contaProvedorSenha') : t('contaProvedorGoogle')}
@@ -271,7 +271,7 @@ export default function PaginaConta() {
               </div>
               <div className="account-side-status">
                 <div>
-                  <strong>{t('contaVerificado')}</strong>
+                  <strong>{t('contaEmailStatusLabel')}</strong>
                   <small>{t('contaEmailStatusDica')}</small>
                 </div>
                 <span className={perfil.verificado ? 'account-status-pill is-verified' : 'account-status-pill is-unverified'}>

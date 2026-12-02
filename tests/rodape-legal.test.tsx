@@ -112,7 +112,7 @@ describe('links contextuais de privacidade', () => {
     )
   })
 
-  it('conta e configurações explicam que não há exportação ou exclusão self-service', () => {
+  it('conta e configurações explicam que não há exportação ou exclusão self-service', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -129,7 +129,7 @@ describe('links contextuais de privacidade', () => {
 
     for (const Pagina of [PaginaConta, ConfiguracoesPage]) {
       const { container, unmount } = render(comProvedores(createElement(Pagina)))
-      expect(screen.getAllByText('Privacidade e seus dados').length).toBeGreaterThan(0)
+      expect(await screen.findAllByText('Privacidade e seus dados')).toHaveLength(1)
       expect(container.textContent).toContain('Não existe exportação ou exclusão self-service')
       expect(container.textContent).toContain('macedoartur1250@gmail.com')
       expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe(
