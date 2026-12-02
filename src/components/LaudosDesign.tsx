@@ -239,7 +239,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
         <h2>O processo começa por uma revisão</h2>
         <p>Confira seus documentos, anexos, membros de workspace e informações que podem exigir retenção antes de avançar.</p>
         <div className="product-disabled-note">Esta prévia não consulta seus dados e não cria pedido de exclusão.</div>
-        <Link href="/conta/excluir/revisao" className="product-button product-button-primary product-button-shine"><Icon name="clipboard-list" size={16}/> <span>Revisar dados e continuar</span></Link>
+        <Link href="/conta/excluir/revisao" className="product-button product-button-primary product-button-shine"><Icon name="file-text" size={16}/> <span>Revisar dados e continuar</span></Link>
       </section>
     </main>
   )
