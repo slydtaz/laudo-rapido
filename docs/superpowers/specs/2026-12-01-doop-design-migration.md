@@ -506,3 +506,21 @@ O renderer Doop retornou "renderer busy" e erros internos repetidos durante essa
 - O frame Admin ainda corresponde ao escopo do PR #30, que não está integrado ao main.
 - O projeto ainda não teve todas as telas do canvas aprovadas pelo usuário.
 - Nenhuma reconstrução integral das páginas foi iniciada no código.
+
+
+## 24. QA visual dos últimos frames mobile — 2026-12-02
+
+A ferramenta de screenshot do Doop ficou temporariamente indisponível, mas voltou a responder. As capturas agora foram realizadas e revisadas para:
+- `g7qhE5zlVN` — Sem conexão mobile: fit, hierarquia, contraste, mensagem de preservação local e rodapé revisados.
+- `TjYVPnouz4` — Aplicativo em desenvolvimento mobile: fit, hierarquia, status e rodapé revisados.
+- `VUXNYb8NI9` — Entrega do laudo mobile: PDF e imagens visíveis; botão “Baixar PDF” foi corrigido de 32px para 44px e a captura final foi revisada.
+
+As três capturas passaram a fazer parte da revisão visual desta rodada. Isso não significa que o canvas inteiro foi aprovado: as telas antigas mobile de Home, Admin e documentos legais ainda precisam ser comparadas com a intenção atual do produto e o usuário ainda precisa revisar o conjunto completo.
+
+## 25. Próximo gate
+
+1. Conferir os frames originais mobile de Home, Admin e documentos legais.
+2. Conferir visualmente o frame Admin desktop e o conteúdo demonstrativo versus o PR #30.
+3. Revisar a consistência entre todas as páginas, navegação, breadcrumbs, estados e popovers globais.
+4. Apresentar o canvas integral ao usuário e aguardar aprovação explícita.
+5. Só depois dessa aprovação iniciar a reconstrução integral do frontend em Next.js.
