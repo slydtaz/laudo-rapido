@@ -1999,7 +1999,9 @@
 }
 
 
-/* Botões primários sem contorno animado até a escolha do efeito definitivo. */
+/* Fundo global adaptado do Gradient Mesh da NudaUI (MIT).
+   CSS-only: o background-position e dois blobs transformados têm movimento explícito.
+   A camada fica sobre o fundo do body e atrás de todos os layouts. */
 @layer base {
   body > :not(.global-mesh) {
     position: relative;
@@ -2009,90 +2011,89 @@
   .global-mesh {
     position: fixed;
     z-index: 0;
-    inset: -5%;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
     overflow: hidden;
-    isolation: isolate;
     pointer-events: none;
-    opacity: .72;
-    mix-blend-mode: multiply;
+    background-color: transparent;
+    background-image:
+      radial-gradient(ellipse 44rem 34rem at 12% 14%, color-mix(in srgb, var(--brand) 28%, transparent) 0%, transparent 72%),
+      radial-gradient(ellipse 42rem 36rem at 91% 16%, color-mix(in srgb, var(--accent) 23%, transparent) 0%, transparent 74%),
+      radial-gradient(ellipse 50rem 42rem at 52% 92%, color-mix(in srgb, var(--brand-strong) 22%, transparent) 0%, transparent 74%);
+    background-repeat: no-repeat;
+    background-size: 200% 200%;
+    background-position: 0% 0%, 100% 0%, 50% 100%;
+    animation: global-mesh-drift 26s ease-in-out infinite alternate;
+    will-change: background-position;
   }
 
-  .global-mesh__blob {
+  .global-mesh::before,
+  .global-mesh::after {
+    content: '';
     position: absolute;
-    display: block;
-    width: clamp(18rem, 48vw, 46rem);
+    width: clamp(22rem, 48vw, 44rem);
     aspect-ratio: 1;
     border-radius: 50%;
-    filter: blur(38px) saturate(125%);
-    opacity: .72;
-    mix-blend-mode: multiply;
+    filter: blur(42px);
+    opacity: .34;
+    pointer-events: none;
     will-change: transform;
   }
 
-  .global-mesh__blob--one {
+  .global-mesh::before {
     top: -18%;
     left: -12%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--brand) 42%, transparent) 0%, color-mix(in srgb, var(--brand) 17%, transparent) 38%, transparent 68%);
-    animation: global-mesh-one 26s ease-in-out infinite alternate;
+    background: radial-gradient(circle, color-mix(in srgb, var(--brand) 54%, transparent), color-mix(in srgb, var(--brand) 15%, transparent) 62%, transparent 74%);
+    animation: global-mesh-blob-one 22s ease-in-out infinite alternate;
   }
 
-  .global-mesh__blob--two {
-    bottom: -22%;
-    left: 12%;
-    width: clamp(20rem, 54vw, 50rem);
-    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, color-mix(in srgb, var(--accent) 13%, transparent) 40%, transparent 70%);
-    animation: global-mesh-two 31s ease-in-out infinite alternate;
-  }
-
-  .global-mesh__blob--three {
-    top: -14%;
-    right: -16%;
-    width: clamp(19rem, 50vw, 48rem);
-    background: radial-gradient(circle, color-mix(in srgb, var(--brand-strong) 36%, transparent) 0%, color-mix(in srgb, var(--brand-strong) 12%, transparent) 40%, transparent 69%);
-    animation: global-mesh-three 29s ease-in-out infinite alternate;
-  }
-
-  .global-mesh__blob--four {
-    right: 8%;
+  .global-mesh::after {
+    right: -13%;
     bottom: -24%;
-    width: clamp(18rem, 46vw, 44rem);
-    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent) 0%, color-mix(in srgb, var(--brand) 12%, transparent) 42%, transparent 70%);
-    animation: global-mesh-four 35s ease-in-out infinite alternate;
+    width: clamp(23rem, 52vw, 48rem);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 48%, transparent), color-mix(in srgb, var(--brand-strong) 13%, transparent) 58%, transparent 74%);
+    animation: global-mesh-blob-two 29s ease-in-out infinite alternate;
   }
 
-  :root[data-theme='escuro'] .global-mesh {
-    opacity: .62;
-    mix-blend-mode: screen;
+  :root[data-theme='escuro'] .global-mesh::before,
+  :root[data-theme='escuro'] .global-mesh::after {
+    opacity: .48;
   }
 
-  :root[data-theme='escuro'] .global-mesh__blob {
-    mix-blend-mode: screen;
-    opacity: .68;
-  }
+  @media (max-width: 760px) {
+    .global-mesh {
+      background-size: 240% 220%;
+      animation-duration: 34s;
+    }
 
-  @media (max-width: 640px) {
-    .global-mesh__blob {
-      width: clamp(18rem, 82vw, 34rem);
-      filter: blur(28px) saturate(120%);
+    .global-mesh::before,
+    .global-mesh::after {
+      width: clamp(19rem, 82vw, 34rem);
+      filter: blur(30px);
+      opacity: .28;
+    }
+
+    :root[data-theme='escuro'] .global-mesh::before,
+    :root[data-theme='escuro'] .global-mesh::after {
+      opacity: .40;
     }
   }
 }
 
-@keyframes global-mesh-one {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(13vw, 9vh, 0) scale(1.16); }
+@keyframes global-mesh-drift {
+  from { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  to { background-position: 34% 24%, 66% 28%, 76% 70%; }
 }
-@keyframes global-mesh-two {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1.08); }
-  50% { transform: translate3d(10vw, -12vh, 0) scale(.92); }
+
+@keyframes global-mesh-blob-one {
+  from { transform: translate3d(0, 0, 0) scale(.94); }
+  to { transform: translate3d(18vw, 14vh, 0) scale(1.18); }
 }
-@keyframes global-mesh-three {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-15vw, 11vh, 0) scale(1.18); }
-}
-@keyframes global-mesh-four {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04); }
-  50% { transform: translate3d(-11vw, -10vh, 0) scale(.91); }
+
+@keyframes global-mesh-blob-two {
+  from { transform: translate3d(0, 0, 0) scale(1.08); }
+  to { transform: translate3d(-17vw, -13vh, 0) scale(.92); }
 }
 
 @layer components {
@@ -2217,7 +2218,12 @@
 }
 
 /* A preferência de movimento do site continua sendo a fonte de verdade. */
-[data-motion='reduzido'] .global-mesh__blob { animation: none !important; }
+[data-motion='reduzido'] .global-mesh,
+[data-motion='reduzido'] .global-mesh::before,
+[data-motion='reduzido'] .global-mesh::after {
+  animation: none !important;
+  will-change: auto;
+}
 
 
 /* Superfícies da experiência visual dos laudos e das páginas de conta. */
@@ -2239,6 +2245,63 @@
   .product-button-primary:hover:not(:disabled) { background:linear-gradient(115deg,var(--brand-strong),var(--brand)); color:var(--on-brand); }
   .product-button-danger { border-color:color-mix(in srgb,var(--danger) 35%,var(--line)); background:var(--danger-soft); color:var(--danger); }
   .product-button:disabled { opacity:.5; cursor:not-allowed; }
+  .product-button-shine {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .product-button-shine::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: -35%;
+    bottom: -35%;
+    left: -58%;
+    width: 42%;
+    border-radius: inherit;
+    background: linear-gradient(105deg, transparent 0%, rgb(255 255 255 / 12%) 26%, rgb(255 255 255 / 74%) 50%, rgb(255 255 255 / 12%) 74%, transparent 100%);
+    opacity: 0;
+    transform: skewX(-22deg);
+    pointer-events: none;
+  }
+  .product-button-shine > * { position:relative; z-index:2; }
+  @keyframes product-button-shine {
+    from { transform: translateX(0) skewX(-22deg); opacity:0; }
+    12% { opacity:1; }
+    to { transform: translateX(390%) skewX(-22deg); opacity:0; }
+  }
+  .product-button-shine:hover:not(:disabled)::after,
+  .product-button-shine:focus-visible::after {
+    animation: product-button-shine 760ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  .product-button-shine:active:not(:disabled)::after {
+    animation-duration: 420ms;
+  }
+
+  .product-button-pushable {
+    --push-depth: 4px;
+    transform: translateY(0);
+    box-shadow: 0 var(--push-depth) 0 color-mix(in srgb, var(--brand-strong) 88%, #171326);
+    transition: transform 110ms ease, box-shadow 110ms ease, background-color 180ms ease;
+    touch-action: manipulation;
+  }
+  .product-button-pushable:active:not(:disabled) {
+    transform: translateY(var(--push-depth));
+    box-shadow: 0 0 0 color-mix(in srgb, var(--brand-strong) 88%, #171326);
+  }
+  .product-button-pushable:disabled {
+    box-shadow: none;
+    transform: none;
+  }
+
+  [data-motion='reduzido'] .product-button-shine::after {
+    animation: none !important;
+    display: none;
+  }
+  [data-motion='reduzido'] .product-button-pushable {
+    transition: none !important;
+  }
+
   .product-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
   .product-stat { padding:17px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
   .product-stat strong { display:block; font-family:var(--font-display); font-size:24px; font-weight:850; letter-spacing:-.04em; }
