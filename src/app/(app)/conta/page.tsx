@@ -193,7 +193,6 @@ export default function PaginaConta() {
                 </div>
               </div>
               <div className="account-form-footer">
-                <p>{t('contaPrivacidadeTexto')}</p>
                 <button type="submit" className="btn btn-primary account-save-button">
                   {t('contaBotaoSalvar')}
                 </button>
@@ -295,6 +294,10 @@ export default function PaginaConta() {
           <Link href="/conta/seguranca" className="account-management-link"><span className="product-card-icon"><Icon name="shield-check" size={18}/></span><span><strong>Segurança da conta</strong><small>Verificação em duas etapas, sessões e recuperação</small></span></Link>
           <Link href="/conta/excluir" className="account-management-link"><span className="product-card-icon"><Icon name="lock-keyhole" size={18}/></span><span><strong>Excluir conta</strong><small>Entenda o processo e os dados envolvidos</small></span></Link>
         </div>
+      </section>
+      <section className="account-privacy-card" aria-labelledby="account-privacy-heading">
+        <h2 id="account-privacy-heading">Privacidade e seus dados</h2>
+        <p>{t('contaPrivacidadeTexto')}</p>
       </section>
     </main>
   )
