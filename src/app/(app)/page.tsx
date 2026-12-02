@@ -204,19 +204,19 @@ export default function HomePage() {
             <span className="home-shortcut-icon"><Icone tipo="historico" /></span>
             <span className="home-shortcut-title">{t('historicoHome')}</span>
             <span className="home-shortcut-description">{t('historicoHomeDica')}</span>
-            <span className="home-shortcut-arrow" aria-hidden="true">↗</span>
+            <Icon name="arrow-up-right" size={16} />
           </Link>
           <Link href="/configuracoes" className="home-shortcut-card">
             <span className="home-shortcut-icon"><Icone tipo="configuracoes" /></span>
             <span className="home-shortcut-title">{t('configuracoes')}</span>
             <span className="home-shortcut-description">{t('configSubtitulo')}</span>
-            <span className="home-shortcut-arrow" aria-hidden="true">↗</span>
+            <Icon name="arrow-up-right" size={16} />
           </Link>
           <Link href="/planos" className="home-shortcut-card">
             <span className="home-shortcut-icon"><Icone tipo="planos" /></span>
             <span className="home-shortcut-title">{t('planos')}</span>
             <span className="home-shortcut-description">{t('planosSubtitulo')}</span>
-            <span className="home-shortcut-arrow" aria-hidden="true">↗</span>
+            <Icon name="arrow-up-right" size={16} />
           </Link>
         </div>
       </section>
