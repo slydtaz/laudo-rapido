@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon, { type IconName } from '@/components/Icon'
 import { useMemo, useState } from 'react'
 
 import Skeleton from '@/components/Skeleton'
@@ -39,33 +40,16 @@ function textoCampo(valor: unknown): string {
 }
 
 function IconeRelatorio() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 3.8h7l4 4V20a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 20V5a1.2 1.2 0 0 1 1-1.2Z" />
-      <path d="M14 4v4h4M9 13h6M9 16.5h6" />
-    </svg>
-  )
+  return <Icon name="file-text" size={19} />
 }
 
 function IconeAcao({ tipo }: { tipo: 'abrir' | 'pdf' | 'copiar' }) {
-  const comum = {
-    width: 16,
-    height: 16,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true as const,
+  const icons: Record<typeof tipo, IconName> = {
+    abrir: 'external-link',
+    pdf: 'download',
+    copiar: 'copy',
   }
-  if (tipo === 'abrir') {
-    return <svg {...comum}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" /></svg>
-  }
-  if (tipo === 'pdf') {
-    return <svg {...comum}><path d="M12 3v12m-4-4 4 4 4-4" /><path d="M5 17v3h14v-3" /></svg>
-  }
-  return <svg {...comum}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
+  return <Icon name={icons[tipo]} size={16} />
 }
 
 export default function HistoricoPage() {
@@ -118,7 +102,7 @@ export default function HistoricoPage() {
           <p className="history-page-subtitle">{t('historicoSubtitulo')}</p>
         </div>
         <Link href="/visitas/nova" className="btn btn-primary history-new-button">
-          <span aria-hidden="true">＋</span>
+          <Icon name="plus" size={16} />
           {t('homeAcao')}
         </Link>
       </header>
@@ -152,10 +136,7 @@ export default function HistoricoPage() {
         <div className="history-toolbar">
           <label className="history-search">
             <span className="history-search-icon" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="10.8" cy="10.8" r="6.8" />
-                <path d="m16 16 5 5" />
-              </svg>
+              <Icon name="search" size={17} />
             </span>
             <span className="sr-only">{t('historicoBusca')}</span>
             <input
