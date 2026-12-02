@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import Icon, { type IconName } from '@/components/Icon'
 
 const icons: IconName[] = [
-  'file-check', 'file-text', 'history', 'clock-3', 'sliders-horizontal',
+  'layout-dashboard', 'file-check', 'file-text', 'history', 'clock-3', 'sliders-horizontal',
   'user-round', 'layers-3', 'moon', 'sparkles', 'globe-2', 'external-link',
   'download', 'copy', 'search', 'upload', 'image', 'refresh-cw',
   'check-circle', 'lock-keyhole', 'shield-check', 'info', 'wifi-off',

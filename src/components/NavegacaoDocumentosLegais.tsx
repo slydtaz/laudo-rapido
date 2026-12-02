@@ -1,34 +1,46 @@
 'use client'
 
-import Link from 'next/link'
-
 import Icon from '@/components/Icon'
 import { useT } from '@/lib/i18n/useT'
 
-type DocumentoLegal = 'privacidade' | 'termos' | 'cookies'
+export type DocumentoLegalId = 'privacidade' | 'termos' | 'cookies'
 
-export default function NavegacaoDocumentosLegais({ atual }: { atual: DocumentoLegal }) {
+export default function NavegacaoDocumentosLegais({
+  atual,
+  aoSelecionar,
+}: {
+  atual: DocumentoLegalId
+  aoSelecionar: (id: DocumentoLegalId) => void
+}) {
   const t = useT()
-  const documentos: Array<{ id: DocumentoLegal; href: string; label: string; icon: 'shield-check' | 'file-text' | 'cookie' }> = [
-    { id: 'privacidade', href: '/privacidade', label: t('legalRodapePrivacidade'), icon: 'shield-check' },
-    { id: 'termos', href: '/termos', label: t('legalRodapeTermos'), icon: 'file-text' },
-    { id: 'cookies', href: '/cookies', label: t('legalRodapeCookies'), icon: 'cookie' },
+  const documentos: Array<{
+    id: DocumentoLegalId
+    label: string
+    icon: 'shield-check' | 'file-text' | 'cookie'
+  }> = [
+    { id: 'privacidade', label: t('legalRodapePrivacidade'), icon: 'shield-check' },
+    { id: 'termos', label: t('legalRodapeTermos'), icon: 'file-text' },
+    { id: 'cookies', label: t('legalRodapeCookies'), icon: 'cookie' },
   ]
+  const activeIndex = documentos.findIndex((documento) => documento.id === atual)
 
   return (
-    <nav aria-label={t('legalNavegacao')} className="legal-document-nav">
+    <nav aria-label={t('legalNavegacao')} role="tablist" className="legal-document-nav" data-active-index={activeIndex}>
       {documentos.map((documento) => {
         const selecionado = documento.id === atual
         return (
-          <Link
+          <button
             key={documento.id}
-            href={documento.href}
-            aria-current={selecionado ? 'page' : undefined}
+            type="button"
+            role="tab"
+            aria-selected={selecionado}
+            aria-controls="legal-document-panel"
             className={selecionado ? 'legal-document-link is-active' : 'legal-document-link'}
+            onClick={() => aoSelecionar(documento.id)}
           >
             <Icon name={documento.icon} size={16} />
             <span>{documento.label}</span>
-          </Link>
+          </button>
         )
       })}
     </nav>

@@ -1,34 +1,5 @@
-import NavegacaoDocumentosLegais from '@/components/NavegacaoDocumentosLegais'
-
-import { DOCUMENTOS } from '@/lib/legal/conteudo'
+import { redirect } from 'next/navigation'
 
 export default function PaginaCookies() {
-  const documento = DOCUMENTOS.cookies
-
-  return (
-    <main className="legal-page">
-      <header className="legal-page-heading">
-        <p className="eyebrow">LaudoRápido</p>
-        <h1>{documento.titulo}</h1>
-        <p className="legal-effective-label">Vigência</p>
-        <p className="legal-effective-date">{documento.vigencia}</p>
-        <p className="legal-precedence-note">{documento.aviso}</p>
-      </header>
-
-      <NavegacaoDocumentosLegais atual="cookies" />
-
-      {documento.secoes.map((secao) => (
-        <section key={secao.titulo} className="legal-section-card">
-          <h2>{secao.titulo}</h2>
-          {secao.paragrafos.map((paragrafo) => (
-            <p key={paragrafo} className="legal-section-paragraph">
-              {paragrafo}
-            </p>
-          ))}
-        </section>
-      ))}
-
-      
-    </main>
-  )
+  redirect('/documentos?doc=cookies')
 }

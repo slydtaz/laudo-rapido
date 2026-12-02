@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import Icon from '@/components/Icon'
+import Skeleton from '@/components/Skeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { useToast } from '@/components/ToastProvider'
@@ -117,13 +118,22 @@ export default function PaginaConta() {
       </header>
 
       {carregando && (
-        <p role="status" className="card account-loading">
-          {t('carregando')}
-        </p>
+        <div className="account-layout account-loading-layout" role="status" aria-busy="true" aria-label={t('carregando')}>
+          <div className="account-loading-column">
+            <div className="account-loading-card is-profile"><Skeleton linhas={2} bloco={false} /></div>
+            <div className="account-loading-card"><Skeleton linhas={3} bloco={false} /></div>
+            <div className="account-loading-card"><Skeleton linhas={3} bloco={false} /></div>
+          </div>
+          <aside className="account-loading-column">
+            <div className="account-loading-card is-side"><Skeleton linhas={2} bloco={false} /></div>
+            <div className="account-loading-card is-side"><Skeleton linhas={2} bloco={false} /></div>
+            <div className="account-loading-card is-side"><Skeleton linhas={2} bloco={false} /></div>
+          </aside>
+        </div>
       )}
 
       {perfil && (
-        <div className="account-layout">
+        <div className="account-layout reveal">
           <div className="account-main-column">
             <section className="account-profile-card">
               <div className="account-profile-avatar" aria-hidden="true">
@@ -288,7 +298,7 @@ export default function PaginaConta() {
                   <p>{t('contaPrivacidadeTexto')}</p>
                 </div>
               </div>
-              <Link href="/privacidade" className="account-side-link">
+              <Link href="/documentos?doc=privacidade" className="account-side-link">
                 {t('legalRodapePrivacidade')}
                 <Icon name="arrow-right" size={14} />
               </Link>

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 
-type Tipo = 'sucesso' | 'erro' | 'info'
+type Tipo = 'sucesso' | 'aviso' | 'erro' | 'info'
 type Aviso = { id: number; mensagem: string; tipo: Tipo }
 
 type Valor = {
@@ -52,7 +52,8 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={aviso.id}
             role={aviso.tipo === 'erro' ? 'alert' : 'status'}
-            className="pop pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg shadow-lg"
+            className="pop toast-card pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg shadow-lg"
+            data-alert-type={aviso.tipo}
             style={{ boxShadow: 'var(--shadow-lift)' }}
           >
             <span
@@ -60,12 +61,12 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
               className={
                 aviso.tipo === 'erro'
                   ? 'mt-0.5 font-bold text-danger'
-                  : aviso.tipo === 'info'
+                  : aviso.tipo === 'aviso' || aviso.tipo === 'info'
                     ? 'mt-0.5 font-bold text-accent'
                     : 'mt-0.5 font-bold text-success'
               }
             >
-              {aviso.tipo === 'erro' ? '!' : aviso.tipo === 'info' ? 'i' : '✓'}
+              {aviso.tipo === 'erro' || aviso.tipo === 'aviso' ? '!' : aviso.tipo === 'info' ? 'i' : '✓'}
             </span>
             <span className="flex-1 leading-snug">{aviso.mensagem}</span>
           </div>

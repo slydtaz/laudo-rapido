@@ -355,6 +355,10 @@ export default function ConfiguracoesPage() {
                   { valor: 'reduzido', rotulo: t('configMovimentoReduzido') },
                 ]}
               />
+              <p className="settings-motion-note">
+                <Icon name="sparkles" size={15} />
+                <span>{t('efeitosPrioridade')}</span>
+              </p>
               <div className="settings-auto-sync">
                 <input
                   id="autoSync"
@@ -425,7 +429,7 @@ export default function ConfiguracoesPage() {
           <section className="settings-side-card">
             <p className="settings-kicker">{t('configPrivacidadeTitulo')}</p>
             <p className="settings-side-hint">{t('configPrivacidadeTexto')}</p>
-            <Link href="/privacidade" className="account-side-link">{t('legalRodapePrivacidade')} <Icon name="arrow-right" size={14} /></Link>
+            <Link href="/documentos?doc=privacidade" className="account-side-link">{t('legalRodapePrivacidade')} <Icon name="arrow-right" size={14} /></Link>
           </section>
         </aside>
       </div>

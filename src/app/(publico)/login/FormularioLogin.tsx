@@ -95,6 +95,7 @@ export default function FormularioLogin() {
               required
               autoComplete="email"
               className="input"
+              placeholder={t('loginEmailPlaceholder')}
             />
           </div>
 
@@ -115,6 +116,7 @@ export default function FormularioLogin() {
               required
               autoComplete="current-password"
               className="input"
+              placeholder={t('loginSenhaPlaceholder')}
             />
           </div>
 

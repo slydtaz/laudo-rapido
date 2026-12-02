@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import Icon, { type IconName } from '@/components/Icon'
+import AlertasDemo from '@/components/AlertasDemo'
 import { usePathname } from 'next/navigation'
 import {
   useEffect,
@@ -16,11 +17,12 @@ import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/pr
 import { useT } from '@/lib/i18n/useT'
 import { rotaMaisEspecifica } from '@/lib/navegacao/rota-ativa'
 
-type IconeNome = 'nova' | 'historico' | 'configuracoes' | 'conta' | 'planos'
+type IconeNome = 'dashboard' | 'nova' | 'historico' | 'configuracoes' | 'conta' | 'planos'
 type Controle = 'tema' | 'efeitos' | 'idioma'
 type PerfilMenu = { nome: string; empresa: string }
 
 const ICONES: Record<IconeNome, IconName> = {
+  dashboard: 'layout-dashboard',
   nova: 'plus',
   historico: 'history',
   configuracoes: 'sliders-horizontal',
@@ -55,6 +57,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
   const shellRef = useRef<HTMLDivElement>(null)
 
   const itens = useMemo(() => [
+    { href: '/', rotulo: t('homeTitulo'), icone: 'dashboard' as const, titulo: t('homeTitulo') },
     { href: '/visitas/nova', rotulo: t('homeAcao'), icone: 'nova' as const, titulo: t('visitaTitulo') },
     { href: '/visitas', rotulo: t('historicoHome'), icone: 'historico' as const, titulo: t('historicoTitulo') },
     { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'configuracoes' as const, titulo: t('configTitulo') },
@@ -133,7 +136,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
       },
       {
         id: 'efeitos',
-        label: t('movimento'),
+        label: t('efeitos'),
         opcoes: movimentos,
         selecionado: preferencias.movimento,
         escolher: (valor) => atualizar({ movimento: valor as Movimento }),
@@ -224,7 +227,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     return (
       <nav className={mobile ? 'app-mobile-nav' : 'app-sidebar-nav'} aria-label={t('appNome')}>
         {!mobile && <p className="app-sidebar-label">{t('homeEyebrow')}</p>}
-        {itens.slice(0, 2).map((item) => {
+        {itens.slice(0, 3).map((item) => {
           const ativo = rotaAtiva === item.href
           return (
             <Link
@@ -239,7 +242,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
           )
         })}
         {!mobile && <p className="app-sidebar-label app-sidebar-label-account">{t('contaTitulo')}</p>}
-        {itens.slice(2).map((item) => {
+        {itens.slice(3).map((item) => {
           const ativo = rotaAtiva === item.href
           return (
             <Link
@@ -288,6 +291,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         </header>
         <div className="app-page-content">{children}</div>
       </div>
+      <AlertasDemo />
     </div>
   )
 }

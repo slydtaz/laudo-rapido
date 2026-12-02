@@ -94,8 +94,8 @@ export default function PlanosPage() {
       </section>
 
       <footer className="plans-footer-links">
-        <Link href="/termos" className="link">{t('legalRodapeTermos')}</Link>
-        <Link href="/privacidade" className="link">{t('legalRodapePrivacidade')}</Link>
+        <Link href="/documentos?doc=termos" className="link">{t('legalRodapeTermos')}</Link>
+        <Link href="/documentos?doc=privacidade" className="link">{t('legalRodapePrivacidade')}</Link>
       </footer>
     </main>
   )

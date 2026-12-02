@@ -114,6 +114,7 @@ export default function FormularioRegistro() {
                 required
                 autoComplete="name"
                 className="input"
+                placeholder={t('registroNomePlaceholder')}
               />
             </div>
 
@@ -129,6 +130,7 @@ export default function FormularioRegistro() {
                 required
                 autoComplete="organization"
                 className="input"
+                placeholder={t('registroEmpresaPlaceholder')}
               />
             </div>
 
@@ -144,6 +146,7 @@ export default function FormularioRegistro() {
                 required
                 autoComplete="email"
                 className="input"
+                placeholder={t('registroEmailPlaceholder')}
               />
             </div>
 
@@ -160,6 +163,7 @@ export default function FormularioRegistro() {
                 minLength={8}
                 autoComplete="new-password"
                 className="input"
+                placeholder={t('registroSenhaPlaceholder')}
               />
             </div>
 

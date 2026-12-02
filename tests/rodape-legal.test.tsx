@@ -7,9 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConfiguracoesPage from '@/app/(app)/configuracoes/page'
 import PlanosPage from '@/app/(app)/planos/page'
 import PaginaConta from '@/app/(app)/conta/page'
-import PaginaCookies from '@/app/(publico)/cookies/page'
-import PaginaPrivacidade from '@/app/(publico)/privacidade/page'
-import PaginaTermos from '@/app/(publico)/termos/page'
+import DocumentosLegaisPage from '@/app/(publico)/documentos/page'
 import NavegacaoApp from '@/components/NavegacaoApp'
 import FormularioLogin from '@/app/(publico)/login/FormularioLogin'
 import ProvedorPreferencias, { usePreferencias } from '@/components/ProvedorPreferencias'
@@ -42,6 +40,7 @@ function comProvedores(conteudo: React.ReactNode) {
 
 beforeEach(() => {
   window.localStorage.clear()
+  window.history.replaceState({}, '', '/')
 })
 
 afterEach(() => {
@@ -62,9 +61,9 @@ describe('rodapé legal global', () => {
 
     const rodape = screen.getByRole('contentinfo')
     for (const [rotulo, href] of [
-      ['Privacidade', '/privacidade'],
-      ['Termos de Uso', '/termos'],
-      ['Cookies', '/cookies'],
+      ['Privacidade', '/documentos?doc=privacidade'],
+      ['Termos de Uso', '/documentos?doc=termos'],
+      ['Cookies', '/documentos?doc=cookies'],
     ]) {
       expect(within(rodape).getByRole('link', { name: rotulo }).getAttribute('href')).toBe(href)
     }
@@ -84,10 +83,10 @@ describe('rodapé legal global', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Alternar para inglês' }))
 
     expect((await screen.findByRole('link', { name: 'Privacy' })).getAttribute('href')).toBe(
-      '/privacidade',
+      '/documentos?doc=privacidade',
     )
-    expect(screen.getByRole('link', { name: 'Terms of Use' }).getAttribute('href')).toBe('/termos')
-    expect(screen.getByRole('link', { name: 'Cookies' }).getAttribute('href')).toBe('/cookies')
+    expect(screen.getByRole('link', { name: 'Terms of Use' }).getAttribute('href')).toBe('/documentos?doc=termos')
+    expect(screen.getByRole('link', { name: 'Cookies' }).getAttribute('href')).toBe('/documentos?doc=cookies')
     expect(screen.getByText(/prevails in case of conflict/i)).toBeTruthy()
     expect(screen.queryByText(AVISO_PTBR)).toBeNull()
   })
@@ -99,10 +98,11 @@ describe('links contextuais de privacidade', () => {
 
     expect(screen.getByText(/condição de uso/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe(
-      '/privacidade',
+      '/documentos?doc=privacidade',
     )
-    expect(screen.getByRole('link', { name: 'Termos de Uso' }).getAttribute('href')).toBe('/termos')
+    expect(screen.getByRole('link', { name: 'Termos de Uso' }).getAttribute('href')).toBe('/documentos?doc=termos')
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    expect(screen.getByLabelText('E-mail').getAttribute('placeholder')).toBe('exemplo@gmail.com')
     expect(screen.getByRole('link', { name: 'Voltar ao início' }).getAttribute('href')).toBe('/')
     expect(screen.getByRole('link', { name: 'Planos' }).getAttribute('href')).toBe('/planos')
   })
@@ -111,9 +111,9 @@ describe('links contextuais de privacidade', () => {
     render(comProvedores(createElement(PlanosPage)))
 
     expect(screen.getByText('Valores de referência. Nenhuma cobrança é feita nesta versão.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Termos de Uso' }).getAttribute('href')).toBe('/termos')
+    expect(screen.getByRole('link', { name: 'Termos de Uso' }).getAttribute('href')).toBe('/documentos?doc=termos')
     expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe(
-      '/privacidade',
+      '/documentos?doc=privacidade',
     )
   })
 
@@ -138,7 +138,7 @@ describe('links contextuais de privacidade', () => {
       expect(container.textContent).toContain('Não existe exportação ou exclusão self-service')
       expect(container.textContent).toContain('macedoartur1250@gmail.com')
       expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe(
-        '/privacidade',
+        '/documentos?doc=privacidade',
       )
       unmount()
     }
@@ -146,36 +146,27 @@ describe('links contextuais de privacidade', () => {
 })
 
 
-describe('navegação das páginas jurídicas', () => {
-  const documentos = [
-    { nome: 'privacidade', Pagina: PaginaPrivacidade, atual: '/privacidade' },
-    { nome: 'termos', Pagina: PaginaTermos, atual: '/termos' },
-    { nome: 'cookies', Pagina: PaginaCookies, atual: '/cookies' },
-  ]
+describe('navegação dos documentos legais em uma única página', () => {
+  it('alterna privacidade, termos e cookies sem sair da rota e mostra atalhos do app', () => {
+    const { container } = render(comProvedores(createElement(DocumentosLegaisPage)))
+    const nav = screen.getByRole('tablist', { name: 'Documentos legais' })
 
-  for (const { nome, Pagina, atual } of documentos) {
-    it(`mostra as três abas no topo de ${nome} e destaca a página atual`, () => {
-      const { container } = render(comProvedores(createElement(Pagina)))
-      const nav = screen.getByRole('navigation', { name: 'Documentos legais' })
-      const principal = container.querySelector('main')
+    expect(within(nav).getAllByRole('tab')).toHaveLength(3)
+    expect(screen.getByRole('heading', { name: 'Política de Privacidade' })).toBeTruthy()
+    expect(within(nav).getByRole('tab', { name: 'Privacidade' }).getAttribute('aria-selected')).toBe('true')
 
-      expect(within(nav).getAllByRole('link')).toHaveLength(3)
-      for (const [rotulo, href] of [
-        ['Privacidade', '/privacidade'],
-        ['Termos de Uso', '/termos'],
-        ['Cookies', '/cookies'],
-      ]) {
-        const link = within(nav).getByRole('link', { name: rotulo })
-        expect(link.getAttribute('href')).toBe(href)
-        expect(link.classList.contains('legal-document-link')).toBe(true)
-        expect(link.getAttribute('aria-current')).toBe(href === atual ? 'page' : null)
-      }
+    fireEvent.click(within(nav).getByRole('tab', { name: 'Termos de Uso' }))
+    expect(screen.getByRole('heading', { name: 'Termos de Uso' })).toBeTruthy()
+    expect(within(nav).getByRole('tab', { name: 'Termos de Uso' }).getAttribute('aria-selected')).toBe('true')
 
-      expect(principal?.children[1]).toBe(nav)
-    })
-  }
+    fireEvent.click(within(nav).getByRole('tab', { name: 'Cookies' }))
+    expect(screen.getByRole('heading', { name: 'Política de Cookies' })).toBeTruthy()
+    expect(within(nav).getByRole('tab', { name: 'Cookies' }).getAttribute('aria-selected')).toBe('true')
+    expect(window.location.pathname).toBe('/')
+    expect(container.querySelector('.legal-app-links a[href="/"]')).toBeTruthy()
+    expect(container.querySelector('.legal-page-quick-links a[href="/"]')).toBeTruthy()
+  })
 })
-
 
 describe('IDs dos controles responsivos', () => {
   it('mantém IDs únicos nos menus desktop e mobile mesmo quando abertos', () => {
@@ -187,6 +178,7 @@ describe('IDs dos controles responsivos', () => {
       createElement(NavegacaoApp, null, createElement('div', null, 'Conteúdo')),
     ))
 
+    expect(container.querySelector('.app-sidebar-nav a[href="/"]')?.textContent).toContain('Visitas técnicas, do campo ao laudo.')
     const controles = [...container.querySelectorAll<HTMLElement>('[aria-controls^="app-menu-"]')]
     const referencias = controles.map((controle) => controle.getAttribute('aria-controls'))
     expect(controles).toHaveLength(6)
