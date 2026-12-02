@@ -23,7 +23,7 @@ describe('telas de produto em modo apenas visual', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
     fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
     expect(screen.getByRole('heading', { name: 'Revisar antes de salvar' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Salvar laudo/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Salvar laudo/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('encaminha a exclusão para revisão e mantém compartilhamento desabilitado sem backend', () => {
@@ -31,7 +31,7 @@ describe('telas de produto em modo apenas visual', () => {
     expect(screen.getByRole('link', { name: /Revisar dados e continuar/ }).getAttribute('href')).toBe('/conta/excluir/revisao')
     expect(screen.queryByRole('button', { name: /Solicitar exclusão/ })).toBeNull()
     rerender(<LaudosDesign screen="share" />)
-    expect(screen.getByRole('button', { name: /Enviar convite/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Enviar convite/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('aplica Shine à ação de criar laudo e Pushable ao avanço do formulário', () => {
@@ -48,6 +48,6 @@ describe('telas de produto em modo apenas visual', () => {
     expect(screen.getByRole('dialog', { name: 'Preparar arquivo' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('button', { name: /Gerar arquivo/ })).toBeDisabled()
+    expect((screen.getByRole('button', { name: /Gerar arquivo/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
