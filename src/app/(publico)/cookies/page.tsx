@@ -1,5 +1,4 @@
-import Link from 'next/link'
-import Icon from '@/components/Icon'
+import NavegacaoDocumentosLegais from '@/components/NavegacaoDocumentosLegais'
 
 import { DOCUMENTOS } from '@/lib/legal/conteudo'
 
