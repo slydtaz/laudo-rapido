@@ -280,7 +280,7 @@
     content: '';
     position: fixed;
     inset: -18rem;
-    z-index: -1;
+    z-index: 0;
     pointer-events: none;
     opacity: 0.82;
     background:
@@ -2075,3 +2075,168 @@
   .account-main-column, .account-side-column, .settings-main-column, .settings-side-column { gap: 12px; }
   .account-profile-card { min-height: 76px; }
 }
+
+
+/* Correções visuais da rodada 2026-12: movimento contínuo, fundo visível e mobile legível. */
+@property --lr-edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* A faixa luminosa completa uma volta contínua, sem saltar entre quatro pontos. */
+@keyframes lr-edge-orbit {
+  to { --lr-edge-angle: 360deg; }
+}
+
+@layer base {
+  body > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    background: transparent;
+    background-color: transparent;
+    animation: lr-edge-orbit 4.2s linear infinite;
+    will-change: auto;
+  }
+
+  .btn-primary::after {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    box-sizing: border-box;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--lr-edge-angle),
+      transparent 0deg 294deg,
+      rgb(255 255 255 / 10%) 318deg,
+      rgb(255 255 255 / 96%) 344deg,
+      transparent 360deg
+    );
+    content: '';
+    pointer-events: none;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: transparent;
+    background-color: transparent;
+  }
+
+  .btn-primary:hover:not(:disabled)::after {
+    background: linear-gradient(#fff, #fff);
+    animation: none;
+  }
+
+  .btn-primary:disabled::after { display: none; }
+
+  /* Remove o risco vertical antigo dos itens ativos. A seleção passa a ser feita pelo fundo. */
+  .app-sidebar-nav .app-nav-link::after,
+  .app-sidebar-nav .app-nav-link.is-active::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  .app-sidebar-nav .app-nav-link.is-active,
+  .app-mobile-nav .app-nav-link.is-active {
+    border-color: color-mix(in srgb, var(--brand) 25%, var(--line));
+    background: color-mix(in srgb, var(--brand) 13%, var(--surface));
+    box-shadow: none;
+    transition: background-color 240ms cubic-bezier(.22,1,.36,1), border-color 240ms ease, color 180ms ease;
+  }
+
+  /* Scroll reveal progressivo. CSS view-timeline não bloqueia o conteúdo em navegadores antigos. */
+  @keyframes lr-scroll-entry {
+    from { opacity: .35; transform: translate3d(0, 18px, 0); filter: blur(2px); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  }
+
+  @supports (animation-timeline: view()) {
+    main > header,
+    main > section,
+    main > div > section,
+    .home-dashboard > *,
+    .account-main-column > *,
+    .account-side-column > *,
+    .settings-main-column > *,
+    .settings-side-column > *,
+    .plans-grid > * {
+      animation-name: lr-scroll-entry;
+      animation-duration: 620ms;
+      animation-timing-function: cubic-bezier(.22,1,.36,1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 36%;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .app-mobile-nav .app-nav-link {
+      min-height: 48px;
+      padding-inline: 12px;
+      font-size: 12px;
+    }
+
+    .app-profile-copy strong,
+    .app-profile-copy small,
+    .app-breadcrumb {
+      font-size: 12px;
+    }
+
+    .account-profile-main > p:not(.account-kicker) { font-size: 13px; }
+    .account-kicker,
+    .settings-kicker,
+    .plans-card-kicker { font-size: 10px; }
+    .account-status { min-height: 26px; font-size: 10px; }
+    .account-provider-label { font-size: 12px; }
+    .account-card-heading h2,
+    .settings-side-heading h2 { font-size: 16px; }
+    .account-side-heading h2 { font-size: 14px; }
+    .account-side-heading p,
+    .account-field-hint,
+    .account-form-footer > p,
+    .settings-side-hint { font-size: 12px; }
+
+    .account-form-grid .input,
+    .input,
+    .textarea,
+    .select { min-height: 48px; font-size: 16px; }
+
+    .legal-section-card h2 { font-size: 16px; }
+    .legal-section-paragraph { font-size: 14px; line-height: 1.7; }
+    .legal-app-brand { font-size: 13px; }
+    .legal-app-links a { min-height: 44px; padding-inline: 10px; font-size: 12px; }
+
+    .alert-demo-option strong { font-size: 12px; }
+    .alert-demo-option small { font-size: 11px; }
+    .app-control-option { min-height: 44px; font-size: 13px; }
+    .account-info-row { font-size: 12px; }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .btn,
+    .app-nav-link,
+    .app-control-button,
+    .app-control-option,
+    [role='tab'],
+    .legal-app-links a {
+      min-height: 48px;
+      touch-action: manipulation;
+    }
+
+    .btn:active,
+    .app-nav-link:active,
+    .app-control-button:active { transform: none; }
+  }
+}
+
+/* A preferência de movimento do site continua sendo a fonte de verdade. */
+[data-motion='reduzido'] .btn-primary::after { display: none; }
