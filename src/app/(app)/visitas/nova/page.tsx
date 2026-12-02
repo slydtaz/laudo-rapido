@@ -265,7 +265,7 @@ export default function NovaVisitaPage() {
         <div className="new-visit-heading-actions">
           <span className="new-visit-local-badge">
             <span aria-hidden="true" />
-            {t('visitaSalvar')}
+            {t('visitaCapturaPronta')}
           </span>
           <Link href="/visitas" className="btn btn-ghost new-visit-history-link">
             {t('historicoTitulo')}
@@ -280,7 +280,7 @@ export default function NovaVisitaPage() {
               <p className="new-visit-section-kicker">01 / 03</p>
               <h2>{t('visitaTitulo')}</h2>
             </div>
-            <span>{t('visitaAguarde')}</span>
+            <span>{t('visitaCamposObrigatorios')}</span>
           </div>
 
           <div className="new-visit-fields">
@@ -309,7 +309,7 @@ export default function NovaVisitaPage() {
                 id="tipo"
                 value={tipo}
                 onChange={(event) => setRascunho((atual) => ({ ...atual, tipo: event.target.value }))}
-                required
+                required={!modeloId}
                 className="input"
                 placeholder={t('visitaTipoPlaceholder')}
               />
@@ -460,11 +460,11 @@ export default function NovaVisitaPage() {
             </div>
 
             <div className="new-visit-queue-row">
-              <span>{t('visitaPendentes', { n: '' }).trim()}</span>
+              <span>{t('visitaFilaPendentes')}</span>
               <strong>{new Intl.NumberFormat().format(pendentes)}</strong>
             </div>
             <div className="new-visit-queue-row">
-              <span>{t('visitaLinks')}</span>
+              <span>{t('visitaFilaEntregues')}</span>
               <strong>{new Intl.NumberFormat().format(entregas.length)}</strong>
             </div>
 
