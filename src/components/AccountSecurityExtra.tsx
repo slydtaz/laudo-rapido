@@ -27,7 +27,7 @@ function Header({ title, description }: { title: string; description: string }) 
 
 function SubNavigation({ current }: { current: SecurityScreen }) {
   return (
-    <nav className="account-flow-nav" aria-label="Páginas de segurança">
+    <nav className="account-flow-nav" aria-label="Páginas de segurança" data-active-index={SECURITY_NAV.findIndex((item) => item.screen === current)}>
       {SECURITY_NAV.map((item) => (
         <Link
           key={item.screen}
