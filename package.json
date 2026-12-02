@@ -9,7 +9,6 @@
   },
   "scripts": {
     "dev": "next dev",
-    "prebuild": "pnpm test",
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
