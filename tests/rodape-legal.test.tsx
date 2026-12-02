@@ -10,6 +10,7 @@ import PaginaConta from '@/app/(app)/conta/page'
 import PaginaCookies from '@/app/(publico)/cookies/page'
 import PaginaPrivacidade from '@/app/(publico)/privacidade/page'
 import PaginaTermos from '@/app/(publico)/termos/page'
+import NavegacaoApp from '@/components/NavegacaoApp'
 import FormularioLogin from '@/app/(publico)/login/FormularioLogin'
 import ProvedorPreferencias, { usePreferencias } from '@/components/ProvedorPreferencias'
 import RodapeLegal from '@/components/RodapeLegal'
@@ -17,6 +18,7 @@ import ToastProvider from '@/components/ToastProvider'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/',
 }))
 
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
@@ -153,14 +155,14 @@ describe('navegação das páginas jurídicas', () => {
 
   for (const { nome, Pagina, atual } of documentos) {
     it(`mostra as três abas no topo de ${nome} e destaca a página atual`, () => {
-      const { container } = render(createElement(Pagina))
+      const { container } = render(comProvedores(createElement(Pagina)))
       const nav = screen.getByRole('navigation', { name: 'Documentos legais' })
       const principal = container.querySelector('main')
 
       expect(within(nav).getAllByRole('link')).toHaveLength(3)
       for (const [rotulo, href] of [
         ['Privacidade', '/privacidade'],
-        ['Termos de uso', '/termos'],
+        ['Termos de Uso', '/termos'],
         ['Cookies', '/cookies'],
       ]) {
         const link = within(nav).getByRole('link', { name: rotulo })
@@ -172,4 +174,28 @@ describe('navegação das páginas jurídicas', () => {
       expect(principal?.children[1]).toBe(nav)
     })
   }
+})
+
+
+describe('IDs dos controles responsivos', () => {
+  it('mantém IDs únicos nos menus desktop e mobile mesmo quando abertos', () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+      nome: 'Ana',
+      empresa: 'Climatizar',
+    })))
+    const { container } = render(comProvedores(
+      createElement(NavegacaoApp, null, createElement('div', null, 'Conteúdo')),
+    ))
+
+    const controles = [...container.querySelectorAll<HTMLElement>('[aria-controls^="app-menu-"]')]
+    const referencias = controles.map((controle) => controle.getAttribute('aria-controls'))
+    expect(controles).toHaveLength(6)
+    expect(new Set(referencias).size).toBe(6)
+
+    fireEvent.click(container.querySelector('[aria-controls="app-menu-mobile-tema"]') as HTMLElement)
+    const menus = [...container.querySelectorAll<HTMLElement>('[id^="app-menu-"]')]
+    const ids = menus.map((menu) => menu.id)
+    expect(menus).toHaveLength(2)
+    expect(new Set(ids).size).toBe(2)
+  })
 })
