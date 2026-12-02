@@ -276,134 +276,157 @@ export default function ConfiguracoesPage() {
   }
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
+    <main className="settings-page">
+      <header className="settings-page-heading">
+        <div>
           <p className="eyebrow">{t('appNome')}</p>
           <h1>{t('configTitulo')}</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted">
-            {t('configSubtitulo')}
-          </p>
+          <p>{t('configSubtitulo')}</p>
         </div>
-        <Link href="/" className="btn btn-ghost">
+        <Link href="/" className="btn btn-ghost settings-home-link">
           {t('voltarInicio')}
         </Link>
       </header>
 
-      <form
-        onSubmit={(evento) => evento.preventDefault()}
-        className="card reveal space-y-8 p-5 sm:p-8"
-      >
-        <Secao titulo={t('tema')}>
-          <Grupo
-            titulo={t('tema')}
-            valor={preferencias.tema}
-            aoEscolher={(tema) => mudar({ tema })}
-            opcoes={[
-              { valor: 'claro', rotulo: t('configTemaClaro') },
-              { valor: 'escuro', rotulo: t('configTemaEscuro') },
-              { valor: 'sistema', rotulo: t('configTemaSistema') },
-            ]}
-          />
-          <Grupo
-            titulo={t('tamanhoTexto')}
-            valor={preferencias.tamanhoTexto}
-            aoEscolher={(tamanhoTexto) => mudar({ tamanhoTexto })}
-            opcoes={[
-              { valor: 'normal', rotulo: t('configTextoNormal') },
-              { valor: 'grande', rotulo: t('configTextoGrande') },
-              { valor: 'extra', rotulo: t('configTextoExtra') },
-            ]}
-          />
-        </Secao>
-
-        <div className="divider" />
-
-        <Secao titulo={t('idioma')}>
-          <label htmlFor="idioma" className="label">
-            {t('idioma')}
-          </label>
-          <select
-            id="idioma"
-            className="select"
-            value={preferencias.idioma}
-            onChange={(evento) => {
-              const idioma = evento.target.value as Preferencias['idioma']
-              mudar({ idioma })
-            }}
+      <div className="settings-layout">
+        <div className="settings-main-column">
+          <form
+            onSubmit={(evento) => evento.preventDefault()}
+            className="settings-preferences-card"
           >
-            {IDIOMAS.map((idioma) => (
-              <option key={idioma.codigo} value={idioma.codigo}>
-                {idioma.nome}
-              </option>
-            ))}
-          </select>
-        </Secao>
-
-        <div className="divider" />
-
-        <Secao titulo={t('movimento')}>
-          <Grupo
-            titulo={t('movimento')}
-            valor={preferencias.movimento}
-            aoEscolher={(movimento) => mudar({ movimento })}
-            opcoes={[
-              { valor: 'completo', rotulo: t('configMovimentoCompleto') },
-              { valor: 'reduzido', rotulo: t('configMovimentoReduzido') },
-            ]}
-          />
-
-          <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-4">
-            <input
-              id="autoSync"
-              type="checkbox"
-              checked={preferencias.autoSync}
-              onChange={(evento) => mudar({ autoSync: evento.target.checked })}
-              className="size-11 shrink-0 accent-[var(--brand)]"
-            />
-            <div className="space-y-1">
-              <label htmlFor="autoSync" className="font-medium">
-                {t('autoSync')}
-              </label>
-              <p className="text-xs leading-relaxed text-muted">
-                {t('configAutoSyncDica')}
-              </p>
+            <div className="settings-section-heading">
+              <div>
+                <p className="settings-kicker">01 / 02</p>
+                <h2>{t('configPersonalizacaoTitulo')}</h2>
+                <p>{t('configPersonalizacaoDica')}</p>
+              </div>
+              <span>{t('configPreferenciasDispositivo')}</span>
             </div>
-          </div>
-        </Secao>
-      </form>
 
-      <EditorConteudo />
+            <Secao titulo={t('tema')}>
+              <Grupo
+                titulo={t('tema')}
+                valor={preferencias.tema}
+                aoEscolher={(tema) => mudar({ tema })}
+                opcoes={[
+                  { valor: 'claro', rotulo: t('configTemaClaro') },
+                  { valor: 'escuro', rotulo: t('configTemaEscuro') },
+                  { valor: 'sistema', rotulo: t('configTemaSistema') },
+                ]}
+              />
+              <Grupo
+                titulo={t('tamanhoTexto')}
+                valor={preferencias.tamanhoTexto}
+                aoEscolher={(tamanhoTexto) => mudar({ tamanhoTexto })}
+                opcoes={[
+                  { valor: 'normal', rotulo: t('configTextoNormal') },
+                  { valor: 'grande', rotulo: t('configTextoGrande') },
+                  { valor: 'extra', rotulo: t('configTextoExtra') },
+                ]}
+              />
+            </Secao>
 
-      <section className="card reveal space-y-4 p-5 sm:p-8" aria-label={t('configSessao')}>
-        <Secao titulo={t('configSessao')}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="max-w-md text-sm leading-relaxed text-muted">
-              {t('configSairDica')}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link href="/conta" className="link inline-flex min-h-11 items-center">
-                {t('contaLinkConfig')}
-              </Link>
-              <button type="button" onClick={sair} className="btn btn-soft min-h-11">
-                {t('configSair')}
-              </button>
+            <div className="divider" />
+
+            <Secao titulo={t('idioma')}>
+              <label htmlFor="idioma" className="label">{t('idioma')}</label>
+              <select
+                id="idioma"
+                className="select"
+                value={preferencias.idioma}
+                onChange={(evento) => mudar({ idioma: evento.target.value as Preferencias['idioma'] })}
+              >
+                {IDIOMAS.map((idioma) => (
+                  <option key={idioma.codigo} value={idioma.codigo}>{idioma.nome}</option>
+                ))}
+              </select>
+            </Secao>
+
+            <div className="divider" />
+
+            <Secao titulo={t('movimento')}>
+              <Grupo
+                titulo={t('movimento')}
+                valor={preferencias.movimento}
+                aoEscolher={(movimento) => mudar({ movimento })}
+                opcoes={[
+                  { valor: 'completo', rotulo: t('configMovimentoCompleto') },
+                  { valor: 'reduzido', rotulo: t('configMovimentoReduzido') },
+                ]}
+              />
+              <div className="settings-auto-sync">
+                <input
+                  id="autoSync"
+                  type="checkbox"
+                  checked={preferencias.autoSync}
+                  onChange={(evento) => mudar({ autoSync: evento.target.checked })}
+                />
+                <div>
+                  <label htmlFor="autoSync">{t('autoSync')}</label>
+                  <p>{t('configAutoSyncDica')}</p>
+                </div>
+              </div>
+            </Secao>
+          </form>
+
+          <div className="settings-content-wrap">
+            <div className="settings-section-heading">
+              <div>
+                <p className="settings-kicker">02 / 02</p>
+                <h2>{t('configConteudo')}</h2>
+                <p>{t('configConteudoDescricao')}</p>
+              </div>
+              <span>{t('configCompartilhado')}</span>
             </div>
+            <EditorConteudo />
           </div>
-        </Secao>
-      </section>
+        </div>
 
-      <section className="card reveal space-y-3 p-5 sm:p-8">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">
-          {t('configPrivacidadeTitulo')}
-        </h2>
-        <p className="text-sm leading-relaxed text-muted">
-          {t('configPrivacidadeTexto')}{' '}
-          <Link href="/privacidade" className="link">
-            {t('legalRodapePrivacidade')}
-          </Link>
-        </p>
-      </section>
+        <aside className="settings-side-column">
+          <section className="settings-side-card settings-preview-card">
+            <div className="settings-side-heading">
+              <div>
+                <p className="settings-kicker">{t('configPreview')}</p>
+                <h2>{t('configPreviewTitulo')}</h2>
+              </div>
+              <span className="settings-preview-status">{t('configPreferenciaAtiva')}</span>
+            </div>
+            <div className="settings-live-preview" data-theme={preferencias.tema} data-text-size={preferencias.tamanhoTexto}>
+              <div className="settings-preview-windowbar">
+                <span />
+                <span />
+                <span />
+                <small>{t('appNome')}</small>
+              </div>
+              <div className="settings-preview-content">
+                <p>{t('homeEyebrow')}</p>
+                <h3>{t('homeTitulo')}</h3>
+                <span>{t('homeSubtitulo')}</span>
+                <b>{t('homeAcao')}</b>
+              </div>
+            </div>
+            <p className="settings-side-hint">{t('configPreviewDica')}</p>
+          </section>
+
+          <section className="settings-side-card">
+            <div className="settings-side-heading">
+              <div>
+                <h2>{t('configSessao')}</h2>
+                <p>{t('configSairDica')}</p>
+              </div>
+            </div>
+            <div className="settings-session-actions">
+              <Link href="/conta" className="account-side-link">{t('contaLinkConfig')} <span aria-hidden="true">→</span></Link>
+              <button type="button" onClick={sair} className="btn btn-soft min-h-11">{t('configSair')}</button>
+            </div>
+          </section>
+
+          <section className="settings-side-card">
+            <p className="settings-kicker">{t('configPrivacidadeTitulo')}</p>
+            <p className="settings-side-hint">{t('configPrivacidadeTexto')}</p>
+            <Link href="/privacidade" className="account-side-link">{t('legalRodapePrivacidade')} <span aria-hidden="true">→</span></Link>
+          </section>
+        </aside>
+      </div>
     </main>
   )
-}

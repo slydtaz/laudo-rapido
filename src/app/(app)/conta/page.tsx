@@ -25,6 +25,7 @@ export default function PaginaConta() {
   const [empresa, setEmpresa] = useState('')
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
+  const [confirmarSenha, setConfirmarSenha] = useState('')
 
   useEffect(() => {
     void (async () => {
@@ -71,6 +72,10 @@ export default function PaginaConta() {
 
   async function alterarSenha(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    if (senhaNova !== confirmarSenha) {
+      avisar(t('contaSenhaDiferente'), 'erro')
+      return
+    }
     await executarOtimista({
       aplicar: () => undefined,
       executar: async () => {
@@ -88,6 +93,7 @@ export default function PaginaConta() {
         }
         setSenhaAtual('')
         setSenhaNova('')
+        setConfirmarSenha('')
         // A conta passou a ter senha: o campo "atual" precisa aparecer já.
         setPerfil((anterior) => (anterior ? { ...anterior, provedor: 'senha' } : anterior))
         avisar(t('contaSalvo'), 'info')
@@ -97,131 +103,216 @@ export default function PaginaConta() {
   }
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
+    <main className="account-page">
+      <header className="account-page-heading">
+        <div>
           <p className="eyebrow">{t('appNome')}</p>
           <h1>{t('contaTitulo')}</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted">{t('contaSubtitulo')}</p>
+          <p>{t('contaSubtitulo')}</p>
         </div>
-        <Link href="/configuracoes" className="btn btn-ghost">
+        <Link href="/configuracoes" className="btn btn-ghost account-settings-link">
           {t('configuracoes')}
         </Link>
       </header>
 
       {carregando && (
-        <p role="status" className="card p-6 text-sm text-muted">
+        <p role="status" className="card account-loading">
           {t('carregando')}
         </p>
       )}
 
       {perfil && (
-        <>
-          <section className="card reveal space-y-3 p-5 sm:p-8" aria-label={t('contaTitulo')}>
-            <p className="text-sm font-semibold">{perfil.nome}</p>
-            <p className="text-sm text-muted">{perfil.email}</p>
-            <p className="text-sm text-muted">{perfil.empresa}</p>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong">
-              {perfil.verificado ? t('contaVerificado') : t('contaNaoVerificado')}
-            </p>
-            <p className="text-xs text-muted">
-              {perfil.provedor === 'senha' ? t('contaProvedorSenha') : t('contaProvedorGoogle')}
-            </p>
-            <p className="text-xs text-muted">
-              {t('contaCriado', {
-                data: new Date(perfil.criadoEm).toLocaleDateString(),
-              })}
-            </p>
-          </section>
-
-          <form onSubmit={salvarDados} className="card reveal space-y-5 p-5 sm:p-8">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">
-              {t('contaTitulo')}
-            </h2>
-            <div>
-              <label htmlFor="nome" className="label">
-                {t('contaNome')}
-              </label>
-              <input
-                id="nome"
-                className="input"
-                value={nome}
-                onChange={(evento) => setNome(evento.target.value)}
-                required
-                autoComplete="name"
-              />
-            </div>
-            <div>
-              <label htmlFor="empresa" className="label">
-                {t('contaEmpresa')}
-              </label>
-              <input
-                id="empresa"
-                className="input"
-                value={empresa}
-                onChange={(evento) => setEmpresa(evento.target.value)}
-                required
-                autoComplete="organization"
-              />
-            </div>
-            <button type="submit" className="btn btn-primary min-h-11">
-              {t('contaBotaoSalvar')}
-            </button>
-          </form>
-
-          <form onSubmit={alterarSenha} className="card reveal space-y-5 p-5 sm:p-8">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">
-              {t('contaBotaoSenha')}
-            </h2>
-            {perfil.provedor === 'senha' && (
-              <div>
-                <label htmlFor="senhaAtual" className="label">
-                  {t('contaSenhaAtual')}
-                </label>
-                <input
-                  id="senhaAtual"
-                  className="input"
-                  type="password"
-                  value={senhaAtual}
-                  onChange={(evento) => setSenhaAtual(evento.target.value)}
-                  required
-                  autoComplete="current-password"
-                />
+        <div className="account-layout">
+          <div className="account-main-column">
+            <section className="account-profile-card">
+              <div className="account-profile-avatar" aria-hidden="true">
+                {perfil.nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join('').toLocaleUpperCase() || 'LR'}
               </div>
-            )}
-            <div>
-              <label htmlFor="senhaNova" className="label">
-                {t('contaSenhaNova')}
-              </label>
-              <input
-                id="senhaNova"
-                className="input"
-                type="password"
-                value={senhaNova}
-                onChange={(evento) => setSenhaNova(evento.target.value)}
-                required
-                minLength={8}
-                autoComplete="new-password"
-              />
-            </div>
-            <button type="submit" className="btn btn-soft min-h-11">
-              {t('contaBotaoSenha')}
-            </button>
-          </form>
-        </>
-      )}
+              <div className="account-profile-main">
+                <p className="account-kicker">{t('contaTitulo')}</p>
+                <h2>{perfil.nome}</h2>
+                <p>{perfil.email}</p>
+                <div className="account-status-row">
+                  <span className={perfil.verificado ? 'account-status is-verified' : 'account-status is-unverified'}>
+                    <i aria-hidden="true" />
+                    {perfil.verificado ? t('contaVerificado') : t('contaNaoVerificado')}
+                  </span>
+                  <span className="account-provider-label">
+                    {perfil.provedor === 'senha' ? t('contaProvedorSenha') : t('contaProvedorGoogle')}
+                  </span>
+                </div>
+              </div>
+            </section>
 
-      <section className="card reveal space-y-3 p-5 sm:p-8">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">
-          {t('contaPrivacidadeTitulo')}
-        </h2>
-        <p className="text-sm leading-relaxed text-muted">
-          {t('contaPrivacidadeTexto')}{' '}
-          <Link href="/privacidade" className="link">
-            {t('legalRodapePrivacidade')}
-          </Link>
-        </p>
-      </section>
+            <form onSubmit={salvarDados} className="account-form-card">
+              <div className="account-card-heading">
+                <div>
+                  <p className="account-kicker">01 / 02</p>
+                  <h2>{t('contaTitulo')}</h2>
+                </div>
+                <span>{t('contaEmpresa')}</span>
+              </div>
+              <div className="account-form-grid">
+                <div>
+                  <label htmlFor="nome" className="label">{t('contaNome')}</label>
+                  <input
+                    id="nome"
+                    className="input"
+                    value={nome}
+                    onChange={(evento) => setNome(evento.target.value)}
+                    required
+                    autoComplete="name"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="empresa" className="label">{t('contaEmpresa')}</label>
+                  <input
+                    id="empresa"
+                    className="input"
+                    value={empresa}
+                    onChange={(evento) => setEmpresa(evento.target.value)}
+                    required
+                    autoComplete="organization"
+                  />
+                </div>
+                <div className="account-field-full">
+                  <label htmlFor="email-conta" className="label">{t('loginEmail')}</label>
+                  <input
+                    id="email-conta"
+                    className="input"
+                    value={perfil.email}
+                    disabled
+                    readOnly
+                    autoComplete="email"
+                  />
+                  <p className="account-field-hint">{t('contaEmailSomenteLeitura')}</p>
+                </div>
+              </div>
+              <div className="account-form-footer">
+                <p>{t('contaPrivacidadeTexto')}</p>
+                <button type="submit" className="btn btn-primary account-save-button">
+                  {t('contaBotaoSalvar')}
+                </button>
+              </div>
+            </form>
+
+            <form onSubmit={alterarSenha} className="account-form-card">
+              <div className="account-card-heading">
+                <div>
+                  <p className="account-kicker">02 / 02</p>
+                  <h2>{t('contaBotaoSenha')}</h2>
+                </div>
+                <span>{t('contaSenhaNova')}</span>
+              </div>
+              <div className="account-form-grid">
+                {perfil.provedor === 'senha' && (
+                  <div className="account-field-full">
+                    <label htmlFor="senhaAtual" className="label">{t('contaSenhaAtual')}</label>
+                    <input
+                      id="senhaAtual"
+                      className="input"
+                      type="password"
+                      value={senhaAtual}
+                      onChange={(evento) => setSenhaAtual(evento.target.value)}
+                      required
+                      autoComplete="current-password"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="senhaNova" className="label">{t('contaSenhaNova')}</label>
+                  <input
+                    id="senhaNova"
+                    className="input"
+                    type="password"
+                    value={senhaNova}
+                    onChange={(evento) => setSenhaNova(evento.target.value)}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="confirmarSenha" className="label">{t('contaConfirmarSenha')}</label>
+                  <input
+                    id="confirmarSenha"
+                    className="input"
+                    type="password"
+                    value={confirmarSenha}
+                    onChange={(evento) => setConfirmarSenha(evento.target.value)}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                  />
+                </div>
+              </div>
+              <div className="account-form-footer">
+                <p>{t('contaSenhaNovaDica')}</p>
+                <button type="submit" className="btn btn-soft account-save-button">
+                  {t('contaBotaoSenha')}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <aside className="account-side-column">
+            <section className="account-side-card">
+              <div className="account-side-heading">
+                <span className="account-side-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+                  </svg>
+                </span>
+                <div>
+                  <h2>{t('contaMetodoAcesso')}</h2>
+                  <p>{perfil.provedor === 'senha' ? t('contaProvedorSenha') : t('contaProvedorGoogle')}</p>
+                </div>
+              </div>
+              <div className="account-side-status">
+                <div>
+                  <strong>{t('contaVerificado')}</strong>
+                  <small>{t('contaEmailStatusDica')}</small>
+                </div>
+                <span className={perfil.verificado ? 'account-status-pill is-verified' : 'account-status-pill is-unverified'}>
+                  {perfil.verificado ? t('contaVerificado') : t('contaNaoVerificado')}
+                </span>
+              </div>
+            </section>
+
+            <section className="account-side-card">
+              <div className="account-side-heading">
+                <span className="account-side-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3 20 6v5c0 5-3.3 8.4-8 10-4.7-1.6-8-5-8-10V6l8-3Z" />
+                    <path d="m8 12 2.5 2.5L16 9" />
+                  </svg>
+                </span>
+                <div>
+                  <h2>{t('contaPrivacidadeTitulo')}</h2>
+                  <p>{t('contaPrivacidadeTexto')}</p>
+                </div>
+              </div>
+              <Link href="/privacidade" className="account-side-link">
+                {t('legalRodapePrivacidade')}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </section>
+
+            <section className="account-side-card">
+              <p className="account-kicker">{t('contaInformacoesTitulo')}</p>
+              <div className="account-info-row">
+                <span>{t('contaCriado', { data: '' }).replace(/[:\s]+$/, '')}</span>
+                <strong>{new Date(perfil.criadoEm).toLocaleDateString()}</strong>
+              </div>
+              <div className="account-info-row">
+                <span>{t('contaEmpresaVinculada')}</span>
+                <strong>{perfil.empresa}</strong>
+              </div>
+            </section>
+          </aside>
+        </div>
+      )}
     </main>
   )
 }

@@ -18,21 +18,27 @@ export default function PlanosPage() {
   const { configuracao } = useConfiguracao()
 
   return (
-    <main className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-3">
+    <main className="plans-page">
+      <header className="plans-page-heading">
+        <div>
           <p className="eyebrow">{t('appNome')}</p>
-          <h1 className="max-w-2xl">{t('planosTitulo')}</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted">
-            {t('planosSubtitulo')}
-          </p>
+          <h1>{t('planosTitulo')}</h1>
+          <p>{t('planosSubtitulo')}</p>
         </div>
-        <Link href="/" className="btn btn-ghost">
-          {t('voltarInicio')}
-        </Link>
+        <Link href="/" className="btn btn-ghost plans-home-link">{t('voltarInicio')}</Link>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="plans-reference-note" role="note">
+        <span aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5m0-8h.01" />
+          </svg>
+        </span>
+        <p>{t('planosAviso')}</p>
+      </div>
+
+      <section className="plans-grid" aria-label={t('planosTitulo')}>
         {CATALOGO_PLANOS.map((plano, indice) => {
           const sobreposicao = configuracao?.planos?.find(
             (item) => item.id === ID_CONFIG_POR_PLANO[plano.id],
@@ -40,44 +46,34 @@ export default function PlanosPage() {
           return (
             <article
               key={plano.id}
-              className={`card card-lift ${['reveal', 'reveal-2', 'reveal-3', 'reveal-4'][indice]} relative flex flex-col p-5 sm:p-6 ${
-                plano.destaque ? 'border-brand' : ''
-              }`}
+              className={plano.destaque ? 'plans-card is-featured' : 'plans-card'}
             >
-              {plano.destaque && (
-                <span className="chip chip-brand absolute -top-3 right-5">
-                  {t('planoMais')}
-                </span>
-              )}
-              <h2 className="text-lg">{textoPlano(plano, 'nome', sobreposicao, t)}</h2>
-              <p className="mt-4 flex flex-wrap items-baseline gap-1">
-                <span className="font-display text-3xl font-semibold tracking-tight">
-                  {t(plano.preco)}
-                </span>
-                {!plano.semPeriodo && (
-                  <span className="text-sm text-muted">{t('planoPorMes')}</span>
-                )}
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-muted">
-                {textoPlano(plano, 'dica', sobreposicao, t)}
-              </p>
-              <div className="divider my-6" />
-              <ul className="flex-1 space-y-3 text-sm">
-                {textoPlano(plano, 'itens', sobreposicao, t)
-                  .split(';')
-                  .filter(Boolean)
-                  .map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <span aria-hidden="true" className="mt-0.5 font-bold text-success">
-                        ✓
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
+              {plano.destaque && <span className="plans-ribbon">{t('planoMais')}</span>}
+              <div className="plans-card-top">
+                <p className="plans-card-kicker">{t('planosTitulo')}</p>
+                <h2>{textoPlano(plano, 'nome', sobreposicao, t)}</h2>
+                <p className="plans-description">{textoPlano(plano, 'dica', sobreposicao, t)}</p>
+              </div>
+              <div className="plans-price">
+                <strong>{t(plano.preco)}</strong>
+                {!plano.semPeriodo && <span>{t('planoPorMes')}</span>}
+              </div>
+              <div className="plans-included-label">{plano.id === 'gratuito' ? t('planosIncluido') : t('planosIncluiMais')}</div>
+              <ul className="plans-features">
+                {textoPlano(plano, 'itens', sobreposicao, t).split(';').filter(Boolean).map((item) => (
+                  <li key={item}>
+                    <span aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m5 12 4 4L19 6" />
+                      </svg>
+                    </span>
+                    {item}
+                  </li>
+                ))}
               </ul>
               <Link
                 href="/login"
-                className={`btn mt-8 ${plano.destaque ? 'btn-primary' : 'btn-soft'}`}
+                className={plano.destaque ? 'btn btn-primary plans-cta' : 'btn btn-soft plans-cta'}
               >
                 {t('planosCta')}
               </Link>
@@ -86,30 +82,24 @@ export default function PlanosPage() {
         })}
       </section>
 
-      <section className="card space-y-4 p-5 sm:p-8">
-        <h2>{t('planosFaq')}</h2>
-        {FAQ.map(([pergunta, resposta]) => (
-          <details key={pergunta} className="group border-b border-line pb-4 last:border-0">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-medium">
-              {t(pergunta)}
-              <span aria-hidden="true" className="text-brand transition-transform group-open:rotate-45">
-                +
-              </span>
-            </summary>
-            <p className="mt-3 text-sm leading-relaxed text-muted">{t(resposta)}</p>
-          </details>
-        ))}
+      <section className="plans-faq-card">
+        <div className="plans-faq-heading">
+          <p className="plans-card-kicker">{t('planosTitulo')}</p>
+          <h2>{t('planosFaq')}</h2>
+        </div>
+        <div className="plans-faq-list">
+          {FAQ.map(([pergunta, resposta]) => (
+            <details key={pergunta}>
+              <summary>{t(pergunta)}<span aria-hidden="true">+</span></summary>
+              <p>{t(resposta)}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
-      <p className="text-center text-xs leading-relaxed text-muted">{t('planosAviso')}</p>
-      <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-xs text-muted">
-        <Link href="/termos" className="link inline-flex min-h-11 items-center">
-          {t('legalRodapeTermos')}
-        </Link>
-        <Link href="/privacidade" className="link inline-flex min-h-11 items-center">
-          {t('legalRodapePrivacidade')}
-        </Link>
-      </p>
+      <footer className="plans-footer-links">
+        <Link href="/termos" className="link">{t('legalRodapeTermos')}</Link>
+        <Link href="/privacidade" className="link">{t('legalRodapePrivacidade')}</Link>
+      </footer>
     </main>
   )
-}
