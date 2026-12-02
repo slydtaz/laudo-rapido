@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import AssinaturaCanvas from '@/components/AssinaturaCanvas'
@@ -365,10 +366,7 @@ export default function NovaVisitaPage() {
             </div>
             <div className="new-visit-upload">
               <span className="new-visit-upload-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 16V4m-4 4 4-4 4 4" />
-                  <path d="M5 14v5h14v-5" />
-                </svg>
+                <Icon name="upload" size={18} />
               </span>
               <div className="new-visit-upload-copy">
                 <strong>{t('visitaFotos')}</strong>
@@ -392,11 +390,7 @@ export default function NovaVisitaPage() {
                 {fotos.map((foto, indice) => (
                   <li key={`${foto.nome}-${indice}`} className="new-visit-photo-item">
                     <span className="new-visit-photo-mark" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <circle cx="8.5" cy="9" r="1.5" />
-                        <path d="m21 15-5-5L5 20" />
-                      </svg>
+                      <Icon name="image" size={18} />
                     </span>
                     <span className="new-visit-photo-name">{foto.nome}</span>
                     <small>{(foto.blob.size / 1024).toFixed(0)} KB</small>
@@ -452,10 +446,7 @@ export default function NovaVisitaPage() {
                 <p>{t('visitaPendentes', { n: pendentes })}</p>
               </div>
               <span className="new-visit-context-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 7v5h-5M4 17v-5h5" />
-                  <path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3" />
-                </svg>
+                <Icon name="refresh-cw" size={18} />
               </span>
             </div>
 
@@ -509,10 +500,7 @@ export default function NovaVisitaPage() {
 
           <section className="new-visit-offline-tip">
             <span aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12.5 9.5 17 19 7.5" />
-                <path d="M12 3v2M4.9 5l1.4 1.4M3 12h2" />
-              </svg>
+              <Icon name="check-circle" size={18} />
             </span>
             <div>
               <strong>{t('visitaOfflineTitulo')}</strong>
