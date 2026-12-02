@@ -58,8 +58,6 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
   const [hideSensitive, setHideSensitive] = useState(true)
   const [email, setEmail] = useState('')
   const [permission, setPermission] = useState('Leitura')
-  const [confirmation, setConfirmation] = useState('')
-  const [acknowledged, setAcknowledged] = useState(false)
 
   const visibleReports = REPORTS.filter((report) => {
     if (filter === 'Rascunhos') return report.status === 'Rascunho'
@@ -70,7 +68,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
   if (screen === 'list') {
     return (
       <main className="product-page">
-        <PageHeader eyebrow="Área de trabalho" title="Laudos" description="Organize documentos, acompanhe rascunhos e consulte os registros da sua equipe." action={<Link href="/laudos/novo" className="product-button product-button-primary"><Icon name="plus" size={17} /> Criar laudo</Link>} />
+        <PageHeader eyebrow="Área de trabalho" title="Laudos" description="Organize documentos, acompanhe rascunhos e consulte os registros da sua equipe." action={<Link href="/laudos/novo" className="product-button product-button-primary product-button-shine"><Icon name="plus" size={17} /> <span>Criar laudo</span></Link>} />
         <Notice />
         <section className="product-stats" aria-label="Resumo demonstrativo">
           <div className="product-stat"><strong>12</strong><span>Laudos no exemplo</span></div>
@@ -135,7 +133,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
           </>}
           <div className="product-actions">
             <button type="button" className="product-button" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>Voltar etapa</button>
-            {step < 2 && <button type="button" className="product-button product-button-primary" onClick={() => setStep((current) => Math.min(2, current + 1))}>Continuar <Icon name="arrow-right" size={15} /></button>}
+            {step < 2 && <button type="button" className="product-button product-button-primary product-button-pushable" onClick={() => setStep((current) => Math.min(2, current + 1))}>Continuar <Icon name="arrow-right" size={15} /></button>}
           </div>
         </section>
       </main>
@@ -200,32 +198,48 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
   if (screen === 'security') {
     return (
       <main className="product-page">
-        <PageHeader eyebrow="Minha conta" title="Segurança da conta" description="Gerencie métodos de verificação, sessões e recuperação de acesso." action={<Link href="/conta" className="product-button">Voltar à conta</Link>} />
+        <PageHeader eyebrow="Minha conta" title="Segurança da conta" description="Acesse cada camada de proteção, confira sessões e organize a recuperação de acesso." action={<Link href="/conta" className="product-button">Voltar à conta</Link>} />
         <Notice />
         <section className="product-card">
-          <div className="product-security-row"><div className="product-security-copy"><span className="product-card-icon"><Icon name="shield-check" size={19}/></span><div><h2>Aplicativo autenticador</h2><p>Configuração por TOTP, com QR Code, confirmação do primeiro código e códigos de recuperação.</p></div></div><button type="button" className="product-button" disabled>Configurar</button></div>
-          <div className="product-security-row"><div className="product-security-copy"><span className="product-card-icon"><Icon name="file-text" size={19}/></span><div><h2>Código por e-mail</h2><p>Segundo fator enviado para o endereço verificado, com expiração e limite de tentativas.</p></div></div><button type="button" className="product-button" disabled>Ativar</button></div>
-          <div className="product-security-row"><div className="product-security-copy"><span className="product-card-icon"><Icon name="clock-3" size={19}/></span><div><h2>Dispositivos e sessões</h2><p>Consultar sessões abertas, último acesso e encerrar outros dispositivos.</p></div></div><button type="button" className="product-button" disabled>Ver sessões</button></div>
+          <div className="product-security-row">
+            <div className="product-security-copy"><span className="product-card-icon"><Icon name="shield-check" size={19}/></span><div><h2>Aplicativo autenticador</h2><p>Configuração TOTP, QR Code temporário, confirmação e recuperação.</p></div></div>
+            <Link href="/conta/seguranca/autenticador" className="product-button">Configurar <Icon name="arrow-right" size={14}/></Link>
+          </div>
+          <div className="product-security-row">
+            <div className="product-security-copy"><span className="product-card-icon"><Icon name="mail" size={19}/></span><div><h2>Código por e-mail</h2><p>Segundo fator com validade curta, verificação e limite de tentativas.</p></div></div>
+            <Link href="/conta/seguranca/email" className="product-button">Ver método <Icon name="arrow-right" size={14}/></Link>
+          </div>
+          <div className="product-security-row">
+            <div className="product-security-copy"><span className="product-card-icon"><Icon name="clock-3" size={19}/></span><div><h2>Dispositivos e sessões</h2><p>Visualização de acessos ativos e revogação de sessões no servidor.</p></div></div>
+            <Link href="/conta/seguranca/dispositivos" className="product-button">Ver sessões <Icon name="arrow-right" size={14}/></Link>
+          </div>
+          <div className="product-security-row">
+            <div className="product-security-copy"><span className="product-card-icon"><Icon name="key-round" size={19}/></span><div><h2>Códigos de recuperação</h2><p>Alternativa de uso único para recuperar o acesso quando perder o autenticador.</p></div></div>
+            <Link href="/conta/seguranca/recuperacao" className="product-button">Ver recuperação <Icon name="arrow-right" size={14}/></Link>
+          </div>
         </section>
-        <section className="product-card"><h2>Recuperação</h2><p>Códigos de recuperação de uso único e procedimentos de recuperação assistida. A troca de fatores exigirá nova autenticação.</p><button type="button" className="product-button" disabled>Ver opções de recuperação</button></section>
       </main>
     )
   }
 
   return (
     <main className="product-page">
-      <PageHeader eyebrow="Minha conta · privacidade" title="Excluir conta" description="Revise as consequências antes de pedir o encerramento definitivo da sua conta." action={<Link href="/conta" className="product-button">Voltar à conta</Link>} />
+      <PageHeader eyebrow="Minha conta · privacidade" title="Excluir conta" description="Revise as consequências e responsabilidades antes de iniciar um pedido definitivo." action={<Link href="/conta" className="product-button">Voltar à conta</Link>} />
       <Notice />
       <section className="product-danger-card">
-        <h2>Esta ação é permanente após a conclusão</h2>
-        <p>O pedido real deve confirmar sua identidade, verificar se você é responsável por um workspace, oferecer exportação e respeitar os prazos legais de retenção. Os dados de outras pessoas da equipe não podem ser apagados por engano.</p>
+        <h2>Esta ação pode ser irreversível</h2>
+        <p>Antes do encerramento, o servidor deve confirmar sua identidade, verificar workspaces, permitir exportação e aplicar retenções obrigatórias. Dados de outros membros não podem ser apagados por engano.</p>
       </section>
       <section className="product-card">
-        <h2>Antes de continuar</h2>
-        <div className="product-toggle-row"><input id="confirm-export" type="checkbox" checked={acknowledged} onChange={event=>setAcknowledged(event.target.checked)}/><span><strong>Entendi que devo exportar os dados necessários antes de excluir a conta.</strong><small>A exportação real será implementada no backend.</small></span></div>
-        <div className="product-field" style={{marginTop:14}}><label htmlFor="delete-confirmation">Digite EXCLUIR MINHA CONTA para confirmar que leu esta tela</label><input id="delete-confirmation" className="product-input" value={confirmation} onChange={event=>setConfirmation(event.target.value)} placeholder="EXCLUIR MINHA CONTA"/></div>
-        <div className="product-disabled-note">A confirmação visual não executa nenhuma operação. O backend ainda precisa implementar reautenticação, MFA, política de retenção, revogação de sessões e exclusão/anônimização segura.</div>
-        <button type="button" className="product-button product-button-danger" disabled>Solicitar exclusão (backend pendente)</button>
+        <div className="product-stepper" aria-label="Etapas de exclusão">
+          <div className="product-step" aria-current="step"><b>1</b><span>Revisão</span></div>
+          <div className="product-step"><b>2</b><span>Identidade</span></div>
+          <div className="product-step"><b>3</b><span>Solicitação</span></div>
+        </div>
+        <h2>O processo começa por uma revisão</h2>
+        <p>Confira seus documentos, anexos, membros de workspace e informações que podem exigir retenção antes de avançar.</p>
+        <div className="product-disabled-note">Esta prévia não consulta seus dados e não cria pedido de exclusão.</div>
+        <Link href="/conta/excluir/revisao" className="product-button product-button-primary product-button-shine"><Icon name="clipboard-list" size={16}/> <span>Revisar dados e continuar</span></Link>
       </section>
     </main>
   )
