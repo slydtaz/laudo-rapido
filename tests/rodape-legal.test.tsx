@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConfiguracoesPage from '@/app/(app)/configuracoes/page'
 import PlanosPage from '@/app/(app)/planos/page'
 import PaginaConta from '@/app/(app)/conta/page'
+import PaginaCookies from '@/app/(publico)/cookies/page'
+import PaginaPrivacidade from '@/app/(publico)/privacidade/page'
+import PaginaTermos from '@/app/(publico)/termos/page'
 import FormularioLogin from '@/app/(publico)/login/FormularioLogin'
 import ProvedorPreferencias, { usePreferencias } from '@/components/ProvedorPreferencias'
 import RodapeLegal from '@/components/RodapeLegal'
@@ -138,4 +141,35 @@ describe('links contextuais de privacidade', () => {
       unmount()
     }
   })
+})
+
+
+describe('navegação das páginas jurídicas', () => {
+  const documentos = [
+    { nome: 'privacidade', Pagina: PaginaPrivacidade, atual: '/privacidade' },
+    { nome: 'termos', Pagina: PaginaTermos, atual: '/termos' },
+    { nome: 'cookies', Pagina: PaginaCookies, atual: '/cookies' },
+  ]
+
+  for (const { nome, Pagina, atual } of documentos) {
+    it(`mostra as três abas no topo de ${nome} e destaca a página atual`, () => {
+      const { container } = render(createElement(Pagina))
+      const nav = screen.getByRole('navigation', { name: 'Documentos legais' })
+      const principal = container.querySelector('main')
+
+      expect(within(nav).getAllByRole('link')).toHaveLength(3)
+      for (const [rotulo, href] of [
+        ['Privacidade', '/privacidade'],
+        ['Termos de uso', '/termos'],
+        ['Cookies', '/cookies'],
+      ]) {
+        const link = within(nav).getByRole('link', { name: rotulo })
+        expect(link.getAttribute('href')).toBe(href)
+        expect(link.classList.contains('legal-document-link')).toBe(true)
+        expect(link.getAttribute('aria-current')).toBe(href === atual ? 'page' : null)
+      }
+
+      expect(principal?.children[1]).toBe(nav)
+    })
+  }
 })
