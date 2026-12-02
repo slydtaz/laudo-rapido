@@ -26,14 +26,15 @@ describe('acabamento visual global', () => {
     expect(meshStyles).toContain('position: fixed;')
     expect(meshStyles).toContain('inset: 0;')
     expect(meshStyles).toContain('z-index: 0;')
-    expect(meshStyles).toContain('background-size: 200% 200%;')
-    expect(meshStyles).toContain('animation: global-mesh-drift')
+    expect(meshStyles).toContain('radial-gradient(ellipse 48rem 38rem')
+    expect(meshStyles).toContain('animation: global-mesh-blob-one')
     expect(meshStyles).not.toContain('mix-blend-mode')
     expect(meshStyles).not.toContain('isolation: isolate')
   })
 
   it('tem movimento visível independente em desktop e mobile e respeita motion reduzido', () => {
-    expect(meshStyles).toContain('@keyframes global-mesh-drift')
+    expect(meshStyles).toContain('@keyframes global-mesh-blob-one')
+    expect(meshStyles).toContain('@keyframes global-mesh-blob-two')
     expect(meshStyles).toContain('@media (max-width: 760px)')
     expect(css).toContain("[data-motion='reduzido'] .global-mesh")
     expect(css).toContain('animation: none !important')
