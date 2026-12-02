@@ -106,8 +106,10 @@ export default function AmbientEffects() {
     }
     const visibility = () => document.hidden ? stop() : start()
 
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const motionObserver = new MutationObserver(syncMotion)
     motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
+    motionQuery.addEventListener('change', syncMotion)
     window.addEventListener('resize', resize, { passive: true })
     document.addEventListener('visibilitychange', visibility)
     resize()
@@ -172,6 +174,7 @@ export default function AmbientEffects() {
     return () => {
       stop()
       motionObserver.disconnect()
+      motionQuery.removeEventListener('change', syncMotion)
       contentObserver.disconnect()
       observer?.disconnect()
       window.removeEventListener('resize', resize)
