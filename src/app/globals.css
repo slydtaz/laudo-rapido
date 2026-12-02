@@ -2080,7 +2080,6 @@
 /* Correções visuais da rodada 2026-12: movimento contínuo, fundo visível e mobile legível. */
 /* Uma linha estreita percorre o caminho arredondado no contorno. */
 @keyframes lr-border-trace { from { offset-distance:0%; } to { offset-distance:100%; } }
-}
 
 @layer base {
   body > * {
