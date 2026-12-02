@@ -84,13 +84,13 @@ Aceite: componentes compartilhados, com variantes e estados completos, sem mudar
 ## Fase 4 — Área técnica
 
 Páginas confirmadas no main:
-- [ ] Início técnico (/).
-- [ ] Histórico (/visitas).
-- [ ] Nova visita (/visitas/nova).
-- [ ] Configurações (/configuracoes).
-- [ ] Conta (/conta).
-- [ ] Planos (/planos).
-- [ ] Entrega pública (/o/[token]), após confirmar o comportamento de exposição.
+- [x] Início técnico (/) — desktop/mobile existentes no canvas.
+- [x] Histórico (/visitas) — desktop/mobile.
+- [x] Nova visita (/visitas/nova) — desktop/mobile.
+- [x] Configurações (/configuracoes) — desktop/mobile.
+- [x] Conta (/conta) — desktop/mobile.
+- [x] Planos (/planos) — desktop/mobile.
+- [x] Entrega pública (/o/[token]) — desktop/mobile (revisão do screenshot mobile pendente).
 
 - [ ] Comparar Home com PR #31 e Doop.
 - [ ] Preservar métricas locais e distinguir zero de erro de leitura.
@@ -114,9 +114,9 @@ Aceite: nada sugere coleta ou integração não implementada.
 
 ## Fase 6 — Área pública, conta e documentos legais
 
-- [ ] Login, registro, verificação, recuperação e redefinição.
-- [ ] Página offline e tela de acesso em desenvolvimento.
-- [ ] Privacidade, termos e cookies com tabs persistentes.
+- [x] Login, registro autorizado, verificação, recuperação e redefinição — desktop/mobile.
+- [x] Página offline e acesso em desenvolvimento — desktop; [ ] versões mobile pendentes.
+- [x] Privacidade, termos e cookies com frames desktop/mobile já existentes; revisar sua correspondência atual.
 - [ ] Reutilizar DOCUMENTOS de src/lib/legal/conteudo.ts.
 - [ ] Preservar controlador, canal, vigência, finalidades e bases legais reais.
 - [ ] Preservar cinco idiomas onde já suportados.
@@ -196,7 +196,7 @@ Ainda não feito:
 - [ ] Tipografia Manrope local.
 - [ ] AppShell e sidebar desktop.
 - [ ] Navegação mobile final.
-- [ ] Restante das páginas.
+- [x] A maioria das rotas do main tem frames desktop/mobile; [ ] cobertura mobile offline/desenvolvimento e revisão final do PDF mobile.
 - [ ] Skeleton por página.
 - [ ] Revisão de animações, acessibilidade e screenshots.
 
@@ -219,3 +219,64 @@ Quando o usuário disser "continua o trabalho do PR #32":
 - retomar a primeira tarefa desmarcada sem pedir o contexto já documentado;
 - rodar testes e build antes de declarar conclusão;
 - não fazer merge ou deploy sem autorização humana.
+
+
+## Atualização de escopo — o Doop representa o site completo
+
+O usuário esclareceu que o Doop precisa ser o **formato completo do site atual**, não apenas uma referência estética. A implementação integral no código só começa depois que o canvas cobre todas as rotas e breakpoints e o usuário aprova os frames.
+
+### Canvas
+https://doop.design/c/K1Vp6nQmX4
+
+Páginas adicionadas:
+- produto-tecnico-2026
+- produto-publico-2026
+- produto-mobile-2026
+
+### Frames criados
+Desktop:
+- 07 Histórico — sNAr7LwUJ4
+- 08 Nova visita — g0vwn2DIXR
+- 09 Configurações — snbGggdZt1
+- 10 Minha conta — zc4vmScX5o
+- 11 Planos — FctcAyf2DM
+- 12 Entrega por link — 3mdgNoPvDY
+- 13 Login — PuloQnRoAF
+- 14 Registro autorizado — RoEosxBFm6
+- 15 Esqueci senha — N0J5igTXE1
+- 16 Redefinir senha — cdMTbbOFKA
+- 17 Verificar e-mail — ZReP4_VXhD
+- 18 Sem conexão — lSVG47eGQ6
+- 19 Aplicativo em desenvolvimento — n0kxugCQN-
+
+Mobile:
+- 20 Histórico — zviRSx_Xmx
+- 21 Nova visita — HWIut9pkgu
+- 22 Configurações — SydhfOISG2
+- 23 Minha conta — VqhRMJiV9E
+- 24 Planos — dV3RM3cnVM
+- 25 Login — l96K5DGSc8
+- 26 Registro autorizado — oiE7E31PQr
+- 27 Esqueci senha — o2dSUjS9uQ
+- 28 Redefinir senha — niXjZ9qrVf
+- 29 Verificar e-mail — 2-OF9qaqHw
+- 30 Entrega por link — VUXNYb8NI9 (screenshot falhou na ferramenta e precisa de nova revisão)
+
+Pendências:
+- [ ] Criar /offline mobile.
+- [ ] Criar /em-desenvolvimento mobile.
+- [ ] Repetir screenshot de VUXNYb8NI9.
+- [ ] Rever frames mobile originais Home/Admin/Legal.
+- [ ] Aprovação humana explícita antes do redesign integral em código.
+
+### Observações de comportamento
+- /registro é autorizado, não signup livre.
+- /esqueci-senha mantém resposta genérica.
+- /conta não edita e-mail.
+- /configuracoes não edita preços ou avisos legais.
+- /planos tem valores de referência, sem cobrança nesta versão.
+- /visitas/nova continua como formulário único, não wizard.
+- /o/[token] usa link de acesso opaco e PDF.
+
+### Estado do trabalho
+Os frames recentes estão todos Draft. O Doop começou a falhar internamente nas últimas chamadas; não marcar os dois frames mobile de contingência como criados até o canvas voltar a responder.
