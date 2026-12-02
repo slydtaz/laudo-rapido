@@ -6,18 +6,18 @@ const layout = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8'
 const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
 
 describe('estilo dos botões alinhado ao Doop', () => {
-  it('usa uma faixa luminosa contínua em vez de trocar gradientes em quatro pontos', () => {
+  it('gira apenas a camada luminosa de forma contínua', () => {
     expect(layout).not.toContain('button-effects.css')
     expect(css).not.toContain('--lr-btn-glow-angle')
-    expect(css).toContain('@property --lr-edge-angle')
-    expect(css).toContain('syntax: \'<angle>\'')
-    expect(css).toContain('to { --lr-edge-angle: 360deg; }')
+    expect(css).toContain('@keyframes lr-edge-orbit')
+    expect(css).toContain('to { transform: rotate(360deg); }')
     expect(css).toContain('background: conic-gradient(')
-    expect(css).toContain('from var(--lr-edge-angle)')
+    expect(css).toContain('from 0deg')
     expect(css).toContain('.btn-primary::before')
     expect(css).toContain('.btn-primary::after')
     expect(css).toContain('mask-composite: exclude')
     expect(css).toContain('animation: lr-edge-orbit 4.2s linear infinite')
+    expect(css).not.toContain('--lr-edge-angle')
     expect(css).not.toContain('background-image: radial-gradient(36% 50% at 100% 50%')
     expect((css.match(/\.btn-primary\s*\{/g) ?? []).length).toBe(1)
   })

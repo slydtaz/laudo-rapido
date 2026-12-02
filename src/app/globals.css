@@ -2078,15 +2078,9 @@
 
 
 /* Correções visuais da rodada 2026-12: movimento contínuo, fundo visível e mobile legível. */
-@property --lr-edge-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-/* A faixa luminosa completa uma volta contínua, sem saltar entre quatro pontos. */
+/* A faixa luminosa gira como uma camada isolada, sem animar o fundo do botão. */
 @keyframes lr-edge-orbit {
-  to { --lr-edge-angle: 360deg; }
+  to { transform: rotate(360deg); }
 }
 
 @layer base {
@@ -2100,7 +2094,7 @@
   .btn-primary {
     background: transparent;
     background-color: transparent;
-    animation: lr-edge-orbit 4.2s linear infinite;
+    animation: none;
     will-change: auto;
   }
 
@@ -2112,7 +2106,7 @@
     padding: 1px;
     border-radius: inherit;
     background: conic-gradient(
-      from var(--lr-edge-angle),
+      from 0deg,
       transparent 0deg 294deg,
       rgb(255 255 255 / 10%) 318deg,
       rgb(255 255 255 / 96%) 344deg,
@@ -2120,6 +2114,9 @@
     );
     content: '';
     pointer-events: none;
+    transform-origin: 50% 50%;
+    animation: lr-edge-orbit 4.2s linear infinite;
+    will-change: transform;
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -2134,6 +2131,7 @@
   .btn-primary:hover:not(:disabled)::after {
     background: linear-gradient(#fff, #fff);
     animation: none;
+    transform: none;
   }
 
   .btn-primary:disabled::after { display: none; }
