@@ -335,3 +335,18 @@ Observação: a cobertura de rotas e os frames estão criados, mas a navegação
 - [ ] Screenshot pós-edição: o renderer Doop falhou após as alterações. Recapturar Home desktop/mobile e uma tela interna desktop/mobile antes do gate final.
 
 Os menus estão salvos; o bloqueio remanescente é QA visual final desses menus, não a ausência de markup.
+
+
+## Atualização final de shell e navegação — 2026-12-02
+
+- [x] Unificar a ordem dos cinco destinos de NavegacaoApp nos frames técnicos desktop.
+- [x] Unificar os cinco destinos nos frames técnicos mobile.
+- [x] Home desktop sem item “Visão geral” duplicado e sem “Meu desempenho” inexistente.
+- [x] Home mobile com marca como raiz, um único cabeçalho, uma única barra de navegação e três controles globais.
+- [x] Remover notificação demonstrativa da Home (não há rota/ação de notificação no main).
+- [x] Aumentar o alvo de toque da navegação mobile para 44px.
+- [x] Capturas pós-edição solicitadas para Home mobile, Home desktop, Histórico desktop, Nova visita mobile e Planos mobile.
+- [ ] Fazer um último passe transversal em todos os frames para confirmar FX/theme/language e estado ativo; algumas páginas públicas ainda podem precisar do mesmo terceiro controle FX.
+- [ ] Apresentar o canvas inteiro ao usuário, obter aprovação e somente então iniciar a reconstrução completa em Next.js.
+
+Todos os 32 frames continuam Draft. Nenhum merge ou deploy foi realizado.
