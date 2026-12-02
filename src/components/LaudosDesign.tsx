@@ -206,7 +206,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
             <Link href="/conta/seguranca/autenticador" className="product-button">Configurar <Icon name="arrow-right" size={14}/></Link>
           </div>
           <div className="product-security-row">
-            <div className="product-security-copy"><span className="product-card-icon"><Icon name="mail" size={19}/></span><div><h2>Código por e-mail</h2><p>Segundo fator com validade curta, verificação e limite de tentativas.</p></div></div>
+            <div className="product-security-copy"><span className="product-card-icon"><Icon name="lock-keyhole" size={19}/></span><div><h2>Código por e-mail</h2><p>Segundo fator com validade curta, verificação e limite de tentativas.</p></div></div>
             <Link href="/conta/seguranca/email" className="product-button">Ver método <Icon name="arrow-right" size={14}/></Link>
           </div>
           <div className="product-security-row">
@@ -214,7 +214,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
             <Link href="/conta/seguranca/dispositivos" className="product-button">Ver sessões <Icon name="arrow-right" size={14}/></Link>
           </div>
           <div className="product-security-row">
-            <div className="product-security-copy"><span className="product-card-icon"><Icon name="key-round" size={19}/></span><div><h2>Códigos de recuperação</h2><p>Alternativa de uso único para recuperar o acesso quando perder o autenticador.</p></div></div>
+            <div className="product-security-copy"><span className="product-card-icon"><Icon name="lock-keyhole" size={19}/></span><div><h2>Códigos de recuperação</h2><p>Alternativa de uso único para recuperar o acesso quando perder o autenticador.</p></div></div>
             <Link href="/conta/seguranca/recuperacao" className="product-button">Ver recuperação <Icon name="arrow-right" size={14}/></Link>
           </div>
         </section>
