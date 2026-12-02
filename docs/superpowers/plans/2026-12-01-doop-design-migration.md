@@ -288,8 +288,24 @@ Os frames recentes estão todos Draft. O Doop começou a falhar internamente nas
 - [x] /em-desenvolvimento mobile criado — TjYVPnouz4.
 - [x] Login, registro autorizado, recuperação, redefinição e verificação em mobile.
 - [x] Entrega por link mobile criada — VUXNYb8NI9.
-- [ ] Screenshots de VUXNYb8NI9, g7qhE5zlVN e TjYVPnouz4: o renderer Doop retornou busy/erro interno. Repetir antes de considerar QA visual encerrado.
+- [x] Screenshots de VUXNYb8NI9, g7qhE5zlVN e TjYVPnouz4 capturados e revisados. O botão Baixar PDF de VUXNYb8NI9 foi ajustado para 44px.
 - [ ] Rever os frames mobile originais Home/Admin/Legal.
 - [ ] Obter revisão e aprovação humana do canvas completo.
 
 O canvas totaliza 32 frames no momento desta atualização. Todos continuam Draft. A implementação integral do site no código ainda não começou; permanecem apenas as mudanças isoladas registradas anteriormente (borda de botões e resolver da rota ativa).
+
+
+## Atualização final do QA mobile — 2026-12-02
+
+- [x] Frame mobile /offline g7qhE5zlVN criado e screenshot revisado.
+- [x] Frame mobile /em-desenvolvimento TjYVPnouz4 criado e screenshot revisado.
+- [x] Frame mobile /o/[token] VUXNYb8NI9 capturado e revisado.
+- [x] Botão “Baixar PDF” do frame mobile de entrega corrigido para 44px de altura.
+- [ ] Revisar os frames originais mobile Home, Admin e documentos legais.
+- [ ] Conferir o Admin desktop e a fronteira entre o protótipo e a rota ainda não integrada do PR #30.
+- [ ] Fazer revisão transversal de navegação, consistência visual e estados globais.
+- [ ] Apresentar o canvas integral ao usuário e aguardar aprovação humana.
+
+Estado do canvas: 32 frames, todos Draft. Todas as rotas atuais do main têm uma proposta desktop e uma proposta mobile, reaproveitando os frames originais de Home e documentos legais. O console Admin continua separado em PR #30 e não está no main.
+
+**Gate de implementação:** não iniciar a reconstrução integral de todas as páginas no código até a revisão e aprovação explícita do canvas pelo usuário.
