@@ -6,28 +6,28 @@ export default function PaginaCookies() {
   const documento = DOCUMENTOS.cookies
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-6 pb-16">
-      <header className="space-y-2">
+    <main className="legal-page">
+      <header className="legal-page-heading">
         <p className="eyebrow">LaudoRápido</p>
         <h1>{documento.titulo}</h1>
-        <p className="eyebrow">Vigência</p>
-        <p className="text-sm text-muted">{documento.vigencia}</p>
-        <p className="card mt-4 p-4 text-sm leading-relaxed">{documento.aviso}</p>
+        <p className="legal-effective-label">Vigência</p>
+        <p className="legal-effective-date">{documento.vigencia}</p>
+        <p className="legal-precedence-note">{documento.aviso}</p>
       </header>
 
       {documento.secoes.map((secao) => (
-        <section key={secao.titulo} className="card space-y-3 p-5 sm:p-8">
+        <section key={secao.titulo} className="legal-section-card">
           <h2>{secao.titulo}</h2>
           {secao.paragrafos.map((paragrafo) => (
-            <p key={paragrafo} className="text-sm leading-relaxed text-muted">
+            <p key={paragrafo} className="legal-section-paragraph">
               {paragrafo}
             </p>
           ))}
         </section>
       ))}
 
-      <nav aria-label="Documentos legais" className="flex flex-wrap gap-4 text-sm">
-        <Link className="underline" href="/privacidade">
+      <nav aria-label="Documentos legais" className="legal-document-nav">
+        <Link className="legal-document-link" href="/privacidade">
           Política de Privacidade
         </Link>
         <Link className="underline" href="/termos">

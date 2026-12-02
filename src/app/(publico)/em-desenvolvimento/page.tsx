@@ -6,17 +6,17 @@ export default function PaginaEmDesenvolvimento() {
   const t = useT()
 
   return (
-    <main className="flex min-h-[80dvh] items-center justify-center">
-      <section className="card reveal w-full max-w-lg overflow-hidden p-8 text-center sm:p-12">
-        <p
-          aria-hidden="true"
-          className="font-display text-6xl font-semibold tracking-tighter text-brand"
-        >
-          LR
-        </p>
-        <div className="mx-auto my-6 h-px w-16 bg-line" />
-        <h1 className="reveal-2">{t('desenvTitulo')}</h1>
-        <p className="reveal-3 mx-auto mt-3 max-w-sm text-muted">{t('desenvTexto')}</p>
+    <main className="state-page state-page-development">
+      <section className="state-card">
+        <span className="state-icon state-icon-development" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <div className="state-divider" />
+        <h1 className="state-title">{t('desenvTitulo')}</h1>
+        <p className="state-description">{t('desenvTexto')}</p>
       </section>
     </main>
   )
