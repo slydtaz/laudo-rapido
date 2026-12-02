@@ -16,20 +16,7 @@ export default function PaginaTermos() {
         <p className="legal-precedence-note">{documento.aviso}</p>
       </header>
 
-      <nav aria-label="Documentos legais" className="legal-document-nav">
-        <Link href="/privacidade" className="legal-document-link">
-          <Icon name="shield-check" size={16} />
-          <span>Privacidade</span>
-        </Link>
-        <Link href="/termos" aria-current="page" className="legal-document-link is-active">
-          <Icon name="file-text" size={16} />
-          <span>Termos de uso</span>
-        </Link>
-        <Link href="/cookies" className="legal-document-link">
-          <Icon name="cookie" size={16} />
-          <span>Cookies</span>
-        </Link>
-      </nav>
+      <NavegacaoDocumentosLegais atual="termos" />
 
       {documento.secoes.map((secao) => (
         <section key={secao.titulo} className="legal-section-card">
