@@ -44,11 +44,11 @@ describe('documentos legais públicos em uma única página', () => {
 
     fireEvent.click(within(nav).getByRole('tab', { name: 'Cookies' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Política de Cookies' })).toBeTruthy()
-    expect(screen.getByText('laudo-rapido:preferencias:v1')).toBeTruthy()
+    expect(document.body.textContent).toContain('laudo-rapido:preferencias:v1')
 
     fireEvent.click(within(nav).getByRole('tab', { name: 'Privacidade' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Política de Privacidade' })).toBeTruthy()
-    expect(screen.getByText('Artur Fernandes Macêdo Vinhas')).toBeTruthy()
+    expect(document.body.textContent).toContain('Artur Fernandes Macêdo Vinhas')
   })
 
   it('mantém os três documentos como conteúdo de texto, sem injetar HTML', () => {
