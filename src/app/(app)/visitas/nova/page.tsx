@@ -433,7 +433,7 @@ export default function NovaVisitaPage() {
             <p>{!empresaId ? t('visitaAguarde') : t('visitaSalvar')}</p>
             <button type="submit" className="btn btn-primary new-visit-save-button" disabled={!empresaId}>
               {t('visitaSalvar')}
-              <span aria-hidden="true">→</span>
+              <Icon name="arrow-right" size={16} />
             </button>
           </div>
         </form>
@@ -520,7 +520,7 @@ export default function NovaVisitaPage() {
                 {entregas.map((entrega) => (
                   <li key={entrega.clientId}>
                     <a href={`/o/${entrega.token}`} className="new-visit-delivery-link">
-                      <span className="new-visit-delivery-mark" aria-hidden="true">↗</span>
+                      <span className="new-visit-delivery-mark"><Icon name="external-link" size={13} /></span>
                       <span>{`/o/${entrega.token}`}</span>
                     </a>
                     <button
