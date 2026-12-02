@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { useToast } from '@/components/ToastProvider'
@@ -259,10 +260,7 @@ export default function PaginaConta() {
             <section className="account-side-card">
               <div className="account-side-heading">
                 <span className="account-side-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
-                  </svg>
+                  <Icon name="lock-keyhole" size={18} />
                 </span>
                 <div>
                   <h2>{t('contaMetodoAcesso')}</h2>
@@ -283,10 +281,7 @@ export default function PaginaConta() {
             <section className="account-side-card">
               <div className="account-side-heading">
                 <span className="account-side-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 3 20 6v5c0 5-3.3 8.4-8 10-4.7-1.6-8-5-8-10V6l8-3Z" />
-                    <path d="m8 12 2.5 2.5L16 9" />
-                  </svg>
+                  <Icon name="shield-check" size={18} />
                 </span>
                 <div>
                   <h2>{t('contaPrivacidadeTitulo')}</h2>
@@ -295,7 +290,7 @@ export default function PaginaConta() {
               </div>
               <Link href="/privacidade" className="account-side-link">
                 {t('legalRodapePrivacidade')}
-                <span aria-hidden="true">→</span>
+                <Icon name="arrow-right" size={14} />
               </Link>
             </section>
 
