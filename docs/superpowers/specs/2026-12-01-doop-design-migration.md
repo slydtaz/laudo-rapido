@@ -610,8 +610,8 @@ O usuário confirmou que o canvas está bom e pediu que as telas sejam importada
 | PR | Branch | Base | Escopo | Situação |
 |---|---|---|---|---|
 | [#33](https://github.com/slydtaz/laudo-rapido/pull/33) | `design/doop-app-shell` | `design/doop-continuity` | AppShell, sidebar desktop, nav mobile, topbar, controles globais e tokens | aberto, Draft; testes/build do head `a3d68e2` concluídos com sucesso |
-| [#34](https://github.com/slydtaz/laudo-rapido/pull/34) | `design/doop-home-history` | `design/doop-app-shell` | Home técnica e Histórico, usando perfil real, fila local e `GET /api/v1/visitas` | aberto, Draft; CI em execução |
-| #35 | `design/doop-new-visit` | `design/doop-home-history` | Nova visita, preservando fila offline, fotos, assinatura, rascunho e sync | planejado |
+| [#34](https://github.com/slydtaz/laudo-rapido/pull/34) | `design/doop-home-history` | `design/doop-app-shell` | Home técnica e Histórico, usando perfil real, fila local e `GET /api/v1/visitas` | Draft; 53 arquivos/276 testes e build verdes; Preview READY |
+| [#35](https://github.com/slydtaz/laudo-rapido/pull/35) | `design/doop-new-visit` | `design/doop-home-history` | Nova visita, preservando fila offline, fotos, assinatura, rascunho e sync | aberto, Draft; correção de i18n no head `52b4867`, CI/Preview pendentes |
 | #36 | `design/doop-account-settings-plans` | `design/doop-new-visit` | Conta, Configurações e Planos, com APIs/catálogo atuais | planejado |
 | #37 | `design/doop-public-auth` | `design/doop-account-settings-plans` | Login, registro autorizado, recuperação e verificação | planejado |
 | #38 | `design/doop-public-delivery-legal` | `design/doop-public-auth` | Entrega por token, documentos legais, offline e estado de desenvolvimento | planejado |

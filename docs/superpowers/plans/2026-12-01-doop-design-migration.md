@@ -362,15 +362,16 @@ Autorização do usuário recebida em 2026-12-02: iniciar a implementação prog
 - Link: https://github.com/slydtaz/laudo-rapido/pull/33
 - Inclui tokens grafite/ultravioleta, sidebar desktop, navegação mobile, topbar, breadcrumb, controles de tema/movimento/idioma e dados do perfil via `GET /api/v1/conta`.
 - Quatro arquivos alterados: CSS global, layout raiz, layout autenticado e NavegacaoApp.
-- Estado: Draft, CI do GitHub ainda não estava concluído na última checagem. Um primeiro workflow falhou porque o teste do middleware esperava o redirecionamento antigo de /em-desenvolvimento; correção do teste está sendo adicionada ao PR #32. Não declarar PR #33 verde até novo CI.
+- Estado: Draft; head `a3d68e2` validado com testes e build verdes no GitHub Actions, Vercel Preview verde. Sem merge.
 
-### PR #34 — Home técnica + Histórico (próxima fatia)
+### PR #34 — Home técnica + Histórico
 - Branch: `design/doop-home-history`
 - Base: `design/doop-app-shell`
 - Home: perfil real para identidade do técnico; status de rede real; pendências e entregas do IndexedDB apenas do tenant da sessão; skeleton/carregamento, zero verdadeiro e falha de leitura explicitamente separados.
 - Histórico: `useVisitas` e `GET /api/v1/visitas`, filtros e busca existentes, estado loading/error/empty/success, links reais para entrega/PDF e cópia do token.
 - Proibido copiar 128/96, clientes/datas/status dos frames como dados de produção. O protótipo serve para visual e disposição apenas.
 - Adicionar testes de estados reais e acessibilidade da nova tabela.
+- Estado: Draft; head `81de659` passou 53 arquivos/276 testes e build; Vercel Preview READY. Revisão visual manual de breakpoints permanece pendente.
 
 ### PR #35 — Nova visita
 - Branch: `design/doop-new-visit`
@@ -411,3 +412,13 @@ Autorização do usuário recebida em 2026-12-02: iniciar a implementação prog
 - [ ] CI de #34: duas execuções aparecem em andamento/queued na última verificação. Não marcar como verde até testar o head `e7ea732df8b23344fa2efd0c52252b09860c0d81`.
 - [ ] Screenshot/QA manual do preview de #33 e #34; CI passa não substitui inspeção visual responsiva.
 - [ ] Atualizar esta tabela e este plano quando o CI de #34 concluir e ao abrir a fatia de Nova visita (#35).
+
+
+### Acompanhamento de PRs — 2026-12-02 (terceira atualização)
+
+- [x] PR #33: AppShell importado, 4 arquivos, head `a3d68e2`; CI e Vercel Preview verdes.
+- [x] PR #34: Home + Histórico importados com dados reais; head `81de659`; 53 arquivos de teste e 276 testes aprovados, build aprovado, Preview READY.
+- [x] PR #35: Nova visita importada em React; formulário único preservado, imagens reduzidas, assinatura e IndexedDB/fila/sync existentes mantidos.
+- [ ] PR #35: head `52b4867` removeu escapes duplicados do dicionário que quebraram a primeira compilação. CI e Preview do novo head ainda pendentes.
+- [ ] Revisão visual manual de #33/#34/#35 nos breakpoints 320, 390, 768 e 1280px.
+- PRs #33, #34 e #35 permanecem Draft, abertos e empilhados. Nada foi integrado à `main` ou publicado em produção.
