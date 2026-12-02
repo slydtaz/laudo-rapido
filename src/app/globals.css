@@ -1922,3 +1922,35 @@
     box-shadow: none;
   }
 }
+
+/* Sistema de ícones vetoriais único: mesma grelha, escala, traço e alinhamento. */
+@layer components {
+  .lr-icon {
+    display: block;
+    flex: 0 0 auto;
+    overflow: visible;
+    vertical-align: middle;
+    shape-rendering: geometricPrecision;
+  }
+
+  .home-hero-footnote .lr-icon,
+  .home-section-link .lr-icon,
+  .history-search-icon .lr-icon,
+  .history-action-link .lr-icon,
+  .account-side-link .lr-icon {
+    flex: 0 0 auto;
+  }
+
+  .plans-faq-list summary .lr-icon {
+    color: var(--brand);
+    transition: transform 160ms ease;
+  }
+
+  .plans-faq-list details[open] summary .lr-icon {
+    transform: rotate(45deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plans-faq-list summary .lr-icon { transition: none; }
+  }
+}
