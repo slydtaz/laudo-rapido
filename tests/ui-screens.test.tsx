@@ -43,7 +43,8 @@ describe('telas principais', () => {
   it('mantém foco visível e respeito a movimento reduzido nos tokens', () => {
     const css = readFileSync('src/app/globals.css', 'utf8')
     expect(css).toContain('*:focus-visible')
-    expect(css).toContain('prefers-reduced-motion')
+    expect(css).not.toMatch(/@media\\s*\\(prefers-reduced-motion:\\s*reduce\\)/)
     expect(css).toContain("[data-motion='reduzido']")
+    expect(css).toContain('animation: lr-edge-orbit')
   })
 })

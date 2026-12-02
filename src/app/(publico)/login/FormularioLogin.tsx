@@ -144,11 +144,11 @@ export default function FormularioLogin() {
 
         <p className="mt-6 text-xs leading-relaxed text-muted">
           {t('loginAvisoLegal')}{' '}
-          <Link href="/privacidade" className="link">
+          <Link href="/documentos?doc=privacidade" className="link">
             {t('legalRodapePrivacidade')}
           </Link>
           {' · '}
-          <Link href="/termos" className="link">
+          <Link href="/documentos?doc=termos" className="link">
             {t('legalRodapeTermos')}
           </Link>
         </p>
