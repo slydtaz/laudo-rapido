@@ -13,7 +13,7 @@ function Header({ title, description, step }: { title: string; description: stri
           <p>{description}</p>
         </div>
         <Link href="/conta/excluir" className="product-button account-flow-back">
-          <Icon name="arrow-left" size={15} /> Visão geral
+          <Icon name="arrow-right" size={15} /> Visão geral
         </Link>
       </header>
       <div className="account-flow-stepper" aria-label="Etapas para solicitar a exclusão">
@@ -29,7 +29,7 @@ function Review() {
   return (
     <>
       <section className="account-flow-danger">
-        <span className="account-flow-danger-icon"><Icon name="alert-triangle" size={20} /></span>
+        <span className="account-flow-danger-icon"><Icon name="info" size={20} /></span>
         <div><h2>Não é apenas apagar um perfil</h2><p>Uma exclusão segura precisa separar seus dados dos registros que pertencem a outros membros, tratar retenções legais e resolver a propriedade do workspace antes de qualquer remoção.</p></div>
       </section>
       <section className="account-flow-card">
@@ -37,7 +37,7 @@ function Review() {
         <div className="account-flow-inventory">
           <div><span className="account-flow-icon"><Icon name="user-round" size={19} /></span><div><strong>Perfil e credenciais</strong><p>Dados de perfil, métodos de login e sessões vinculadas.</p></div><span className="account-flow-pill">Verificar</span></div>
           <div><span className="account-flow-icon"><Icon name="file-text" size={19} /></span><div><strong>Laudos e anexos</strong><p>Documentos próprios, anexos e exportação antes do encerramento.</p></div><span className="account-flow-pill">Verificar</span></div>
-          <div><span className="account-flow-icon"><Icon name="users" size={19} /></span><div><strong>Workspace e equipe</strong><p>Propriedade, membros ativos, convites e dados compartilhados.</p></div><span className="account-flow-pill is-warning">Atenção</span></div>
+          <div><span className="account-flow-icon"><Icon name="user-round" size={19} /></span><div><strong>Workspace e equipe</strong><p>Propriedade, membros ativos, convites e dados compartilhados.</p></div><span className="account-flow-pill is-warning">Atenção</span></div>
           <div><span className="account-flow-icon"><Icon name="shield-check" size={19} /></span><div><strong>Registros e retenção</strong><p>Logs de auditoria e informações que possam exigir retenção.</p></div><span className="account-flow-pill">Verificar</span></div>
         </div>
         <div className="account-flow-footer">
@@ -65,7 +65,7 @@ function Confirm() {
   return (
     <>
       <section className="account-flow-danger">
-        <span className="account-flow-danger-icon"><Icon name="shield-alert" size={20} /></span>
+        <span className="account-flow-danger-icon"><Icon name="lock-keyhole" size={20} /></span>
         <div><h2>Confirmação de identidade é obrigatória</h2><p>Não basta digitar uma frase no navegador. O servidor precisa validar a sessão e solicitar uma prova recente de posse da conta.</p></div>
       </section>
       <section className="account-flow-card">
