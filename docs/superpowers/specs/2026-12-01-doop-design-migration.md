@@ -570,3 +570,32 @@ A navegação foi atualizada nos frames técnicos:
 - Documentos legais permanecem no shell público e não herdam menu de técnico.
 
 **Limitação de QA:** as chamadas de screenshot do Doop falharam após essas últimas edições de navegação. O markup está salvo, mas a revisão visual final da mudança ainda está pendente. Não marcar a navegação como visualmente aprovada até recapturar Home desktop/mobile e pelo menos uma tela interna desktop/mobile.
+
+
+## 28. Navegação final e shell responsivo — atualização — 2026-12-02
+
+A navegação foi harmonizada em desktop e mobile, seguindo o array real de `NavegacaoApp.tsx`:
+1. Registrar nova visita — `/visitas/nova`
+2. Histórico de laudos — `/visitas`
+3. Configurações — `/configuracoes`
+4. Minha conta — `/conta`
+5. Planos — `/planos`
+
+A marca aponta para `/` (Home), em vez de duplicar a Home como item do menu.
+
+Alterações nos frames:
+- Home desktop e mobile usam os cinco destinos reais; “Meu desempenho” foi removido por não existir como rota.
+- Home mobile recebeu um shell único: marca, três controles globais (Tema, Efeitos, Idioma) e uma barra de navegação única. A barra lateral com ícones duplicados e o segundo breadcrumb/control group foram retirados da variante móvel.
+- O sino de notificações demonstrativo foi removido da Home desktop e mobile porque não há uma rota/ação de notificações no main.
+- Frames de páginas internas desktop não mostram mais “Visão geral” duplicada.
+- Frames mobile técnicos usam os mesmos cinco rótulos, com o item ativo por rota; os botões/chips têm mínimo de 44px e scroll horizontal restrito ao menu.
+- A ordem no desktop foi alinhada a Nova visita → Histórico → Configurações → Conta → Planos.
+
+Capturas pós-edição realizadas:
+- Home mobile: screenshot pós-shell/navegação capturado.
+- Home desktop: screenshot pós-navegação/remoção de notificações capturado.
+- Histórico desktop: screenshot pós-navegação capturado.
+- Nova visita mobile e Planos mobile: capturas pós-aumento do alvo de toque para 44px capturadas.
+
+### Controles globais
+A Home usa somente Tema, Efeitos e Idioma. Não deve existir sino/área de notificações no protótipo enquanto não houver rota ou ação correspondente no produto. As páginas públicas e técnicas devem manter o mesmo padrão de controle global quando o seu shell os exibir; não criar notificação fictícia.
