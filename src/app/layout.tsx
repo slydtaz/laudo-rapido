@@ -7,6 +7,7 @@ import RodapeLegal from '@/components/RodapeLegal'
 import ToastProvider from '@/components/ToastProvider'
 
 import './globals.css'
+import './button-effects.css'
 
 const sora = localFont({
   src: '../fonts/sora-latin.woff2',
