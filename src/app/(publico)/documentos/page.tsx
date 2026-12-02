@@ -44,7 +44,7 @@ export default function DocumentosLegaisPage() {
           <span>{t('appNome')}</span>
         </Link>
         <nav className="legal-app-links" aria-label={t('appNome')}>
-          <Link href="/"><Icon name="layout-dashboard" size={14} />{t('homeTitulo')}</Link>
+          <Link href="/"><Icon name="layout-dashboard" size={14} />{t('dashboard')}</Link>
           <Link href="/visitas"><Icon name="history" size={14} />{t('historicoHome')}</Link>
           <Link href="/visitas/nova"><Icon name="plus" size={14} />{t('homeAcao')}</Link>
           <Link href="/planos"><Icon name="layers-3" size={14} />{t('planos')}</Link>
@@ -80,7 +80,7 @@ export default function DocumentosLegaisPage() {
           ))}
         </section>
         <nav className="legal-page-quick-links" aria-label={t('appNome')}>
-          <Link href="/" className="btn btn-ghost"><Icon name="layout-dashboard" size={15} />{t('homeTitulo')}</Link>
+          <Link href="/" className="btn btn-ghost"><Icon name="layout-dashboard" size={15} />{t('dashboard')}</Link>
           <Link href="/configuracoes" className="btn btn-ghost"><Icon name="sliders-horizontal" size={15} />{t('configuracoes')}</Link>
           <Link href="/conta" className="btn btn-ghost"><Icon name="user-round" size={15} />{t('contaTitulo')}</Link>
         </nav>

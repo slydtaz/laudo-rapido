@@ -15,6 +15,7 @@ export const ptBR = {
 
   homeEyebrow: 'Visita técnica',
   homeTitulo: 'Visitas técnicas, do campo ao laudo.',
+  dashboard: "Dashboard",
   homeSaudacao: 'Olá, {nome}.',
   homeResumoLocal: 'Dados locais deste aparelho',
   homeResumoErro: 'Não foi possível ler os dados salvos neste aparelho.',
@@ -326,6 +327,7 @@ const en: DicionarioTextos = {
 
   homeEyebrow: 'Field service',
   homeTitulo: 'Field visits, from capture to report.',
+  dashboard: "Dashboard",
   homeSaudacao: 'Hello, {nome}.',
   homeResumoLocal: 'Data saved on this device',
   homeResumoErro: 'Could not read the data saved on this device.',
@@ -634,6 +636,7 @@ const es: DicionarioTextos = {
 
   homeEyebrow: 'Visita técnica',
   homeTitulo: 'Visitas técnicas, del campo al informe.',
+  dashboard: "Panel",
   homeSaudacao: 'Hola, {nome}.',
   homeResumoLocal: 'Datos guardados en este dispositivo',
   homeResumoErro: 'No se pudieron leer los datos guardados en este dispositivo.',
@@ -942,6 +945,7 @@ const fr: DicionarioTextos = {
 
   homeEyebrow: 'Intervention terrain',
   homeTitulo: 'Des visites terrain jusqu’au rapport.',
+  dashboard: "Tableau de bord",
   homeSaudacao: 'Bonjour, {nome}.',
   homeResumoLocal: 'Données enregistrées sur cet appareil',
   homeResumoErro: 'Impossible de lire les données enregistrées sur cet appareil.',
@@ -1250,6 +1254,7 @@ const de: DicionarioTextos = {
 
   homeEyebrow: 'Außendienst',
   homeTitulo: 'Technische Besuche, vom Einsatz bis zum Bericht.',
+  dashboard: "Dashboard",
   homeSaudacao: 'Hallo, {nome}.',
   homeResumoLocal: 'Auf diesem Gerät gespeicherte Daten',
   homeResumoErro: 'Die auf diesem Gerät gespeicherten Daten konnten nicht gelesen werden.',

@@ -178,7 +178,7 @@ describe('IDs dos controles responsivos', () => {
       createElement(NavegacaoApp, null, createElement('div', null, 'Conteúdo')),
     ))
 
-    expect(container.querySelector('.app-sidebar-nav a[href="/"]')?.textContent).toContain('Visitas técnicas, do campo ao laudo.')
+    expect(container.querySelector('.app-sidebar-nav a[href="/"]')?.textContent).toContain('Dashboard')
     const controles = [...container.querySelectorAll<HTMLElement>('[aria-controls^="app-menu-"]')]
     const referencias = controles.map((controle) => controle.getAttribute('aria-controls'))
     expect(controles).toHaveLength(6)

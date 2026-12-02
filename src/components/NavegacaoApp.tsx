@@ -57,7 +57,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
   const shellRef = useRef<HTMLDivElement>(null)
 
   const itens = useMemo(() => [
-    { href: '/', rotulo: t('homeTitulo'), icone: 'dashboard' as const, titulo: t('homeTitulo') },
+    { href: '/', rotulo: t('dashboard'), icone: 'dashboard' as const, titulo: t('homeTitulo') },
     { href: '/visitas/nova', rotulo: t('homeAcao'), icone: 'nova' as const, titulo: t('visitaTitulo') },
     { href: '/visitas', rotulo: t('historicoHome'), icone: 'historico' as const, titulo: t('historicoTitulo') },
     { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'configuracoes' as const, titulo: t('configTitulo') },
