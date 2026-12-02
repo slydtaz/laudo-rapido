@@ -68,6 +68,9 @@ describe('histórico de laudos', () => {
     expect(await screen.findByText('Padaria Central')).toBeTruthy()
     expect(screen.getByText('Hotel Aurora')).toBeTruthy()
     expect(screen.getByText('2 laudos')).toBeTruthy()
+    expect(screen.getByText('2')).toBeTruthy()
+    expect(screen.getByText('1 laudos')).toBeTruthy()
+    expect(screen.getByText('1 Rascunhos')).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('status', { name: 'Carregando…' })).toBeNull())
   })
 
