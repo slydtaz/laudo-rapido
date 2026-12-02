@@ -7,16 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HomePage from '@/app/(app)/page'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import ToastProvider from '@/components/ToastProvider'
-import { entregasSalvas, pendenciasRestantes } from '@/lib/offline/queue'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }))
 
-vi.mock('@/lib/offline/queue', () => ({
-  pendenciasRestantes: vi.fn().mockResolvedValue(3),
-  entregasSalvas: vi.fn().mockResolvedValue([{ id: 'a' }, { id: 'b' }]),
+const filaMocks = vi.hoisted(() => ({
+  pendenciasRestantes: vi.fn(),
+  entregasSalvas: vi.fn(),
 }))
+
+vi.mock('@/lib/offline/queue', () => filaMocks)
 
 function comProvedores(conteudo: React.ReactNode) {
   return createElement(
@@ -33,15 +34,14 @@ function respostaSessao(empresaId = 'empresa-1') {
 describe('resumo local na home', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    vi.mocked(pendenciasRestantes).mockResolvedValue(3)
-    vi.mocked(entregasSalvas).mockResolvedValue([{ id: 'a' }, { id: 'b' }] as never)
+    filaMocks.pendenciasRestantes.mockResolvedValue(3)
+    filaMocks.entregasSalvas.mockResolvedValue([{ id: 'a' }, { id: 'b' }])
   })
 
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
-    vi.mocked(pendenciasRestantes).mockReset()
-    vi.mocked(entregasSalvas).mockReset()
+    vi.clearAllMocks()
   })
 
   it('mostra pendências e entregas do IndexedDB quando há sessão', async () => {
@@ -64,8 +64,8 @@ describe('resumo local na home', () => {
   })
 
   it('mostra zero somente quando o tenant tem uma fila vazia de fato', async () => {
-    vi.mocked(pendenciasRestantes).mockResolvedValue(0)
-    vi.mocked(entregasSalvas).mockResolvedValue([])
+    filaMocks.pendenciasRestantes.mockResolvedValue(0)
+    filaMocks.entregasSalvas.mockResolvedValue([])
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) =>
@@ -81,7 +81,7 @@ describe('resumo local na home', () => {
   })
 
   it('mostra erro de leitura, em vez de converter falha do IndexedDB em zero', async () => {
-    vi.mocked(pendenciasRestantes).mockRejectedValueOnce(new Error('IndexedDB indisponível'))
+    filaMocks.pendenciasRestantes.mockRejectedValueOnce(new Error('IndexedDB indisponível'))
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) =>

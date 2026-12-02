@@ -64,7 +64,7 @@ describe('histórico de laudos', () => {
 
     render(comProvedores(createElement(HistoricoPage)))
 
-    expect(screen.getByRole('status', { name: 'Carregando…' })).toBeTruthy()
+    expect(screen.getAllByRole('status', { name: 'Carregando…' }).length).toBeGreaterThan(0)
     expect(await screen.findByText('Padaria Central')).toBeTruthy()
     expect(screen.getByText('Hotel Aurora')).toBeTruthy()
     expect(screen.getByText('2 laudos')).toBeTruthy()

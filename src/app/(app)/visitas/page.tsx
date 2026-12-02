@@ -130,14 +130,10 @@ export default function HistoricoPage() {
               <Skeleton linhas={2} />
             </article>
           ))
-        ) : falhou ? (
-          <article className="history-metric history-metric-error">
-            <span>{t('historicoErro')}</span>
-          </article>
-        ) : (
+        ) : !falhou ? (
           <>
             <article className="history-metric">
-              <span>{t('historicoColCliente')}</span>
+              <span>{t('historicoTotalRegistros')}</span>
               <strong>{formatoNumeros.format(totais.todos)}</strong>
             </article>
             <article className="history-metric">
@@ -149,7 +145,7 @@ export default function HistoricoPage() {
               <strong>{formatoNumeros.format(totais.rascunhos)}</strong>
             </article>
           </>
-        )}
+        ) : null}
       </section>
 
       <section className="history-workspace" aria-label={t('historicoBusca')}>
