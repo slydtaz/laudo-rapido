@@ -1954,3 +1954,37 @@
     .plans-faq-list summary .lr-icon { transition: none; }
   }
 }
+
+
+/* Revisão transversal: alvos de toque e texto de leitura não ficam abaixo do mínimo confortável. */
+@layer components {
+  .btn { min-height: 44px; }
+
+  .app-control-button,
+  .app-mobile-header .app-control-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .app-control-option,
+  .app-mobile-nav .app-nav-link,
+  .history-action-link,
+  .account-side-link,
+  .auth-inline-link,
+  .new-visit-upload-button,
+  .new-visit-copy-button,
+  .settings-preferences-card .btn,
+  .plans-faq-list summary {
+    min-height: 44px;
+  }
+
+  .legal-section-card h2 { font-size: 14px; }
+  .legal-section-paragraph { font-size: 12px; line-height: 1.75; }
+
+  @media (max-width: 760px) {
+    .legal-section-card h2 { font-size: 13px; }
+    .legal-section-paragraph { font-size: 11px; line-height: 1.7; }
+  }
+}
