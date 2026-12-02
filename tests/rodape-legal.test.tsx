@@ -115,7 +115,7 @@ describe('links contextuais de privacidade', () => {
     expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
   })
 
-  it('conta e configurações explicam que não há exportação ou exclusão self-service', async () => {
+  it('conta mostra o aviso de privacidade e configurações encaminha para Minha Conta', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -130,14 +130,17 @@ describe('links contextuais de privacidade', () => {
       ),
     )
 
-    for (const Pagina of [PaginaConta, ConfiguracoesPage]) {
-      const { container, unmount } = render(comProvedores(createElement(Pagina)))
-      expect(await screen.findAllByText('Privacidade e seus dados')).toHaveLength(1)
-      expect(container.textContent).toContain('Não existe exportação ou exclusão self-service')
-      expect(container.textContent).toContain('macedoartur1250@gmail.com')
-      expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
-      unmount()
-    }
+    const conta = render(comProvedores(createElement(PaginaConta)))
+    expect(await screen.findByRole('heading', { name: 'Privacidade e seus dados' })).toBeTruthy()
+    expect(conta.container.textContent).toContain('Não existe exportação ou exclusão self-service')
+    expect(conta.container.textContent).toContain('macedoartur1250@gmail.com')
+    expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
+    conta.unmount()
+
+    const configuracoes = render(comProvedores(createElement(ConfiguracoesPage)))
+    expect(configuracoes.container.querySelector('a[href="/conta"]')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
+    configuracoes.unmount()
   })
 })
 
