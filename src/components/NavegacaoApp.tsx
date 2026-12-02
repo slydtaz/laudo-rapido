@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { useT } from '@/lib/i18n/useT'
+import { rotaMaisEspecifica } from '@/lib/navegacao/rota-ativa'
 
 type IconeNome = 'nova' | 'historico' | 'configuracoes' | 'conta' | 'planos'
 
@@ -35,6 +36,9 @@ export default function NavegacaoApp() {
     { href: '/planos', rotulo: t('planos'), icone: 'planos' },
   ]
 
+  const rotaAtiva = rotaMaisEspecifica(pathname, itens.map((item) => item.href))
+
+
   return (
     <header className="app-topbar">
       <div className="app-topbar-inner">
@@ -47,7 +51,7 @@ export default function NavegacaoApp() {
         </Link>
         <nav className="app-nav" aria-label={t('appNome')}>
           {itens.map((item) => {
-            const ativo = pathname === item.href || pathname.startsWith(item.href + '/')
+            const ativo = rotaAtiva === item.href
             return (
               <Link key={item.href} href={item.href} className="app-nav-link" aria-current={ativo ? 'page' : undefined}>
                 <IconeNav nome={item.icone} />
