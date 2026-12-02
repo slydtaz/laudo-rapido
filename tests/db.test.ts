@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { criarBancoTeste } from '../src/lib/db/client'
+import { criarBancoTeste, opcoesBanco } from '../src/lib/db/client'
 import { empresas, visitas, fotos, assinaturas } from '../src/lib/db/schema'
 
 describe('schema', () => {
+  it('isola o banco de preview no schema configurado e rejeita nome inválido', () => {
+    expect(opcoesBanco({ PREVIEW_DB_SCHEMA: 'preview' } as NodeJS.ProcessEnv)).toEqual({
+      prepare: false,
+      connection: { options: '-c search_path=preview,public' },
+    })
+    expect(() =>
+      opcoesBanco({ PREVIEW_DB_SCHEMA: 'preview;drop schema public' } as NodeJS.ProcessEnv),
+    ).toThrow()
+    expect(opcoesBanco({} as NodeJS.ProcessEnv)).toEqual({ prepare: false })
+  })
+
   it('persiste visita com foto e assinatura e impõe client_id único', async () => {
     const db = await criarBancoTeste()
     const [empresa] = await db.insert(empresas).values({ nome: 'Climatizar' }).returning()

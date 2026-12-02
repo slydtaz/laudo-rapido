@@ -25,13 +25,30 @@ let bancoAtivo: Banco | undefined
 /** Cache do cliente de produção: um único pool de conexões por processo. */
 let bancoProducao: BancoProducao | undefined
 
+/**
+ * Opções do pool. Em preview, `PREVIEW_DB_SCHEMA` isola as tabelas num schema
+ * próprio; a produção não define essa variável e continua no `public`.
+ */
+export function opcoesBanco(env: NodeJS.ProcessEnv = process.env) {
+  const schemaPreview = env.PREVIEW_DB_SCHEMA?.trim()
+  if (!schemaPreview) {
+    return { prepare: false }
+  }
+  if (!/^[a-z_][a-z0-9_]*$/.test(schemaPreview)) {
+    throw new Error('PREVIEW_DB_SCHEMA inválido: use apenas letras minúsculas, números e _.')
+  }
+  return {
+    prepare: false,
+    connection: { options: `-c search_path=${schemaPreview},public` },
+  }
+}
+
 function bancoDeProducao(): BancoProducao {
   const url = process.env.DATABASE_URL
   if (!url) {
     throw new Error('DATABASE_URL não configurada: defina a variável de ambiente para acessar o banco.')
   }
-  // `prepare: false` mantém a compatibilidade com poolers (Neon/Supabase).
-  return drizzlePostgres(postgres(url, { prepare: false }), { schema })
+  return drizzlePostgres(postgres(url, opcoesBanco()), { schema })
 }
 
 function bancoAtual(): Banco {
