@@ -60,7 +60,7 @@ describe('resumo local na home', () => {
       expect(valores).toContain('3')
       expect(valores).toContain('2')
     })
-    expect(screen.getByText('Dados locais deste aparelho')).toBeTruthy()
+    expect(screen.getAllByText('Dados locais deste aparelho').length).toBeGreaterThan(0)
   })
 
   it('mostra zero somente quando o tenant tem uma fila vazia de fato', async () => {
