@@ -20,52 +20,25 @@ type IconeNome = 'nova' | 'historico' | 'configuracoes' | 'conta' | 'planos'
 type Controle = 'tema' | 'efeitos' | 'idioma'
 type PerfilMenu = { nome: string; empresa: string }
 
-const ICONES: Record<IconeNome, ReactNode> = {
-  nova: <path d="M12 5v14M5 12h14" />,
-  historico: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  configuracoes: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
-  conta: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.2 3.1-4.8 7-4.8s6.2 1.6 7 4.8" /></>,
-  planos: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21" /></>,
+const ICONES: Record<IconeNome, IconName> = {
+  nova: 'plus',
+  historico: 'history',
+  configuracoes: 'sliders-horizontal',
+  conta: 'user-round',
+  planos: 'layers-3',
 }
 
 function Icone({ nome, tamanho = 17 }: { nome: IconeNome; tamanho?: number }) {
-  return (
-    <svg
-      width={tamanho}
-      height={tamanho}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {ICONES[nome]}
-    </svg>
-  )
+  return <Icon name={ICONES[nome]} size={tamanho} />
 }
 
 function IconeControle({ nome }: { nome: Controle }) {
-  const comum = {
-    width: 18,
-    height: 18,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.7,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true as const,
+  const icons: Record<Controle, IconName> = {
+    tema: 'moon',
+    efeitos: 'sparkles',
+    idioma: 'globe-2',
   }
-
-  if (nome === 'tema') {
-    return <svg {...comum}><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z" /></svg>
-  }
-  if (nome === 'efeitos') {
-    return <svg {...comum}><path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" /></svg>
-  }
-  return <svg {...comum}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg>
+  return <Icon name={icons[nome]} size={18} />
 }
 
 function iniciais(nome: string): string {
@@ -236,10 +209,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         aria-current={pathname === '/' ? 'page' : undefined}
       >
         <span className="app-brand-mark" aria-hidden="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 3.8h7l4 4V20a1.3 1.3 0 0 1-1.3 1.3H7.3A1.3 1.3 0 0 1 6 20V5.1a1.3 1.3 0 0 1 1-1.3Z" />
-            <path d="M14 4v4h4M9 14l2 2 4-4" />
-          </svg>
+          <Icon name="file-check" size={19} />
         </span>
         <span className="app-brand-copy">
           <strong>{t('appNome')}</strong>
