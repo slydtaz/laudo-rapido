@@ -399,3 +399,15 @@ Autorização do usuário recebida em 2026-12-02: iniciar a implementação prog
 - Testes e build devem passar no head do PR. Não reportar um check de outro SHA como se validasse o head novo.
 - Draft até revisão; sem merge/produção automático.
 
+
+
+### Acompanhamento de PRs — 2026-12-02 (segunda atualização)
+
+- [x] PR #33 foi atualizado/rebaseado sobre a correção do teste de middleware no PR #32.
+- [x] Novo head do PR #33: `a3d68e20e87b7b2d0488bf08db3bb15161f38923`.
+- [x] CI do PR #33 passou em testes e build; Vercel Preview também marcou sucesso. O PR permanece Draft e sem merge.
+- [x] PR #34 foi criado: https://github.com/slydtaz/laudo-rapido/pull/34.
+- [x] A Home/Histórico têm implementação React nativa com dados reais; nenhuma fixture de demonstração do Doop foi copiada.
+- [ ] CI de #34: duas execuções aparecem em andamento/queued na última verificação. Não marcar como verde até testar o head `e7ea732df8b23344fa2efd0c52252b09860c0d81`.
+- [ ] Screenshot/QA manual do preview de #33 e #34; CI passa não substitui inspeção visual responsiva.
+- [ ] Atualizar esta tabela e este plano quando o CI de #34 concluir e ao abrir a fatia de Nova visita (#35).
