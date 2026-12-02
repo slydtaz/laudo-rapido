@@ -2362,6 +2362,17 @@
   .product-danger-card { padding:19px; border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line)); border-radius:15px; background:color-mix(in srgb,var(--danger-soft) 35%,var(--surface)); }
   .product-danger-card h2 { font-size:16px; font-weight:850; color:var(--danger); }
   .product-danger-card p { margin-top:8px; color:var(--muted); font-size:12px; line-height:1.65; }
+  .account-privacy-card {
+    display:grid;
+    gap:7px;
+    margin-top:16px;
+    padding:17px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:var(--surface);
+  }
+  .account-privacy-card h2 { font-size:14px; font-weight:850; }
+  .account-privacy-card p { color:var(--muted); font-size:12px; line-height:1.6; }
   .account-management-links { display:grid; gap:12px; margin-top:22px; }
   .account-management-links h2 { font-size:14px; font-weight:850; }
   .account-management-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
