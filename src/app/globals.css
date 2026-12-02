@@ -2174,11 +2174,24 @@
 }
 
 /* A preferência de movimento do site continua sendo a fonte de verdade. */
-[data-motion='reduzido'] .global-mesh,
-[data-motion='reduzido'] .global-mesh::before,
-[data-motion='reduzido'] .global-mesh::after {
-  animation: none !important;
+[data-motion='reduzido'] .global-mesh {
+  opacity: .3;
+}
+[data-motion='reduzido'] .lr-reveal,
+[data-motion='reduzido'] .lr-reveal[data-revealed='true'] {
+  opacity: 1;
+  transform: none;
+  transition: none;
   will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lr-reveal,
+  .lr-reveal[data-revealed='true'] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
 }
 
 
