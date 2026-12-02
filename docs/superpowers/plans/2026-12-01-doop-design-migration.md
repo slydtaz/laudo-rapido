@@ -350,3 +350,52 @@ Os menus estão salvos; o bloqueio remanescente é QA visual final desses menus,
 - [ ] Apresentar o canvas inteiro ao usuário, obter aprovação e somente então iniciar a reconstrução completa em Next.js.
 
 Todos os 32 frames continuam Draft. Nenhum merge ou deploy foi realizado.
+
+
+## Atualização — PRs de importação literal do Doop
+
+Autorização do usuário recebida em 2026-12-02: iniciar a implementação progressiva das telas do Doop, em PRs pequenos, e conectar cada tela aos dados reais. A aprovação cobre o início da migração visual; não autoriza merge ou deploy de produção.
+
+### PR #33 — AppShell do Doop
+- Branch: `design/doop-app-shell`
+- Base: `design/doop-continuity` (PR #32)
+- Link: https://github.com/slydtaz/laudo-rapido/pull/33
+- Inclui tokens grafite/ultravioleta, sidebar desktop, navegação mobile, topbar, breadcrumb, controles de tema/movimento/idioma e dados do perfil via `GET /api/v1/conta`.
+- Quatro arquivos alterados: CSS global, layout raiz, layout autenticado e NavegacaoApp.
+- Estado: Draft, CI do GitHub ainda não estava concluído na última checagem. Um primeiro workflow falhou porque o teste do middleware esperava o redirecionamento antigo de /em-desenvolvimento; correção do teste está sendo adicionada ao PR #32. Não declarar PR #33 verde até novo CI.
+
+### PR #34 — Home técnica + Histórico (próxima fatia)
+- Branch: `design/doop-home-history`
+- Base: `design/doop-app-shell`
+- Home: perfil real para identidade do técnico; status de rede real; pendências e entregas do IndexedDB apenas do tenant da sessão; skeleton/carregamento, zero verdadeiro e falha de leitura explicitamente separados.
+- Histórico: `useVisitas` e `GET /api/v1/visitas`, filtros e busca existentes, estado loading/error/empty/success, links reais para entrega/PDF e cópia do token.
+- Proibido copiar 128/96, clientes/datas/status dos frames como dados de produção. O protótipo serve para visual e disposição apenas.
+- Adicionar testes de estados reais e acessibilidade da nova tabela.
+
+### PR #35 — Nova visita
+- Branch: `design/doop-new-visit`
+- Base: `design/doop-home-history`
+- Importar o visual desktop/mobile, mantendo formulário único, IndexedDB, redução de fotos, assinatura, limites, validações, fila e sincronização. O fluxo não vira wizard.
+
+### PR #36 — Conta, Configurações e Planos
+- Branch: `design/doop-account-settings-plans`
+- Base: `design/doop-new-visit`
+- Conta permanece baseada em `GET/PATCH /api/v1/conta`. Preferências existentes de tema/idioma/movimento/texto e configuração central continuam sendo fonte de verdade. Planos permanecem catálogo informativo, sem cobrança real nesta versão.
+
+### PR #37 — Autenticação pública
+- Branch: `design/doop-public-auth`
+- Base: `design/doop-account-settings-plans`
+- Importar login, registro autorizado, esqueci/redefinir senha e verificar e-mail. Preservar allowlist, respostas anti-enumeração, cookies e handlers atuais. Não abrir signup público.
+
+### PR #38 — Entrega pública, jurídico e estados
+- Branch: `design/doop-public-delivery-legal`
+- Base: `design/doop-public-auth`
+- Importar entrega por token, /offline, /em-desenvolvimento e políticas. Conteúdo das páginas legais deve vir de `src/lib/legal/conteudo.ts`, não de texto ilustrativo do Doop.
+
+### Critério por PR
+- Mostrar visual Doop responsivo em screenshots reais.
+- Conectar todos os dados exibidos a fontes reais existentes; placeholders só são permitidos em skeleton/empty e precisam ser semanticamente claros.
+- Manter fluxos de negócio e permissões atuais.
+- Testes e build devem passar no head do PR. Não reportar um check de outro SHA como se validasse o head novo.
+- Draft até revisão; sem merge/produção automático.
+

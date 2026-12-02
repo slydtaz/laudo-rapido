@@ -599,3 +599,37 @@ Capturas pós-edição realizadas:
 
 ### Controles globais
 A Home usa somente Tema, Efeitos e Idioma. Não deve existir sino/área de notificações no protótipo enquanto não houver rota ou ação correspondente no produto. As páginas públicas e técnicas devem manter o mesmo padrão de controle global quando o seu shell os exibir; não criar notificação fictícia.
+
+
+## Atualização — reconstrução progressiva autorizada pelo usuário (2026-12-02)
+
+O usuário confirmou que o canvas está bom e pediu que as telas sejam importadas para o código em PRs pequenos, com integração aos dados reais. Portanto, o gate anterior de “não iniciar até aprovação completa” foi substituído por uma autorização explícita para começar a migração progressiva. Os frames permanecem Draft no Doop para revisão visual, mas isso não impede a implementação por fatias.
+
+### PRs de implementação empilhados
+
+| PR | Branch | Base | Escopo | Situação |
+|---|---|---|---|---|
+| [#33](https://github.com/slydtaz/laudo-rapido/pull/33) | `design/doop-app-shell` | `design/doop-continuity` | AppShell, sidebar desktop, nav mobile, topbar, controles globais e tokens | aberto, Draft; CI pendente na última verificação |
+| #34 | `design/doop-home-history` | `design/doop-app-shell` | Home técnica e Histórico, usando perfil real, fila local e `GET /api/v1/visitas` | próximo |
+| #35 | `design/doop-new-visit` | `design/doop-home-history` | Nova visita, preservando fila offline, fotos, assinatura, rascunho e sync | planejado |
+| #36 | `design/doop-account-settings-plans` | `design/doop-new-visit` | Conta, Configurações e Planos, com APIs/catálogo atuais | planejado |
+| #37 | `design/doop-public-auth` | `design/doop-account-settings-plans` | Login, registro autorizado, recuperação e verificação | planejado |
+| #38 | `design/doop-public-delivery-legal` | `design/doop-public-auth` | Entrega por token, documentos legais, offline e estado de desenvolvimento | planejado |
+
+Cada PR deve apontar para a branch do PR anterior, para que o diff contenha apenas a fatia nova. Quando uma base for integrada, os PRs seguintes deverão ser retargetados/reconciliados sem perder commits.
+
+### Regras de fidelidade e dados reais
+
+- Reproduzir o layout, hierarquia, espaçamento, componentes e responsividade dos frames Doop em React/Next.js, não por iframe nem por página estática.
+- Nunca importar números ou registros de demonstração dos frames. A Home deve usar perfil e dados reais de IndexedDB vinculados ao tenant da sessão; zero, carregamento e falha de IndexedDB são estados distintos.
+- O Histórico deve usar `useVisitas`, `filtrarVisitas` e os DTOs retornados por `GET /api/v1/visitas`; não copiar clientes, quantidades, datas de atualização ou status de amostra.
+- Nova visita preserva o fluxo atual de formulário único, IndexedDB, redução de fotos, assinatura e sincronização. Não transformar o formulário em wizard, porque isso não corresponde ao produto.
+- Conta, preferências, catálogo de planos, login e legais permanecem ligados às APIs e fontes de verdade existentes.
+- Não integrar o console Admin do PR #30 como se estivesse em `main` nem exibir suas fixtures como telemetria real.
+- Sem alterações de banco, regras de autenticação, tenant, billing, storage, PDF, privacidade ou retenção por mera migração visual.
+- Não fazer merge ou deploy de produção sem pedido explícito.
+
+### Testes e regressões
+
+A mudança recente do middleware no PR #32 passou a mandar visitantes sem sessão para `/login`; o teste `tests/middleware.test.ts` ainda esperava `/em-desenvolvimento`. O teste foi atualizado para o contrato atual, sem mudar o middleware novamente.
+
