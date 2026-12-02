@@ -4,31 +4,36 @@ import { describe, expect, it } from 'vitest'
 
 const layout = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
-const effect = css.slice(css.lastIndexOf('@keyframes lr-border-trace'))
+const buttonStart = css.indexOf('  .btn-primary {')
+const buttonEnd = css.indexOf('  /* Remove o risco vertical antigo', buttonStart)
+const buttonStyles = css.slice(buttonStart, buttonEnd)
 
-describe('efeito de contorno dos botões', () => {
-  it('não gira um gradiente circular no centro do botão', () => {
-    expect(layout).not.toContain('button-effects.css')
-    expect(effect).toContain('@keyframes lr-border-trace')
-    expect(effect).toContain('offset-path: inset(1px round 999px)')
-    expect(effect).toContain('offset-anchor: 50% 50%')
-    expect(effect).toContain('offset-rotate: auto')
-    expect(effect).toContain('animation: lr-border-trace 3.6s linear infinite')
-    expect(effect).not.toContain('lr-edge-orbit')
-    expect(effect).not.toContain('mask-composite: exclude')
-    expect(effect).not.toContain('background: conic-gradient(')
+describe('acabamento visual global', () => {
+  it('mantém o botão primário estável enquanto o efeito definitivo é escolhido', () => {
+    expect(buttonStyles).toContain('background: linear-gradient(115deg, var(--brand), var(--brand-strong))')
+    expect(buttonStyles).toContain('transform: translateY(-1px)')
+    expect(buttonStyles).toContain('.btn-primary::after { content: none; display: none; }')
+    expect(css).not.toContain('lr-border-trace')
+    expect(css).not.toContain('lr-edge-orbit')
+    expect(css).not.toContain('offset-path:')
   })
 
-  it('mantém uma borda estável em navegadores sem motion-path', () => {
-    expect(effect).toContain('Fallback universal')
-    expect(effect).toContain('@supports (offset-path: inset(0 round 999px))')
-    expect(effect).toContain('.btn-primary::after')
-    expect(effect).toContain('content: none')
+  it('monta quatro blobs do Aurora Mesh no layout raiz, atrás de todas as páginas', () => {
+    expect(layout).toContain('<div className="global-mesh" aria-hidden="true">')
+    expect((layout.match(/global-mesh__blob global-mesh__blob--/g) ?? []).length).toBe(4)
+    expect(css).toContain('body > :not(.global-mesh)')
+    expect(css).toContain('.global-mesh {')
+    expect(css).toContain('position: fixed;')
+    expect(css).toContain('@keyframes global-mesh-one')
+    expect(css).toContain('@keyframes global-mesh-two')
+    expect(css).toContain('@keyframes global-mesh-three')
+    expect(css).toContain('@keyframes global-mesh-four')
   })
 
-  it('respeita o movimento reduzido definido no site', () => {
-    expect(effect).toContain("[data-motion='reduzido'] .btn-primary::after")
-    expect(effect).toContain('animation: none !important')
-    expect(css).not.toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/)
+  it('adapta o blend ao tema e respeita a preferência de movimento reduzido', () => {
+    expect(css).toContain(":root[data-theme='escuro'] .global-mesh")
+    expect(css).toContain("mix-blend-mode: screen;")
+    expect(css).toContain("[data-motion='reduzido'] .global-mesh__blob")
+    expect(css).toContain('animation: none !important')
   })
 })
