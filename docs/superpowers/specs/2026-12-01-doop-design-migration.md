@@ -524,3 +524,37 @@ As três capturas passaram a fazer parte da revisão visual desta rodada. Isso n
 3. Revisar a consistência entre todas as páginas, navegação, breadcrumbs, estados e popovers globais.
 4. Apresentar o canvas integral ao usuário e aguardar aprovação explícita.
 5. Só depois dessa aprovação iniciar a reconstrução integral do frontend em Next.js.
+
+
+## 26. Fidelidade das telas legais e revisão do shell público — 2026-12-02
+
+As páginas legais tinham placeholders apesar de o código já conter os documentos completos. Os frames originais desktop e mobile foram atualizados para usar o conteúdo de `src/lib/legal/conteudo.ts`:
+- Política de Privacidade: as 14 seções e seus parágrafos atuais, incluindo controlador/canal, dados, bases legais, operadores, transferências, retenção, direitos, segurança, incidentes, crianças e valor do PDF.
+- Termos de Uso: as 9 seções atuais, inclusive acesso restrito, limites e ausência de cobrança.
+- Política de Cookies: as 6 seções atuais, inclusive os cookies `sessao` e `oauth`, localStorage, IndexedDB e ausência de analytics.
+- Vigência: 30/11/2026.
+- Aviso: a versão em português do Brasil prevalece em caso de divergência.
+
+Também foi corrigida a estrutura das rotas legais:
+- Elas são páginas públicas e não devem herdar a sidebar da área autenticada.
+- Os frames legais agora usam cabeçalho público, controles globais e navegação em tabs entre as três políticas.
+- O conteúdo longo rola dentro da área documental, com tabs persistentes.
+
+### Revisão de frames originais
+- `cxluCAclMG` — Home desktop: screenshot revisado; dados demonstrativos identificados.
+- `BYPsqDVYtc` — Home mobile: screenshot revisado; dados demonstrativos identificados.
+- `SFajPAZLGX` — Admin desktop: screenshot revisado; fixtures identificadas como fictícias e integração real pendente.
+- `hXQqRrbyf5` — Admin mobile: screenshot revisado; mesma ressalva de dados fictícios.
+- `wkao8sExYz` — documentos legais desktop: revisado depois da correção do conteúdo e shell público.
+- `ydyt0SZ9Ik` — documentos legais mobile: revisado depois da correção do conteúdo e shell público.
+
+### Inconsistência de navegação identificada
+A implementação atual de `NavegacaoApp.tsx` tem cinco links de navegação: Nova visita, Histórico, Configurações, Conta e Planos; a marca aponta para Home (/). Alguns frames técnicos ainda têm itens não correspondentes ao código, como “Meu desempenho” ou “Visão geral” duplicada, e os frames mobile novos omitem Planos ou adicionam Início à navegação apesar da marca já representar a Home.
+
+A Home desktop foi atualizada para eliminar o item “Meu desempenho”; a marca continua representando a raiz. As tentativas seguintes de edição dos outros frames falharam com erro interno do serviço Doop. Portanto:
+- A navegação compartilhada entre todas as telas técnicas **ainda não está padronizada**.
+- Não afirmar fidelidade completa da navegação até concluir essa harmonização.
+- Na próxima retomada, atualizar os frames técnicos desktop/mobile para exatamente cinco destinos de menu e manter a Home na marca.
+- Não usar “Meu desempenho” ou outra rota que não exista no main.
+
+Este bloqueio é de design do canvas, não uma falha de build do código.
