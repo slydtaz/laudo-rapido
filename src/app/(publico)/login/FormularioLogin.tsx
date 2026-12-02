@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
@@ -10,7 +9,6 @@ import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
 export default function FormularioLogin() {
-  const router = useRouter()
   const t = useT()
   const { avisar } = useToast()
   const [email, setEmail] = useState('')
@@ -39,8 +37,8 @@ export default function FormularioLogin() {
       },
       desfazer: (erroAnterior) => setErro(erroAnterior),
       aoSucesso: () => {
-        router.push('/')
-        router.refresh()
+        // Navegação completa garante que o servidor leia o cookie recém-criado.
+        window.location.assign('/')
       },
       aoErro: (falha) => {
         const mensagem = falha instanceof Error ? falha.message : t('loginErroServidor')
