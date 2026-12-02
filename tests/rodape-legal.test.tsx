@@ -111,10 +111,8 @@ describe('links contextuais de privacidade', () => {
     render(comProvedores(createElement(PlanosPage)))
 
     expect(screen.getByText('Valores de referência. Nenhuma cobrança é feita nesta versão.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Termos de Uso' }).getAttribute('href')).toBe('/documentos?doc=termos')
-    expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe(
-      '/documentos?doc=privacidade',
-    )
+    expect(screen.queryByRole('link', { name: 'Termos de Uso' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
   })
 
   it('conta e configurações explicam que não há exportação ou exclusão self-service', async () => {
@@ -137,9 +135,7 @@ describe('links contextuais de privacidade', () => {
       expect(await screen.findAllByText('Privacidade e seus dados')).toHaveLength(1)
       expect(container.textContent).toContain('Não existe exportação ou exclusão self-service')
       expect(container.textContent).toContain('macedoartur1250@gmail.com')
-      expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe(
-        '/documentos?doc=privacidade',
-      )
+      expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
       unmount()
     }
   })
@@ -164,7 +160,8 @@ describe('navegação dos documentos legais em uma única página', () => {
     expect(within(nav).getByRole('tab', { name: 'Cookies' }).getAttribute('aria-selected')).toBe('true')
     expect(window.location.pathname).toBe('/')
     expect(container.querySelector('.legal-app-links a[href="/"]')).toBeTruthy()
-    expect(container.querySelector('.legal-page-quick-links a[href="/"]')).toBeTruthy()
+    expect(container.querySelector('.legal-page-quick-links')).toBeNull()
+    expect(container.querySelector('.legal-app-brand a')).toBeNull()
   })
 })
 

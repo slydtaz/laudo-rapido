@@ -10,8 +10,13 @@ describe('estilo dos botões alinhado ao Doop', () => {
     expect(layout).not.toContain('button-effects.css')
     expect(css).not.toContain('--lr-btn-glow-angle')
     expect(css).toContain('@keyframes lr-edge-orbit')
-    expect(css).toContain('radial-gradient(36% 50%')
+    expect(css).toContain('--lr-edge-x: 100%; --lr-edge-y: 50%')
+    expect(css).toContain('--lr-edge-x: 50%; --lr-edge-y: 100%')
+    expect(css).toContain('.btn-primary::before')
+    expect(css).toContain('inset: 1px')
+    expect(css).toContain('background: radial-gradient(50% 50% at 50% 50%')
     expect(css).toContain('animation: lr-edge-orbit')
+    expect((css.match(/\.btn-primary\s*\{/g) ?? []).length).toBe(1)
   })
 
   it('mantém movimento respeitando as preferências de acessibilidade', () => {

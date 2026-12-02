@@ -126,7 +126,7 @@ describe('configurações e planos', () => {
     expect(await screen.findByText('Conteúdo salvo.')).toBeTruthy()
   })
 
-  it('/planos usa o nome do provider sem alterar preço, aviso ou links legais', async () => {
+  it('/planos usa o nome do provider sem repetir links legais do rodapé global', async () => {
     const config: Configuracao = {
       versao: 1,
       textos: {},
@@ -151,11 +151,8 @@ describe('configurações e planos', () => {
     expect(screen.getByText('R$ 29,90')).toBeTruthy()
     expect(screen.queryByText('R$ 9,99')).toBeNull()
     expect(container.querySelector('form')).toBeNull()
-    for (const rotulo of ['Termos de Uso', 'Privacidade']) {
-      expect(screen.getByRole('link', { name: rotulo }).getAttribute('href')).toBe(
-        rotulo === 'Privacidade' ? '/documentos?doc=privacidade' : '/documentos?doc=termos',
-      )
-    }
+    expect(screen.queryByRole('link', { name: 'Termos de Uso' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
   })
 
   it('renderiza <script> vindo da configuração como texto puro', async () => {

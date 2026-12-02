@@ -284,9 +284,6 @@ export default function ConfiguracoesPage() {
           <h1>{t('configTitulo')}</h1>
           <p>{t('configSubtitulo')}</p>
         </div>
-        <Link href="/" className="btn btn-ghost settings-home-link">
-          {t('voltarInicio')}
-        </Link>
       </header>
 
       <div className="settings-layout">
@@ -297,7 +294,6 @@ export default function ConfiguracoesPage() {
           >
             <div className="settings-section-heading">
               <div>
-                <p className="settings-kicker">01 / 02</p>
                 <h2>{t('configPersonalizacaoTitulo')}</h2>
                 <p>{t('configPersonalizacaoDica')}</p>
               </div>
@@ -377,7 +373,6 @@ export default function ConfiguracoesPage() {
           <div className="settings-content-wrap">
             <div className="settings-section-heading">
               <div>
-                <p className="settings-kicker">02 / 02</p>
                 <h2>{t('configConteudo')}</h2>
                 <p>{t('configConteudoDescricao')}</p>
               </div>
@@ -426,11 +421,6 @@ export default function ConfiguracoesPage() {
             </div>
           </section>
 
-          <section className="settings-side-card">
-            <p className="settings-kicker">{t('configPrivacidadeTitulo')}</p>
-            <p className="settings-side-hint">{t('configPrivacidadeTexto')}</p>
-            <Link href="/documentos?doc=privacidade" className="account-side-link">{t('legalRodapePrivacidade')} <Icon name="arrow-right" size={14} /></Link>
-          </section>
         </aside>
       </div>
     </main>

@@ -39,10 +39,10 @@ export default function DocumentosLegaisPage() {
   return (
     <>
       <header className="legal-app-header">
-        <Link href="/" className="legal-app-brand" aria-label={t('voltarInicio')}>
+        <div className="legal-app-brand">
           <span className="legal-app-brand-mark"><Icon name="file-check" size={18} /></span>
           <span>{t('appNome')}</span>
-        </Link>
+        </div>
         <nav className="legal-app-links" aria-label={t('appNome')}>
           <Link href="/"><Icon name="layout-dashboard" size={14} />{t('dashboard')}</Link>
           <Link href="/visitas"><Icon name="history" size={14} />{t('historicoHome')}</Link>
@@ -51,7 +51,6 @@ export default function DocumentosLegaisPage() {
           <Link href="/conta"><Icon name="user-round" size={14} />{t('contaTitulo')}</Link>
           <Link href="/configuracoes"><Icon name="sliders-horizontal" size={14} />{t('configuracoes')}</Link>
         </nav>
-        <Link href="/" className="btn btn-ghost"><Icon name="arrow-right" size={14} />{t('voltarInicio')}</Link>
       </header>
 
       <main className="legal-page">
@@ -79,11 +78,6 @@ export default function DocumentosLegaisPage() {
             </article>
           ))}
         </section>
-        <nav className="legal-page-quick-links" aria-label={t('appNome')}>
-          <Link href="/" className="btn btn-ghost"><Icon name="layout-dashboard" size={15} />{t('dashboard')}</Link>
-          <Link href="/configuracoes" className="btn btn-ghost"><Icon name="sliders-horizontal" size={15} />{t('configuracoes')}</Link>
-          <Link href="/conta" className="btn btn-ghost"><Icon name="user-round" size={15} />{t('contaTitulo')}</Link>
-        </nav>
       </main>
     </>
   )

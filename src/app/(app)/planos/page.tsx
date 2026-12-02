@@ -26,7 +26,6 @@ export default function PlanosPage() {
           <h1>{t('planosTitulo')}</h1>
           <p>{t('planosSubtitulo')}</p>
         </div>
-        <Link href="/" className="btn btn-ghost plans-home-link">{t('voltarInicio')}</Link>
       </header>
 
       <div className="plans-reference-note" role="note">
@@ -93,10 +92,6 @@ export default function PlanosPage() {
         </div>
       </section>
 
-      <footer className="plans-footer-links">
-        <Link href="/documentos?doc=termos" className="link">{t('legalRodapeTermos')}</Link>
-        <Link href="/documentos?doc=privacidade" className="link">{t('legalRodapePrivacidade')}</Link>
-      </footer>
     </main>
   )
 }

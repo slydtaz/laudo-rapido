@@ -21,11 +21,8 @@ const LOCAIS: Record<Idioma, string> = {
   de: 'de',
 }
 
-const ICONES_HOME: Record<'visitas' | 'historico' | 'configuracoes' | 'planos' | 'pendentes' | 'entregues', IconName> = {
+const ICONES_HOME: Record<'visitas' | 'pendentes' | 'entregues', IconName> = {
   visitas: 'file-check',
-  historico: 'clock-3',
-  configuracoes: 'sliders-horizontal',
-  planos: 'layers-3',
   pendentes: 'clock-3',
   entregues: 'check-circle',
 }
@@ -193,33 +190,6 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="home-shortcuts-section" aria-labelledby="home-shortcuts-title">
-        <div className="home-section-heading">
-          <div>
-            <h2 id="home-shortcuts-title">{t('homeMaisTarde')}</h2>
-          </div>
-        </div>
-        <div className="home-shortcuts-grid">
-          <Link href="/visitas" className="home-shortcut-card">
-            <span className="home-shortcut-icon"><Icone tipo="historico" /></span>
-            <span className="home-shortcut-title">{t('historicoHome')}</span>
-            <span className="home-shortcut-description">{t('historicoHomeDica')}</span>
-            <Icon name="arrow-up-right" size={16} />
-          </Link>
-          <Link href="/configuracoes" className="home-shortcut-card">
-            <span className="home-shortcut-icon"><Icone tipo="configuracoes" /></span>
-            <span className="home-shortcut-title">{t('configuracoes')}</span>
-            <span className="home-shortcut-description">{t('configSubtitulo')}</span>
-            <Icon name="arrow-up-right" size={16} />
-          </Link>
-          <Link href="/planos" className="home-shortcut-card">
-            <span className="home-shortcut-icon"><Icone tipo="planos" /></span>
-            <span className="home-shortcut-title">{t('planos')}</span>
-            <span className="home-shortcut-description">{t('planosSubtitulo')}</span>
-            <Icon name="arrow-up-right" size={16} />
-          </Link>
-        </div>
-      </section>
     </main>
   )
 }

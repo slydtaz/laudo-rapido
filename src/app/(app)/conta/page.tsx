@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import Icon from '@/components/Icon'
 import Skeleton from '@/components/Skeleton'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -112,9 +111,6 @@ export default function PaginaConta() {
           <h1>{t('contaTitulo')}</h1>
           <p>{t('contaSubtitulo')}</p>
         </div>
-        <Link href="/configuracoes" className="btn btn-ghost account-settings-link">
-          {t('configuracoes')}
-        </Link>
       </header>
 
       {carregando && (
@@ -125,9 +121,7 @@ export default function PaginaConta() {
             <div className="account-loading-card"><Skeleton linhas={3} bloco={false} /></div>
           </div>
           <aside className="account-loading-column">
-            <div className="account-loading-card is-side"><Skeleton linhas={2} bloco={false} /></div>
-            <div className="account-loading-card is-side"><Skeleton linhas={2} bloco={false} /></div>
-            <div className="account-loading-card is-side"><Skeleton linhas={2} bloco={false} /></div>
+            <div className="account-loading-card is-side"><Skeleton linhas={4} bloco={false} /></div>
           </aside>
         </div>
       )}
@@ -158,10 +152,8 @@ export default function PaginaConta() {
             <form onSubmit={salvarDados} className="account-form-card">
               <div className="account-card-heading">
                 <div>
-                  <p className="account-kicker">01 / 02</p>
-                  <h2>{t('contaTitulo')}</h2>
+                  <h2>{t('contaInformacoesTitulo')}</h2>
                 </div>
-                <span>{t('contaEmpresa')}</span>
               </div>
               <div className="account-form-grid">
                 <div>
@@ -210,10 +202,8 @@ export default function PaginaConta() {
             <form onSubmit={alterarSenha} className="account-form-card">
               <div className="account-card-heading">
                 <div>
-                  <p className="account-kicker">02 / 02</p>
                   <h2>{t('contaBotaoSenha')}</h2>
                 </div>
-                <span>{t('contaSenhaNova')}</span>
               </div>
               <div className="account-form-grid">
                 {perfil.provedor === 'senha' && (
@@ -286,26 +276,6 @@ export default function PaginaConta() {
                   {perfil.verificado ? t('contaVerificado') : t('contaNaoVerificado')}
                 </span>
               </div>
-            </section>
-
-            <section className="account-side-card">
-              <div className="account-side-heading">
-                <span className="account-side-icon" aria-hidden="true">
-                  <Icon name="shield-check" size={18} />
-                </span>
-                <div>
-                  <h2>{t('contaPrivacidadeTitulo')}</h2>
-                  <p>{t('contaPrivacidadeTexto')}</p>
-                </div>
-              </div>
-              <Link href="/documentos?doc=privacidade" className="account-side-link">
-                {t('legalRodapePrivacidade')}
-                <Icon name="arrow-right" size={14} />
-              </Link>
-            </section>
-
-            <section className="account-side-card">
-              <p className="account-kicker">{t('contaInformacoesTitulo')}</p>
               <div className="account-info-row">
                 <span>{t('contaCriado', { data: '' }).replace(/[:\s]+$/, '')}</span>
                 <strong>{new Date(perfil.criadoEm).toLocaleDateString()}</strong>

@@ -58,8 +58,10 @@ describe('telas principais', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /Técnico/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Registrar nova visita' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Configurações/ })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Planos/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Histórico de laudos/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Configurações/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Planos/ })).toBeNull()
+    expect(screen.queryByText('Acesso rápido')).toBeNull()
   })
 
   it('login tem rótulos associados e botão com nome estável', () => {
