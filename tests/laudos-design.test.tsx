@@ -33,6 +33,14 @@ describe('telas de produto em modo apenas visual', () => {
     expect(screen.getByRole('button', { name: /Enviar convite/ })).toBeDisabled()
   })
 
+  it('aplica Shine à ação de criar laudo e Pushable ao avanço do formulário', () => {
+    render(<LaudosDesign screen="list" />)
+    expect(screen.getByRole('link', { name: /Criar laudo/ }).className).toContain('product-button-shine')
+    cleanup()
+    render(<LaudosDesign screen="create" />)
+    expect(screen.getByRole('button', { name: /Continuar/ }).className).toContain('product-button-pushable')
+  })
+
   it('abre o modal visual de exportação sem gerar arquivo', () => {
     render(<LaudosDesign screen="read" />)
     fireEvent.click(screen.getByRole('button', { name: /Exportar/ }))
