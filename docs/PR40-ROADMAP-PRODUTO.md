@@ -197,17 +197,31 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 
 ## 16. Entrega visual-only desta rodada da PR #40
 
-- O efeito de contorno por CSS Motion Path foi removido: em botões de larguras e alturas diferentes, a trajetória não mantinha proporção visual consistente.
-- Até a escolha do efeito definitivo, os botões primários usam preenchimento em gradiente estático e elevação curta no hover, sem spinner, trilha ou disco.
-- O fundo global usa uma adaptação CSS do **Aurora Mesh** de [kmikeym/motion-backgrounds](https://github.com/kmikeym/motion-backgrounds), publicado sob **CC0 1.0**. Quatro gradientes radiais se movem por transform, sem JavaScript, canvas, imagens ou dependências. A paleta usa os tokens de tema do produto e a preferência de movimento reduzido pausa a animação.
-- Catálogos para seleção do efeito de botão:
-  - [Enjeck Buttons](https://enjeck.com/btns/) — galeria MIT com snippets para copiar.
-  - [Codrops Button Hover Styles](https://tympanus.net/Development/ButtonHoverStyles/) — 20 variações CSS-only, código-fonte MIT.
-  - [Button Interaction Specs](https://jsabutis.github.io/button-interaction-specs/) — catálogo com 131 interações e CSS/JS por cartão; usar como referência e conferir a licença no repositório antes de incorporar código.
-- Navegação inclui uma área própria de Laudos.
-- Novas telas de prévia: lista, criação por modelo, leitura, exportação em etapas, compartilhamento, segurança e exclusão de conta.
-- Dados de exemplo são fictícios; filtros e etapas locais servem somente para revisar a interface.
-- Botões de salvar, gerar arquivo, enviar convite, configurar MFA e excluir conta permanecem desabilitados.
+### Fundo global animado
+- O gradiente anterior foi substituído por uma adaptação de **Gradient Mesh da NudaUI**, sob licença MIT. A origem e o texto integral da licença estão em [docs/THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+- A causa investigada para a baixa visibilidade era a composição por `mix-blend-mode` dentro de um contexto isolado, somada a gradientes com pouca opacidade. A nova camada remove blend modes e isolamento próprios.
+- O fundo agora tem três radiais que usam os tokens do tema e dois blobs radiais que se movem por `transform: translate3d(...)`. Isso evita animar `background-position` em cada frame e reduz repaints.
+- A camada fica fixa entre o fundo da página e o conteúdo, sem bloquear cliques. O tema claro/escuro ajusta as cores; o modo de movimento reduzido pausa os blobs.
+- A escala mobile usa regras próprias até 760px, com blobs menores e blur reduzido. Os testes estáticos cobrem a existência das regras desktop/mobile, mas não substituem screenshots em um navegador real.
+
+### Efeitos de botão selecionados
+- **Shine:** aplicado ao CTA **Criar laudo** na listagem. No desktop, o brilho aparece no hover/foco; em toque, dispara ao pressionar.
+- **Pushable:** aplicado ao botão **Continuar** no fluxo de criação. A sombra inferior reduz ao pressionar, dando feedback de profundidade.
+- Ambos são CSS específico do projeto, inspirados nos padrões da galeria [Enjeck Buttons](https://enjeck.com/btns/), sob MIT. A atribuição está em [docs/THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+- O Motion Path antigo foi removido. Não há trilha de contorno dependente das dimensões do botão.
+
+### Páginas adicionais
+- Segurança: `/conta/seguranca/autenticador`, `/conta/seguranca/email`, `/conta/seguranca/dispositivos` e `/conta/seguranca/recuperacao`.
+- Exclusão: `/conta/excluir/revisao` e `/conta/excluir/confirmar`.
+- Os fluxos explicam TOTP, segundo fator por e-mail, sessões, recuperação, inventário de dados, workspaces, reautenticação, MFA e retenção.
+- Todos os dados de dispositivos são fictícios. Nenhum segredo TOTP, código real ou e-mail completo é mostrado.
+
+### Limites
+- Todas as telas e ações desta rodada são prévias visuais.
+- Não foram criados endpoints, actions, migrações, envio de OTP, TOTP, exportação real, revogação de sessões ou exclusão/anonimização.
+- Os controles que exigem backend permanecem desabilitados.
+- Testes de regressão foram adicionados para a camada global, escolha dos efeitos e rotas extras.
+- QA visual real em desktop e mobile ainda precisa de validação autenticada no preview; a proteção de deployment serviu a tela de login da Vercel à ferramenta de captura, então não houve screenshot do app.
 
 ### Trabalho reservado ao agente de backend
 - Não criar nesta rodada endpoints, actions, migrações, triggers ou qualquer lógica server-side para excluir conta.
