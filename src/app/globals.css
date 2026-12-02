@@ -2266,7 +2266,7 @@
     animation: product-button-shine 760ms cubic-bezier(.2,.75,.25,1) both;
   }
   .product-button-shine:active:not(:disabled)::after {
-    animation-duration: 420ms;
+    animation: product-button-shine 420ms cubic-bezier(.2,.75,.25,1) both;
   }
 
   .product-button-pushable {
