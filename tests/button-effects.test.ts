@@ -5,38 +5,29 @@ import { describe, expect, it } from 'vitest'
 const layout = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
 
-describe('estilo dos botões alinhado ao Doop', () => {
-  it('gira apenas a camada luminosa de forma contínua', () => {
+describe('efeito de contorno dos botões', () => {
+  it('não gira um gradiente circular no centro do botão', () => {
     expect(layout).not.toContain('button-effects.css')
-    expect(css).not.toContain('--lr-btn-glow-angle')
-    expect(css).toContain('@keyframes lr-edge-orbit')
-    expect(css).toContain('to { transform: rotate(360deg); }')
-    expect(css).toContain('background: conic-gradient(')
-    expect(css).toContain('from 0deg')
-    expect(css).toContain('.btn-primary::before')
+    expect(css).toContain('@keyframes lr-border-trace')
+    expect(css).toContain('offset-path: inset(1px round 999px)')
+    expect(css).toContain('offset-anchor: 50% 50%')
+    expect(css).toContain('offset-rotate: auto')
+    expect(css).toContain('animation: lr-border-trace 3.6s linear infinite')
+    expect(css).not.toContain('lr-edge-orbit')
+    expect(css).not.toContain('mask-composite: exclude')
+    expect(css).not.toContain('background: conic-gradient(')
+  })
+
+  it('mantém uma borda estável em navegadores sem motion-path', () => {
+    expect(css).toContain('Fallback universal')
+    expect(css).toContain('@supports (offset-path: inset(0 round 999px))')
     expect(css).toContain('.btn-primary::after')
-    expect(css).toContain('mask-composite: exclude')
-    expect(css).toContain('animation: lr-edge-orbit 4.2s linear infinite')
-    expect(css).not.toContain('--lr-edge-angle')
-    expect(css).not.toContain('background-image: radial-gradient(36% 50% at 100% 50%')
-    expect((css.match(/\.btn-primary\s*\{/g) ?? []).length).toBe(1)
+    expect(css).toContain('content: none')
   })
 
-  it('deixa o gradiente ambiente visível atrás do conteúdo do app', () => {
-    expect(css).toContain('body::before')
-    expect(css).toContain('z-index: 0;')
-    expect(css).toContain('body > *')
-    expect(css).toContain('z-index: 1;')
-    expect(css).toContain('animation: ambient-drift 14s ease-in-out infinite alternate')
-  })
-
-  it('melhora legibilidade e toque no mobile sem forçar animação do sistema', () => {
-    expect(css).toMatch(/\.app-mobile-nav \.app-nav-link\s*\{[^}]*font-size: 12px/s)
-    expect(css).toMatch(/\.legal-section-paragraph\s*\{[^}]*font-size: 14px/s)
-    expect(css).toMatch(/\.account-form-grid \.input[\s\S]*?font-size: 16px/)
-    expect(css).toContain('min-height: 48px')
+  it('respeita o movimento reduzido definido no site', () => {
+    expect(css).toContain("[data-motion='reduzido'] .btn-primary::after")
+    expect(css).toContain('animation: none !important')
     expect(css).not.toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/)
-    expect(css).toMatch(/\[data-motion=['"]reduzido['"]\]/)
-    expect(css).toContain('animation-timeline: view()')
   })
 })

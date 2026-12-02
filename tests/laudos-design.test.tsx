@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import LaudosDesign from '@/components/LaudosDesign'
+
+afterEach(cleanup)
+
+describe('telas de produto em modo apenas visual', () => {
+  it('mostra prévia e filtra exemplos sem alegar persistência real', () => {
+    render(<LaudosDesign screen="list" />)
+    expect(screen.getByRole('heading', { name: 'Laudos' })).toBeTruthy()
+    expect(screen.getByText(/Prévia de interface, sem integração de dados/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Rascunhos' }))
+    expect(screen.getByText('Relatório técnico de demonstração')).toBeTruthy()
+    expect(screen.queryByText('Registro de inspeção preventiva')).toBeNull()
+  })
+
+  it('permite navegar pelas etapas mas não salvar o laudo', () => {
+    render(<LaudosDesign screen="create" />)
+    fireEvent.click(screen.getByRole('button', { name: /Registro factual relacionado a óbito/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
+    expect(screen.getByRole('heading', { name: 'Revisar antes de salvar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Salvar laudo/ })).toBeDisabled()
+  })
+
+  it('mantém exclusão e compartilhamento desabilitados sem backend', () => {
+    const { rerender } = render(<LaudosDesign screen="delete" />)
+    expect(screen.getByRole('button', { name: /Solicitar exclusão/ })).toBeDisabled()
+    rerender(<LaudosDesign screen="share" />)
+    expect(screen.getByRole('button', { name: /Enviar convite/ })).toBeDisabled()
+  })
+
+  it('abre o modal visual de exportação sem gerar arquivo', () => {
+    render(<LaudosDesign screen="read" />)
+    fireEvent.click(screen.getByRole('button', { name: /Exportar/ }))
+    expect(screen.getByRole('dialog', { name: 'Preparar arquivo' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Gerar arquivo/ })).toBeDisabled()
+  })
+})

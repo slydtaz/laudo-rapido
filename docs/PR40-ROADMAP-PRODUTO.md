@@ -1,6 +1,6 @@
 # Roadmap de produto e correções do Laudo Rápido
 
-> Estado: planejamento registrado na PR #40. A correção CSS da borda, do stacking do fundo, de tipografia/toque mobile e o primeiro scroll reveal foram implementados no commit desta rodada. Os fluxos de negócio descritos abaixo ainda precisam de implementação, migrações, testes e revisão de segurança. Não considerar telas futuras como funcionalidades disponíveis.
+> Estado: planejamento registrado na PR #40. As telas de laudos, leitura, criação, compartilhamento, segurança e exclusão serão disponibilizadas como prévia visual, sem operações reais. Endpoints, banco, autorização, upload, envio de e-mail, TOTP, compartilhamento, exportação real e exclusão ficam reservados ao agente responsável pelo backend.
 
 ## 1. Diagnóstico confirmado no código atual
 
@@ -193,3 +193,18 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 - Definir provedor de cobrança e política de upgrade/downgrade/cancelamento.
 - Definir papéis de plataforma e workspace, com fluxo de suporte e recuperação.
 - Definir retenção, eliminação e tratamento de dados sensíveis com revisão jurídica aplicável.
+
+
+## 16. Entrega visual-only desta rodada da PR #40
+
+- Efeito de contorno substitui o spinner central: uma faixa estreita percorre o perímetro por CSS Motion Path; navegadores sem suporte mantêm uma borda estática e limpa.
+- Navegação inclui uma área própria de Laudos.
+- Novas telas de prévia: lista, criação por modelo, leitura, exportação em etapas, compartilhamento, segurança e exclusão de conta.
+- Dados de exemplo são fictícios; filtros e etapas locais servem somente para revisar a interface.
+- Botões de salvar, gerar arquivo, enviar convite, configurar MFA e excluir conta permanecem desabilitados.
+
+### Trabalho reservado ao agente de backend
+- Não criar nesta rodada endpoints, actions, migrações, triggers ou qualquer lógica server-side para excluir conta.
+- Não efetuar exclusão, anonimização, cancelamento, revogação de sessão, envio de OTP, inscrição TOTP, convites, compartilhamento, upload nem geração real de arquivos.
+- O agente responsável deverá construir as operações das seções 4 a 13 com autorização por tenant/papel, validação, rate limit, auditoria e testes negativos.
+- Cada ação visual só poderá ser habilitada depois da implementação e revisão da API correspondente.

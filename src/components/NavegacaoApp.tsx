@@ -17,7 +17,7 @@ import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/pr
 import { useT } from '@/lib/i18n/useT'
 import { rotaMaisEspecifica } from '@/lib/navegacao/rota-ativa'
 
-type IconeNome = 'dashboard' | 'nova' | 'historico' | 'configuracoes' | 'conta' | 'planos'
+type IconeNome = 'dashboard' | 'nova' | 'historico' | 'laudos' | 'configuracoes' | 'conta' | 'planos'
 type Controle = 'tema' | 'efeitos' | 'idioma'
 type PerfilMenu = { nome: string; empresa: string }
 
@@ -25,6 +25,7 @@ const ICONES: Record<IconeNome, IconName> = {
   dashboard: 'layout-dashboard',
   nova: 'plus',
   historico: 'history',
+  laudos: 'file-text',
   configuracoes: 'sliders-horizontal',
   conta: 'user-round',
   planos: 'layers-3',
@@ -60,6 +61,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { href: '/', rotulo: t('dashboard'), icone: 'dashboard' as const, titulo: t('homeTitulo') },
     { href: '/visitas/nova', rotulo: t('homeAcao'), icone: 'nova' as const, titulo: t('visitaTitulo') },
     { href: '/visitas', rotulo: t('historicoHome'), icone: 'historico' as const, titulo: t('historicoTitulo') },
+    { href: '/laudos', rotulo: t('laudos'), icone: 'laudos' as const, titulo: t('laudos') },
     { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'configuracoes' as const, titulo: t('configTitulo') },
     { href: '/conta', rotulo: t('contaTitulo'), icone: 'conta' as const, titulo: t('contaTitulo') },
     { href: '/planos', rotulo: t('planos'), icone: 'planos' as const, titulo: t('planosTitulo') },
@@ -227,7 +229,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     return (
       <nav className={mobile ? 'app-mobile-nav' : 'app-sidebar-nav'} aria-label={t('appNome')}>
         {!mobile && <p className="app-sidebar-label">{t('homeEyebrow')}</p>}
-        {itens.slice(0, 3).map((item) => {
+        {itens.slice(0, 4).map((item) => {
           const ativo = rotaAtiva === item.href
           return (
             <Link
@@ -242,7 +244,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
           )
         })}
         {!mobile && <p className="app-sidebar-label app-sidebar-label-account">{t('contaTitulo')}</p>}
-        {itens.slice(3).map((item) => {
+        {itens.slice(4).map((item) => {
           const ativo = rotaAtiva === item.href
           return (
             <Link

@@ -281,6 +281,7 @@ export const ptBR = {
   historicoData: 'Registrado em {data}',
   historicoSemCliente: 'Cliente não informado',
   historicoHome: 'Histórico de laudos',
+  laudos: 'Laudos',
   historicoHomeDica: 'Consulte e compartilhe os laudos já registrados.',
 
   legalRodapePrivacidade: 'Privacidade',
@@ -593,6 +594,7 @@ const en: DicionarioTextos = {
   historicoData: 'Recorded on {data}',
   historicoSemCliente: 'Unnamed client',
   historicoHome: 'Report history',
+  laudos: 'Reports',
   historicoHomeDica: 'Review and share the reports already recorded.',
 
   legalRodapePrivacidade: 'Privacy',
@@ -902,6 +904,7 @@ const es: DicionarioTextos = {
   historicoData: 'Registrado el {data}',
   historicoSemCliente: 'Cliente sin nombre',
   historicoHome: 'Historial de informes',
+  laudos: 'Informes',
   historicoHomeDica: 'Consulta y comparte los informes ya registrados.',
 
   legalRodapePrivacidade: 'Privacidad',
@@ -1211,6 +1214,7 @@ const fr: DicionarioTextos = {
   historicoData: 'Enregistré le {data}',
   historicoSemCliente: 'Client non renseigné',
   historicoHome: 'Historique des rapports',
+  laudos: 'Rapports',
   historicoHomeDica: 'Consultez et partagez les rapports déjà enregistrés.',
 
   legalRodapePrivacidade: 'Confidentialité',
@@ -1520,6 +1524,7 @@ const de: DicionarioTextos = {
   historicoData: 'Erfasst am {data}',
   historicoSemCliente: 'Kunde nicht angegeben',
   historicoHome: 'Berichtsverlauf',
+  laudos: 'Berichte',
   historicoHomeDica: 'Prüfen und teilen Sie bereits erfasste Berichte.',
 
   legalRodapePrivacidade: 'Datenschutz',
