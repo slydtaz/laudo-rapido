@@ -56,10 +56,9 @@ export default function FormularioRegistro() {
   }
 
   return (
-    <main className="grid items-stretch gap-6 lg:min-h-[80dvh] lg:grid-cols-[1fr_minmax(0,28rem)]">
+    <main className="auth-page auth-page-login">
       <section
-        className="relative hidden overflow-hidden rounded-2xl p-10 text-on-brand lg:flex lg:flex-col lg:justify-between"
-        style={{ background: 'var(--brand)' }}
+        className="auth-brand-panel hidden overflow-hidden rounded-2xl p-10 lg:flex lg:flex-col lg:justify-between"
       >
         <div className="flex items-center gap-3">
           <span
@@ -79,7 +78,7 @@ export default function FormularioRegistro() {
         <p className="text-xs opacity-70">{t('planosAviso')}</p>
       </section>
 
-      <section className="card reveal p-6 sm:p-8">
+      <section className="card reveal auth-card p-6 sm:p-8">
         <h1>{t('registroTitulo')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t('registroSubtitulo')}</p>
 
