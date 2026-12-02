@@ -558,3 +558,15 @@ A Home desktop foi atualizada para eliminar o item “Meu desempenho”; a marca
 - Não usar “Meu desempenho” ou outra rota que não exista no main.
 
 Este bloqueio é de design do canvas, não uma falha de build do código.
+
+
+## 27. Harmonização da navegação técnica — atualização de markup — 2026-12-02
+
+A navegação foi atualizada nos frames técnicos:
+- Home desktop `cxluCAclMG` e Home mobile `BYPsqDVYtc`: removido “Meu desempenho” (não existe no main); os cinco links internos foram adicionados; a marca representa a Home.
+- Histórico desktop `sNAr7LwUJ4`, Nova visita `g0vwn2DIXR`, Configurações `snbGggdZt1`, Conta `zc4vmScX5o` e Planos `FctcAyf2DM`: removida a entrada “Visão geral” duplicada e mantidos exatamente os cinco destinos internos; cada tela tem um item ativo.
+- Mobile Histórico `zviRSx_Xmx`, Nova visita `HWIut9pkgu`, Configurações `SydhfOISG2`, Conta `VqhRMJiV9E` e Planos `dV3RM3cnVM`: os cinco destinos estão presentes; removido “Início” do menu, pois a marca representa a Home; estado ativo ajustado por rota.
+- Admin permanece em navegação própria do PR #30, fora do main.
+- Documentos legais permanecem no shell público e não herdam menu de técnico.
+
+**Limitação de QA:** as chamadas de screenshot do Doop falharam após essas últimas edições de navegação. O markup está salvo, mas a revisão visual final da mudança ainda está pendente. Não marcar a navegação como visualmente aprovada até recapturar Home desktop/mobile e pelo menos uma tela interna desktop/mobile.
