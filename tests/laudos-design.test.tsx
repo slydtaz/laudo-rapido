@@ -37,6 +37,8 @@ describe('telas de produto em modo apenas visual', () => {
     render(<LaudosDesign screen="read" />)
     fireEvent.click(screen.getByRole('button', { name: /Exportar/ }))
     expect(screen.getByRole('dialog', { name: 'Preparar arquivo' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('button', { name: /Gerar arquivo/ })).toBeDisabled()
   })
 })
