@@ -48,7 +48,7 @@ describe('resumo local na home', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) =>
-        url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' }),
+        Promise.resolve(url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' })),
       ),
     )
 
@@ -69,7 +69,7 @@ describe('resumo local na home', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) =>
-        url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' }),
+        Promise.resolve(url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' })),
       ),
     )
 
@@ -85,7 +85,7 @@ describe('resumo local na home', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) =>
-        url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' }),
+        Promise.resolve(url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' })),
       ),
     )
 
