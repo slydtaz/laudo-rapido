@@ -69,13 +69,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
       </head>
       <body>
-        {/* Adaptado de "Aurora Mesh", de kmikeym/motion-backgrounds, sob CC0 1.0. */}
-        <div className="global-mesh" aria-hidden="true">
-          <span className="global-mesh__blob global-mesh__blob--one" />
-          <span className="global-mesh__blob global-mesh__blob--two" />
-          <span className="global-mesh__blob global-mesh__blob--three" />
-          <span className="global-mesh__blob global-mesh__blob--four" />
-        </div>
+        {/* Gradient Mesh adaptado da NudaUI, componente MIT. */}
+        <div className="global-mesh" aria-hidden="true" />
         <ProvedorPreferencias>
           <ToastProvider>
             {children}
