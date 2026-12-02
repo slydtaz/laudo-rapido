@@ -81,6 +81,8 @@ export const ptBR = {
 
   contaTitulo: 'Minha conta',
   contaMetodoAcesso: 'Método de acesso',
+  contaEmailStatusDica: 'O status de verificação vem dos dados da conta autenticada.',
+  configPreferenciasDispositivo: 'Preferências deste aparelho',
   contaInformacoesTitulo: 'Informações da conta',
   contaEmpresaVinculada: 'Empresa vinculada',
   contaConfirmarSenha: 'Confirmar nova senha',
@@ -369,6 +371,8 @@ const en: DicionarioTextos = {
 
   contaTitulo: 'My account',
   contaMetodoAcesso: 'Access method',
+  contaEmailStatusDica: 'Verification status comes from the authenticated account.',
+  configPreferenciasDispositivo: 'Preferences on this device',
   contaInformacoesTitulo: 'Account information',
   contaEmpresaVinculada: 'Linked company',
   contaConfirmarSenha: 'Confirm new password',
@@ -654,6 +658,8 @@ const es: DicionarioTextos = {
 
   contaTitulo: 'Mi cuenta',
   contaMetodoAcesso: 'Método de acceso',
+  contaEmailStatusDica: 'El estado de verificación proviene de la cuenta autenticada.',
+  configPreferenciasDispositivo: 'Preferencias de este dispositivo',
   contaInformacoesTitulo: 'Información de la cuenta',
   contaEmpresaVinculada: 'Empresa vinculada',
   contaConfirmarSenha: 'Confirmar nueva contraseña',
@@ -939,6 +945,8 @@ const fr: DicionarioTextos = {
 
   contaTitulo: 'Mon compte',
   contaMetodoAcesso: 'Méthode d’accès',
+  contaEmailStatusDica: 'Le statut de vérification provient du compte authentifié.',
+  configPreferenciasDispositivo: 'Préférences de cet appareil',
   contaInformacoesTitulo: 'Informations du compte',
   contaEmpresaVinculada: 'Entreprise associée',
   contaConfirmarSenha: 'Confirmer le nouveau mot de passe',
@@ -1224,6 +1232,8 @@ const de: DicionarioTextos = {
 
   contaTitulo: 'Mein Konto',
   contaMetodoAcesso: 'Anmeldemethode',
+  contaEmailStatusDica: 'Der Verifizierungsstatus stammt aus dem angemeldeten Konto.',
+  configPreferenciasDispositivo: 'Einstellungen auf diesem Gerät',
   contaInformacoesTitulo: 'Kontoinformationen',
   contaEmpresaVinculada: 'Verknüpftes Unternehmen',
   contaConfirmarSenha: 'Neues Passwort bestätigen',

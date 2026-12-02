@@ -39,7 +39,7 @@ export default function PlanosPage() {
       </div>
 
       <section className="plans-grid" aria-label={t('planosTitulo')}>
-        {CATALOGO_PLANOS.map((plano, indice) => {
+        {CATALOGO_PLANOS.map((plano) => {
           const sobreposicao = configuracao?.planos?.find(
             (item) => item.id === ID_CONFIG_POR_PLANO[plano.id],
           )
