@@ -116,7 +116,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { value: 'reduzido', label: t('configMovimentoReduzido') },
   ]
 
-  function controles() {
+  function controles(instancia: 'mobile' | 'desktop') {
     const grupos: Array<{
       id: Controle
       label: string
@@ -151,6 +151,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
       <div className="app-controls" data-app-controls>
         {grupos.map((grupo) => {
           const expandido = aberto === grupo.id
+          const menuId = `app-menu-${instancia}-${grupo.id}`
           return (
             <div className="app-control" key={grupo.id}>
               <button
@@ -159,7 +160,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
                 aria-label={grupo.label}
                 aria-haspopup="true"
                 aria-expanded={expandido}
-                aria-controls={`app-menu-${grupo.id}`}
+                aria-controls={menuId}
                 title={grupo.label}
                 onClick={() => setAberto((atual) => atual === grupo.id ? null : grupo.id)}
               >
@@ -167,7 +168,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
               </button>
               {expandido && (
                 <div
-                  id={`app-menu-${grupo.id}`}
+                  id={menuId}
                   className="app-control-menu"
                   role="group"
                   aria-label={grupo.label}
@@ -187,7 +188,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
                         }}
                       >
                         <span>{opcao.label}</span>
-                        {selecionado && <span className="app-control-check" aria-hidden="true">✓</span>}
+                        {selecionado && <span className="app-control-check"><Icon name="check" size={13} /></span>}
                       </button>
                     )
                   })}
@@ -272,7 +273,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
 
       <header className="app-mobile-header">
         {marca()}
-        {controles()}
+        {controles('mobile')}
       </header>
       {navegacao(true)}
 
@@ -283,7 +284,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
             <span className="app-breadcrumb-separator" aria-hidden="true">/</span>
             <strong>{tituloAtual}</strong>
           </div>
-          {controles()}
+          {controles('desktop')}
         </header>
         <div className="app-page-content">{children}</div>
       </div>
