@@ -22,7 +22,7 @@
 ## 3. P0: qualidade visual, navegação e acesso
 
 ### 3.1 Movimento e componentes comuns
-- Substituir a animação descontínua da borda por um único gradiente cônico com ângulo interpolado continuamente; sem trocar quatro fundos estáticos.
+- Manter os botões primários com preenchimento estável e hover discreto enquanto o efeito final é avaliado; evitar animações de contorno dependentes de Motion Path ou de dimensões fixas.
 - Corrigir o stacking do gradiente ambiente para que seja visível entre o fundo e o conteúdo, sem cobrir interação.
 - Aplicar hierarquia tipográfica responsiva: títulos, subtítulos, texto auxiliar, metadados e rótulos precisam ter escala e contraste previsíveis. Evitar texto de leitura abaixo de 12px em mobile.
 - Garantir áreas de toque de pelo menos 44px, preferencialmente 48px em controles principais; remover transformações de escala que prejudiquem a sensação da hitbox no toque.
@@ -197,7 +197,13 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 
 ## 16. Entrega visual-only desta rodada da PR #40
 
-- Efeito de contorno substitui o spinner central: uma faixa estreita percorre o perímetro por CSS Motion Path; navegadores sem suporte mantêm uma borda estática e limpa.
+- O efeito de contorno por CSS Motion Path foi removido: em botões de larguras e alturas diferentes, a trajetória não mantinha proporção visual consistente.
+- Até a escolha do efeito definitivo, os botões primários usam preenchimento em gradiente estático e elevação curta no hover, sem spinner, trilha ou disco.
+- O fundo global usa uma adaptação CSS do **Aurora Mesh** de [kmikeym/motion-backgrounds](https://github.com/kmikeym/motion-backgrounds), publicado sob **CC0 1.0**. Quatro gradientes radiais se movem por transform, sem JavaScript, canvas, imagens ou dependências. A paleta usa os tokens de tema do produto e a preferência de movimento reduzido pausa a animação.
+- Catálogos para seleção do efeito de botão:
+  - [Enjeck Buttons](https://enjeck.com/btns/) — galeria MIT com snippets para copiar.
+  - [Codrops Button Hover Styles](https://tympanus.net/Development/ButtonHoverStyles/) — 20 variações CSS-only, código-fonte MIT.
+  - [Button Interaction Specs](https://jsabutis.github.io/button-interaction-specs/) — catálogo com 131 interações e CSS/JS por cartão; usar como referência e conferir a licença no repositório antes de incorporar código.
 - Navegação inclui uma área própria de Laudos.
 - Novas telas de prévia: lista, criação por modelo, leitura, exportação em etapas, compartilhamento, segurança e exclusão de conta.
 - Dados de exemplo são fictícios; filtros e etapas locais servem somente para revisar a interface.
