@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 
 import { useConfiguracao } from '@/components/ProvedorConfiguracao'
 import type { ChaveTexto } from '@/lib/i18n/dicionario'
@@ -30,10 +31,7 @@ export default function PlanosPage() {
 
       <div className="plans-reference-note" role="note">
         <span aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 11v5m0-8h.01" />
-          </svg>
+          <Icon name="info" size={17} />
         </span>
         <p>{t('planosAviso')}</p>
       </div>
@@ -63,9 +61,7 @@ export default function PlanosPage() {
                 {textoPlano(plano, 'itens', sobreposicao, t).split(';').filter(Boolean).map((item) => (
                   <li key={item}>
                     <span aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="m5 12 4 4L19 6" />
-                      </svg>
+                      <Icon name="check" size={12} />
                     </span>
                     {item}
                   </li>
@@ -90,7 +86,7 @@ export default function PlanosPage() {
         <div className="plans-faq-list">
           {FAQ.map(([pergunta, resposta]) => (
             <details key={pergunta}>
-              <summary>{t(pergunta)}<span aria-hidden="true">+</span></summary>
+              <summary>{t(pergunta)}<Icon name="plus" size={16} /></summary>
               <p>{t(resposta)}</p>
             </details>
           ))}
