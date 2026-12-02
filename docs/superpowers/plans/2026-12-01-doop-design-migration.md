@@ -317,10 +317,21 @@ Estado do canvas: 32 frames, todos Draft. Todas as rotas atuais do main têm uma
 - [x] Frames Admin desktop/mobile revisados; ficam explícitos os dados fictícios e a ausência de telemetria/ações reais.
 - [x] Frames legais desktop/mobile revisados; placeholders foram substituídos por DOCUMENTOS reais de src/lib/legal/conteudo.ts e o shell público deixou de usar a sidebar autenticada.
 - [x] Home desktop atualizada para remover “Meu desempenho”, que não é rota do main.
-- [ ] Padronizar a navegação em todos os frames técnicos para os cinco links reais de NavegacaoApp: Nova visita, Histórico, Configurações, Conta e Planos. A marca representa a raiz (/).
-- [ ] Remover links/itens duplicados “Visão geral” dos frames de páginas internas; não inventar rotas de desempenho.
-- [ ] Adicionar Planos à navegação mobile e remover “Início” como item separado quando a marca já representa a Home.
-- [ ] Repetir edição nos frames técnicos após o serviço Doop voltar a aceitar alterações. As chamadas de edição dos frames restantes falharam internamente nesta rodada.
+- [x] Atualizar o markup de navegação nos frames técnicos desktop/mobile para os cinco destinos reais; a marca representa a raiz (/).
+- [x] Remover “Visão geral” duplicada dos frames internos e “Meu desempenho” inexistente da Home.
+- [x] Adicionar Planos à navegação mobile e remover “Início” como item separado quando a marca já representa a Home.
+- [ ] Recapturar screenshots pós-edição da navegação, pois o renderer falhou após as alterações de markup.
 - [ ] Fazer auditoria final de consistência após a harmonização e só então apresentar o canvas para aprovação humana.
 
 Observação: a cobertura de rotas e os frames estão criados, mas a navegação compartilhada não é considerada concluída. Todos os frames permanecem Draft. Não iniciar a implementação integral no código até resolver a navegação, concluir QA do canvas e obter aprovação do usuário.
+
+
+## Atualização da navegação compartilhada — markup salvo
+
+- [x] Home desktop e mobile: cinco destinos internos, sem “Meu desempenho” fictício.
+- [x] Histórico, Nova visita, Configurações, Conta e Planos desktop: cinco destinos reais, sem “Visão geral” duplicada.
+- [x] Cinco frames técnicos mobile: Nova visita, Histórico, Configurações, Conta e Planos; logo aponta para a Home.
+- [x] Estados ativos atualizados por página.
+- [ ] Screenshot pós-edição: o renderer Doop falhou após as alterações. Recapturar Home desktop/mobile e uma tela interna desktop/mobile antes do gate final.
+
+Os menus estão salvos; o bloqueio remanescente é QA visual final desses menus, não a ausência de markup.
