@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon, { type IconName } from '@/components/Icon'
 import { usePathname } from 'next/navigation'
 import {
   useEffect,
