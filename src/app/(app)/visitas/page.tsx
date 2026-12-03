@@ -90,6 +90,9 @@ export default function HistoricoPage() {
   const [nomePasta, setNomePasta] = useState('')
   const [parentPasta, setParentPasta] = useState('')
   const [salvandoPasta, setSalvandoPasta] = useState(false)
+  const [editando, setEditando] = useState<VisitaHistorico | null>(null)
+  const [formEdicao, setFormEdicao] = useState({ cliente: '', tipo: '', observacoes: '' })
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false)
 
   const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
   const visiveis = useMemo(() => {
@@ -149,6 +152,39 @@ export default function HistoricoPage() {
       avisar('Laudo movido.')
     } catch (erro) {
       avisar(erro instanceof Error ? erro.message : 'Não foi possível mover o laudo.', 'erro')
+    }
+  }
+
+  function abrirEditor(visita: VisitaHistorico) {
+    setEditando(visita)
+    setFormEdicao({
+      cliente: textoCampo(visita.dados?.cliente),
+      tipo: textoCampo(visita.dados?.tipo),
+      observacoes: textoCampo(visita.dados?.observacoes),
+    })
+  }
+
+  async function salvarEdicao(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!editando || salvandoEdicao) return
+    setSalvandoEdicao(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${editando.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ dados: formEdicao }),
+      })
+      if (!resposta.ok) {
+        const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
+        throw new Error(erro?.erro ?? 'Não foi possível salvar o laudo.')
+      }
+      setEditando(null)
+      recarregar()
+      avisar('Laudo atualizado.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível salvar o laudo.', 'erro')
+    } finally {
+      setSalvandoEdicao(false)
     }
   }
 
@@ -361,6 +397,12 @@ export default function HistoricoPage() {
                         </td>
                         <td>
                           <div className="history-actions">
+                            {visita.status !== 'entregue' && (
+                              <button type="button" onClick={() => abrirEditor(visita)} className="history-action-link">
+                                <Icon name="pencil" size={16} />
+                                <span>Editar</span>
+                              </button>
+                            )}
                             <a href={`/o/${visita.token}`} target="_blank" rel="noreferrer" className="history-action-link">
                               <IconeAcao tipo="abrir" />
                               <span>{t('historicoAbrir')}</span>
@@ -384,6 +426,75 @@ export default function HistoricoPage() {
           </>
         )}
       </section>
+
+      {editando && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setEditando(null)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="editar-laudo-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="editar-laudo-titulo">Editar laudo</h2>
+                <p>Laudos entregues são somente leitura. Drafts e sincronizados podem ser corrigidos.</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setEditando(null)}>
+                Fechar
+              </button>
+            </header>
+            <form onSubmit={(evento) => void salvarEdicao(evento)} style={{ marginTop: 18 }}>
+              <div className="product-field">
+                <label htmlFor="editar-cliente">Cliente</label>
+                <input
+                  id="editar-cliente"
+                  className="product-input"
+                  value={formEdicao.cliente}
+                  onChange={(evento) => setFormEdicao((atual) => ({ ...atual, cliente: evento.target.value }))}
+                  maxLength={200}
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="product-field" style={{ marginTop: 14 }}>
+                <label htmlFor="editar-tipo">Tipo de visita</label>
+                <input
+                  id="editar-tipo"
+                  className="product-input"
+                  value={formEdicao.tipo}
+                  onChange={(evento) => setFormEdicao((atual) => ({ ...atual, tipo: evento.target.value }))}
+                  maxLength={100}
+                  required
+                />
+              </div>
+              <div className="product-field" style={{ marginTop: 14 }}>
+                <label htmlFor="editar-observacoes">Observações</label>
+                <textarea
+                  id="editar-observacoes"
+                  className="product-textarea"
+                  value={formEdicao.observacoes}
+                  onChange={(evento) => setFormEdicao((atual) => ({ ...atual, observacoes: evento.target.value }))}
+                  maxLength={2000}
+                />
+              </div>
+              <div className="product-actions" style={{ marginTop: 18 }}>
+                <button type="button" className="product-button" onClick={() => setEditando(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="product-button product-button-primary"
+                  disabled={salvandoEdicao}
+                >
+                  {salvandoEdicao ? 'Salvando…' : 'Salvar alterações'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
 
       {modalPasta && (
         <div

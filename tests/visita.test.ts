@@ -1,5 +1,14 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
-import { criarVisitaSchema, criarVisita, listarVisitas, ModeloNaoEncontrado } from '../src/lib/visita/service'
+import {
+  atualizarVisita,
+  criarVisitaSchema,
+  criarVisita,
+  listarVisitas,
+  ModeloNaoEncontrado,
+  VisitaConcluida,
+  VisitaNaoEncontrada,
+} from '../src/lib/visita/service'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, modelosVisita, visitas } from '../src/lib/db/schema'
 
@@ -73,5 +82,48 @@ describe('domínio de visitas', () => {
     const listaA = await listarVisitas(empresaA.id)
     expect(listaA.map((v) => v.clientId)).not.toContain(b.clientId)
     expect(a.status).toBe('sincronizada')
+  })
+
+  it('edita laudo sincronizado e bloqueia laudo entregue', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const [empresa] = await db.insert(empresas).values({ nome: 'Empresa A' }).returning()
+    const visita = await criarVisita(
+      novaVisita('66666666-6666-4666-8666-666666666666'),
+      empresa.id,
+    )
+
+    const atualizada = await atualizarVisita(visita.id, empresa.id, {
+      cliente: 'Padaria Atualizada',
+      tipo: 'HVAC',
+      observacoes: 'Filtro trocado e testado',
+    })
+    expect(atualizada.dados.cliente).toBe('Padaria Atualizada')
+
+    await db.update(visitas).set({ status: 'entregue' }).where(eq(visitas.id, visita.id))
+    await expect(
+      atualizarVisita(visita.id, empresa.id, {
+        cliente: 'Outro',
+        tipo: 'HVAC',
+        observacoes: 'não deve salvar',
+      }),
+    ).rejects.toBeInstanceOf(VisitaConcluida)
+  })
+
+  it('não edita laudo de outra empresa', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const [empresaA] = await db.insert(empresas).values({ nome: 'Empresa A' }).returning()
+    const [empresaB] = await db.insert(empresas).values({ nome: 'Empresa B' }).returning()
+    const visita = await criarVisita(
+      novaVisita('77777777-7777-4777-8777-777777777777'),
+      empresaA.id,
+    )
+
+    await expect(
+      atualizarVisita(visita.id, empresaB.id, {
+        cliente: 'Invasão',
+        tipo: 'HVAC',
+        observacoes: 'não deve salvar',
+      }),
+    ).rejects.toBeInstanceOf(VisitaNaoEncontrada)
   })
 })
