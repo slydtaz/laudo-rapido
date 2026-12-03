@@ -58,7 +58,6 @@ export default function LaudosExtras({ screen }: { screen: Screen }) {
     { id: 3, label: 'Descrição dos fatos', type: 'Texto longo', required: true },
   ])
   const [files, setFiles] = useState<File[]>([])
-  const [filter, setFilter] = useState('Todos')
 
   function adicionarDestinatario(value = email) {
     const normalized = value.trim().toLowerCase()
