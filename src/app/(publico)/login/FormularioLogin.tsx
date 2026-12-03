@@ -151,6 +151,10 @@ export default function FormularioLogin() {
           </button>
         </form>
 
+        <p className="auth-register-cta">
+          Ainda não tem acesso? <Link href="/registro" className="auth-inline-link">Criar conta</Link>
+        </p>
+
         <p className="auth-access-note">O cadastro está disponível apenas por convite durante o acesso antecipado.</p>
 
         <div className="divider my-6" />
