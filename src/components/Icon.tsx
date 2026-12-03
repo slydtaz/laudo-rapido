@@ -37,6 +37,7 @@ export type IconName =
   | 'x'
   | 'grip-vertical'
   | 'trash-2'
+  | 'users'
 
 const ICONS: Record<IconName, ReactNode> = {
   'layout-dashboard': <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="11" width="7" height="10" rx="1.5" /><rect x="3" y="14" width="8" height="7" rx="1.5" /></>,
@@ -75,6 +76,7 @@ const ICONS: Record<IconName, ReactNode> = {
   x: <path d="m18 6-12 12M6 6l12 12" />,
   'grip-vertical': <><circle cx="9" cy="5" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="19" r="1" /></>,
   'trash-2': <><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /><path d="M10 11v5M14 11v5" /></>,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
 }
 
 export default function Icon({
