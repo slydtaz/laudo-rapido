@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { exigirAcesso } from '@/lib/auth/acesso'
 
 import FormularioRegistro from './FormularioRegistro'
+import RegistroRestrito from './RegistroRestrito'
 
 /**
  * /registro fica na raiz conforme o plano, mas o middleware só vê a presença
@@ -19,7 +20,7 @@ export default async function PaginaRegistro() {
     cookie ? { headers: { cookie } } : undefined,
   )
 
-  if (!(await exigirAcesso(req))) redirect('/em-desenvolvimento')
+  if (!(await exigirAcesso(req))) return <RegistroRestrito />
 
   return <FormularioRegistro />
 }
