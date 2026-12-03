@@ -11,10 +11,10 @@ describe('fluxos adicionais de laudos', () => {
   it('monta uma lista de destinatários e mantém o envio bloqueado sem API', () => {
     render(<LaudosExtras screen="share" />)
     fireEvent.change(screen.getByLabelText('E-mail da conta'), { target: { value: 'Pessoa@Empresa.com' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar pessoa' }))
     expect(screen.getByText('pessoa@empresa.com')).toBeTruthy()
     const enviar = screen.getByRole('button', { name: /Enviar compartilhamento/ }) as HTMLButtonElement
-    expect(enviar.disabled).toBe(false)
+    expect(enviar.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Remover pessoa@empresa.com' }))
     expect(screen.queryByText('pessoa@empresa.com')).toBeNull()
     expect(enviar.disabled).toBe(true)
