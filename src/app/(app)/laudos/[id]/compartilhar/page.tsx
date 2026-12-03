@@ -1,5 +1,5 @@
-import LaudosDesign from '@/components/LaudosDesign'
+import LaudosExtras from '@/components/LaudosExtras'
 
 export default function CompartilharLaudoPage() {
-  return <LaudosDesign screen="share" />
+  return <LaudosExtras screen="share" />
 }
