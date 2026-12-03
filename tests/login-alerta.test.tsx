@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
+import { afterEach } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
 
 import FormularioLogin from '@/app/(publico)/login/FormularioLogin'
@@ -12,6 +13,8 @@ import { IDIOMAS_TEXTOS } from '@/lib/i18n/dicionario'
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }))
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('card de alerta do login', () => {
   it('mostra aviso de acesso restrito para todos', () => {
