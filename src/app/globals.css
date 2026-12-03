@@ -2546,6 +2546,17 @@
   .product-upload-zone span { color:var(--muted); font-size:12px; }
   .product-upload-zone input { width:min(100%,280px); margin-top:8px; color:var(--fg); font-size:12px; }
   .product-recipient-form .product-button { min-width:120px; }
+  .product-workspace-members { display:grid; gap:0; margin-top:12px; }
+  .product-workspace-member { display:grid; grid-template-columns:36px minmax(0,1fr) minmax(145px,.8fr) auto 34px; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--line); }
+  .product-workspace-member:last-child { border-bottom:0; }
+  .product-workspace-identity { display:grid; min-width:0; gap:3px; }
+  .product-workspace-identity strong { font-size:12px; }
+  .product-workspace-identity small { overflow-wrap:anywhere; color:var(--muted); font-size:11px; }
+  .product-workspace-role { color:var(--muted); font-size:11px; }
+  .product-role-explainer { display:flex; align-items:flex-start; gap:12px; padding:13px 0; border-bottom:1px solid var(--line); }
+  .product-role-explainer:last-of-type { border-bottom:0; }
+  .product-role-explainer strong { display:block; font-size:13px; }
+  .product-role-explainer p { margin-top:4px; color:var(--muted); font-size:12px; line-height:1.55; }
   .product-card .product-actions { margin-top:8px; }
   @media (max-width:760px) {
     .product-recipient-form { grid-template-columns:minmax(0,1fr); }
@@ -2556,6 +2567,10 @@
     .product-builder-field > .product-icon-button { grid-column:3; grid-row:1; }
     .product-builder-index { grid-column:2/4; }
     .product-share-summary { flex-direction:column; }
+    .product-workspace-member { grid-template-columns:36px minmax(0,1fr) auto; align-items:start; }
+    .product-workspace-role { grid-column:2; }
+    .product-workspace-member > .product-status { grid-column:2; justify-self:start; }
+    .product-workspace-member > .product-icon-button { grid-column:3; grid-row:1; }
   }
   .product-danger-card { padding:19px; border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line)); border-radius:15px; background:color-mix(in srgb,var(--danger-soft) 35%,var(--surface)); }
   .product-danger-card h2 { font-size:16px; font-weight:850; color:var(--danger); }
