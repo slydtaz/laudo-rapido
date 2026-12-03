@@ -41,6 +41,7 @@ export type IconName =
   | 'user-plus'
   | 'more-horizontal'
   | 'crown'
+  | 'paperclip'
 
 const ICONS: Record<IconName, ReactNode> = {
   'layout-dashboard': <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="11" width="7" height="10" rx="1.5" /><rect x="3" y="14" width="8" height="7" rx="1.5" /></>,
@@ -83,6 +84,7 @@ const ICONS: Record<IconName, ReactNode> = {
   'user-plus': <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M19 8v6M16 11h6" /></>,
   'more-horizontal': <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   crown: <><path d="m2 7 5 4 5-7 5 7 5-4-2 13H4L2 7Z" /><path d="M4 17h16" /></>,
+  paperclip: <path d="m21.4 11.1-8.5 8.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />,
 }
 
 export default function Icon({
