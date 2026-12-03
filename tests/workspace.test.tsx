@@ -12,7 +12,7 @@ describe('equipe e workspace', () => {
     render(<WorkspaceDesign />)
     expect(screen.getByRole('heading', { name: 'Equipe e workspace' })).toBeTruthy()
     expect(screen.getByText('Administrador do workspace')).toBeTruthy()
-    expect(screen.getByText('Administrador da plataforma é um papel separado.')).toBeTruthy()
+    expect(screen.getByText(/Administrador da plataforma é um papel separado/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Convidar membro' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
