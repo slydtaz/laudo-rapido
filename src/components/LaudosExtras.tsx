@@ -89,7 +89,7 @@ export default function LaudosExtras({ screen }: { screen: Screen }) {
               <label htmlFor="share-recipient">E-mail da conta</label>
               <input id="share-recipient" className="product-input" type="email" autoComplete="email" placeholder="pessoa@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} />
             </div>
-            <button className="product-button product-button-primary" type="submit" disabled={!email.trim()}><Icon name="plus" size={16} /> Adicionar</button>
+            <button className="product-button product-button-primary" type="submit" disabled={!email.trim()}><Icon name="plus" size={16} /> Adicionar pessoa</button>
           </form>
           <div className="product-field" style={{marginTop:16}}>
             <label htmlFor="share-permission">Permissão padrão</label>
@@ -110,7 +110,7 @@ export default function LaudosExtras({ screen }: { screen: Screen }) {
             <div className="product-share-summary"><strong>Resumo do acesso</strong><span>{permission} · {expiry}</span></div>
           </section>}
           <div className="product-disabled-note">O envio continua desativado nesta PR. Antes de habilitar, o servidor precisa validar o tenant, localizar a conta, conferir a permissão, registrar auditoria e permitir revogação.</div>
-          <button type="button" className="product-button product-button-primary" disabled={recipients.length === 0}>Enviar compartilhamento (API pendente)</button>
+          <button type="button" className="product-button product-button-primary" disabled>Enviar compartilhamento (API pendente)</button>
         </section>
         <section className="product-card">
           <div className="product-section-heading"><div><h2>Exemplos de pessoas da equipe</h2><p>Contas fictícias para testar a seleção visual. Não são resultados de busca reais.</p></div></div>
@@ -206,7 +206,7 @@ export default function LaudosExtras({ screen }: { screen: Screen }) {
       <Notice />
       <section className="product-card">
         <div className="product-section-heading"><div><h2>Adicionar arquivos</h2><p>PDF, JPEG, PNG e WebP. Os arquivos ficam apenas nesta sessão do navegador.</p></div><span className="product-status product-status-muted">Não enviado</span></div>
-        <label className="product-upload-zone" htmlFor="report-files"><Icon name="upload" size={25} /><strong>Selecionar arquivos</strong><span>Escolha um ou mais documentos e imagens</span><input id="report-files" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} /></label>
+        <label className="product-upload-zone" htmlFor="report-files"><Icon name="upload" size={25} /><strong>Selecionar arquivos</strong><span>Escolha um ou mais documentos e imagens</span><input id="report-files" aria-label="Selecionar arquivos" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} /></label>
         {files.length > 0 && <div className="product-list">{files.map((file) => <div className="product-attachment" key={file.name + file.lastModified}><Icon name={file.type === 'application/pdf' ? 'file-text' : 'image'} size={19} /><div><strong>{file.name}</strong><small>{file.type || 'Tipo não identificado'} · {(file.size / 1024 / 1024).toFixed(2)} MB · selecionado localmente</small></div></div>)}</div>}
         <div className="product-disabled-note">Selecionar um arquivo não o envia. O upload real exigirá validação de MIME e assinatura, limite por plano, bucket privado, antivírus e autorização por documento.</div>
         <button type="button" className="product-button product-button-primary" disabled={files.length === 0}>Enviar anexos (backend pendente)</button>
