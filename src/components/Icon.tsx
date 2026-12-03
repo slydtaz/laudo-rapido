@@ -31,6 +31,12 @@ export type IconName =
   | 'camera'
   | 'check'
   | 'cookie'
+  | 'eye'
+  | 'eye-off'
+  | 'loader-circle'
+  | 'x'
+  | 'grip-vertical'
+  | 'trash-2'
 
 const ICONS: Record<IconName, ReactNode> = {
   'layout-dashboard': <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="11" width="7" height="10" rx="1.5" /><rect x="3" y="14" width="8" height="7" rx="1.5" /></>,
@@ -63,6 +69,12 @@ const ICONS: Record<IconName, ReactNode> = {
   camera: <><path d="M14 5 12.5 3h-3L8 5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-7Z" /><circle cx="12" cy="12" r="3.5" /></>,
   check: <path d="m5 12 4 4L19 6" />,
   cookie: <><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5 5.5 5.5 0 0 0 20.5 13.2Z" /><path d="M8.5 12h.01M12 16h.01M14.5 9h.01" /></>,
+  eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  'eye-off': <><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8" /></>,
+  'loader-circle': <><path d="M21 12a9 9 0 1 1-6.2-8.55" /></>,
+  x: <path d="m18 6-12 12M6 6l12 12" />,
+  'grip-vertical': <><circle cx="9" cy="5" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="19" r="1" /></>,
+  'trash-2': <><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /><path d="M10 11v5M14 11v5" /></>,
 }
 
 export default function Icon({
