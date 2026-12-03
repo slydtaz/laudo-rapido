@@ -12,12 +12,12 @@
   --brand-strong: #6856D6;
   --brand-soft: rgba(118, 100, 232, .12);
   --on-brand: #FFFFFF;
-  --accent: #0789A8;
-  --accent-soft: rgba(7, 137, 168, .12);
+  --accent: #06738C;
+  --accent-soft: rgba(6, 115, 140, .12);
   --on-accent: #062B35;
   --success: #238A62;
   --success-soft: rgba(57, 185, 130, .13);
-  --danger: #C74E5C;
+  --danger: #BD4053;
   --danger-soft: rgba(229, 108, 120, .13);
   --shadow: 0 1px 2px rgb(23 25 35 / 5%), 0 12px 32px -18px rgb(23 25 35 / 20%);
   --shadow-lift: 0 2px 4px rgb(23 25 35 / 7%), 0 20px 44px -20px rgb(23 25 35 / 26%);
@@ -1309,7 +1309,7 @@
   .account-status{display:inline-flex;min-height:23px;align-items:center;gap:6px;padding:0 9px;border-radius:999px;font-size:8px;font-weight:750}
   .account-status i{width:6px;height:6px;border-radius:50%;background:currentColor}
   .account-status.is-verified{background:var(--success-soft);color:var(--success)}
-  .account-status.is-unverified{background:var(--accent-soft);color:var(--accent)}
+  .account-status.is-unverified{background:var(--danger-soft);color:var(--danger)}
   .account-provider-label{color:var(--muted);font-size:9px}
   .account-form-card,.account-side-card,.settings-preferences-card,.settings-side-card{display:grid;gap:17px;min-width:0;padding:20px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}
   .account-card-heading,.settings-side-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -1335,7 +1335,7 @@
   .account-side-status small{color:var(--muted);font-size:8px}
   .account-status-pill{padding:5px 8px;border-radius:999px;font-size:8px;font-weight:800}
   .account-status-pill.is-verified{background:var(--success-soft);color:var(--success)}
-  .account-status-pill.is-unverified{background:var(--accent-soft);color:var(--accent)}
+  .account-status-pill.is-unverified{background:var(--danger-soft);color:var(--danger)}
   .account-side-link{display:flex;min-height:40px;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--brand);font-size:10px;font-weight:750;text-decoration:none}
   .account-side-link:hover{color:var(--fg)}
   .account-info-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
