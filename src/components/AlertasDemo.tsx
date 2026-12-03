@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import Icon from '@/components/Icon'
 import { useToast } from '@/components/ToastProvider'
@@ -8,10 +8,11 @@ import { useT } from '@/lib/i18n/useT'
 
 type DemoTipo = 'sucesso' | 'aviso' | 'info' | 'erro'
 
-export default function AlertasDemo() {
+export default function AlertasDemo({ inline = false }: { inline?: boolean }) {
   const t = useT()
   const { avisar } = useToast()
   const [aberto, setAberto] = useState(false)
+  const painelId = useId()
   const itens: Array<{
     tipo: DemoTipo
     titulo: string
@@ -25,20 +26,21 @@ export default function AlertasDemo() {
   ]
 
   return (
-    <div className="alert-demo">
+    <div className={inline ? 'alert-demo alert-demo-inline' : 'alert-demo'}>
       <button
         type="button"
         className="alert-demo-trigger"
+        aria-label={t('demoAlertas')}
         aria-expanded={aberto}
-        aria-controls="alert-demo-panel"
+        aria-controls={painelId}
         onClick={() => setAberto((valor) => !valor)}
       >
         <Icon name="sparkles" size={15} />
-        <span>{t('demoAlertas')}</span>
+        <span className="alert-demo-label">{t('demoAlertas')}</span>
         <span className="alert-demo-tag">DEMO</span>
       </button>
       {aberto && (
-        <div id="alert-demo-panel" className="alert-demo-panel" role="group" aria-label={t('demoAlertas')}>
+        <div id={painelId} className="alert-demo-panel" role="group" aria-label={t('demoAlertas')}>
           <p>{t('demoAlertas')}</p>
           {itens.map((item) => (
             <button

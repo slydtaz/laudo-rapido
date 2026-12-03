@@ -321,6 +321,25 @@ export default function ConfiguracoesPage() {
                   { valor: 'extra', rotulo: t('configTextoExtra') },
                 ]}
               />
+              <Grupo
+                titulo={t('configDensidade')}
+                valor={preferencias.densidade}
+                aoEscolher={(densidade) => mudar({ densidade: densidade as Preferencias['densidade'] })}
+                opcoes={[
+                  { valor: 'confortavel', rotulo: t('configDensidadeConfortavel') },
+                  { valor: 'compacta', rotulo: t('configDensidadeCompacta') },
+                ]}
+              />
+              <Grupo
+                titulo={t('configGradiente')}
+                valor={preferencias.gradiente}
+                aoEscolher={(gradiente) => mudar({ gradiente: gradiente as Preferencias['gradiente'] })}
+                opcoes={[
+                  { valor: 'normal', rotulo: t('configGradienteNormal') },
+                  { valor: 'intenso', rotulo: t('configGradienteIntenso') },
+                  { valor: 'suave', rotulo: t('configGradienteSuave') },
+                ]}
+              />
             </Secao>
 
             <div className="divider" />
@@ -370,16 +389,6 @@ export default function ConfiguracoesPage() {
             </Secao>
           </form>
 
-          <div className="settings-content-wrap">
-            <div className="settings-section-heading">
-              <div>
-                <h2>{t('configConteudo')}</h2>
-                <p>{t('configConteudoDescricao')}</p>
-              </div>
-              <span>{t('configCompartilhado')}</span>
-            </div>
-            <EditorConteudo />
-          </div>
         </div>
 
         <aside className="settings-side-column">

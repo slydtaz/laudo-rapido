@@ -33,8 +33,8 @@ export default function AmbientEffects() {
       seed: Math.random() * 1000 + index * 91,
       color,
       size: 0.32 + Math.random() * 0.2,
-      speedX: 0.052 + Math.random() * 0.045,
-      speedY: 0.043 + Math.random() * 0.04,
+      speedX: 0.078 + Math.random() * 0.055,
+      speedY: 0.064 + Math.random() * 0.05,
       phase: Math.random() * 100,
     }))
 
@@ -44,7 +44,7 @@ export default function AmbientEffects() {
     let lastFrame = 0
     let running = false
     let reduced = false
-    const frameInterval = 1000 / 28
+    const frameInterval = 1000 / 30
 
     const resize = () => {
       width = window.innerWidth

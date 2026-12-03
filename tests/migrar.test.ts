@@ -26,6 +26,7 @@ describe('runner de migrações', () => {
       '0003_auth.sql',
       '0004_tentativas_login.sql',
       '0005_configuracao_app.sql',
+      '0006_pastas.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)
@@ -47,6 +48,7 @@ describe('runner de migrações', () => {
         'sessoes',
         'tokens_auth',
         'tentativas_login',
+        'pastas',
         TABELA_CONTROLE_MIGRACOES,
       ]),
     )

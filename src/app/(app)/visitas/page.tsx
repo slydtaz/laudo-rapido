@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Icon, { type IconName } from '@/components/Icon'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 
 import Skeleton from '@/components/Skeleton'
 import { useToast } from '@/components/ToastProvider'
@@ -10,6 +10,7 @@ import { usePreferencias } from '@/components/ProvedorPreferencias'
 import type { Idioma } from '@/lib/config/preferencias'
 import { useT, type Tradutor } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
+import { usePastas, type PastaHistorico } from '@/lib/pastas/usePastas'
 import { filtrarVisitas, type StatusHistorico, type VisitaHistorico } from '@/lib/visita/filtro'
 import { useVisitas } from '@/lib/visita/useVisitas'
 
@@ -39,6 +40,30 @@ function textoCampo(valor: unknown): string {
   return typeof valor === 'string' && valor.trim() ? valor : ''
 }
 
+type PastaComNivel = PastaHistorico & { nivel: number }
+
+function ordenarPastas(pastas: PastaHistorico[]): PastaComNivel[] {
+  const porPai = new Map<string | null, PastaHistorico[]>()
+  for (const pasta of pastas) {
+    const lista = porPai.get(pasta.parentId) ?? []
+    lista.push(pasta)
+    porPai.set(pasta.parentId, lista)
+  }
+  for (const lista of porPai.values()) lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  const saida: PastaComNivel[] = []
+  const visitados = new Set<string>()
+  function visitar(pai: string | null, nivel: number) {
+    for (const pasta of porPai.get(pai) ?? []) {
+      if (visitados.has(pasta.id)) continue
+      visitados.add(pasta.id)
+      saida.push({ ...pasta, nivel })
+      visitar(pasta.id, nivel + 1)
+    }
+  }
+  visitar(null, 1)
+  return saida
+}
+
 function IconeRelatorio() {
   return <Icon name="file-text" size={19} />
 }
@@ -57,13 +82,22 @@ export default function HistoricoPage() {
   const { avisar } = useToast()
   const { preferencias } = usePreferencias()
   const { visitas, carregando, falhou, atualizadoEm, recarregar } = useVisitas()
+  const { pastas, recarregar: recarregarPastas } = usePastas()
   const [termo, setTermo] = useState('')
   const [status, setStatus] = useState<StatusHistorico>('todos')
+  const [pastaAtiva, setPastaAtiva] = useState<'todas' | 'sem' | string>('todas')
+  const [modalPasta, setModalPasta] = useState(false)
+  const [nomePasta, setNomePasta] = useState('')
+  const [parentPasta, setParentPasta] = useState('')
+  const [salvandoPasta, setSalvandoPasta] = useState(false)
 
-  const visiveis = useMemo(
-    () => filtrarVisitas(visitas, termo, status),
-    [visitas, termo, status],
-  )
+  const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
+  const visiveis = useMemo(() => {
+    const filtradas = filtrarVisitas(visitas, termo, status)
+    if (pastaAtiva === 'todas') return filtradas
+    if (pastaAtiva === 'sem') return filtradas.filter((visita) => !visita.pastaId)
+    return filtradas.filter((visita) => visita.pastaId === pastaAtiva)
+  }, [visitas, termo, status, pastaAtiva])
 
   const totais = useMemo(
     () => ({
@@ -73,6 +107,50 @@ export default function HistoricoPage() {
     }),
     [visitas],
   )
+
+  async function criarPasta(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!nomePasta.trim() || salvandoPasta) return
+    setSalvandoPasta(true)
+    try {
+      const resposta = await fetch('/api/v1/pastas', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          nome: nomePasta.trim(),
+          parentId: parentPasta || null,
+        }),
+      })
+      if (!resposta.ok) {
+        const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
+        throw new Error(erro?.erro ?? 'Não foi possível criar a pasta.')
+      }
+      setNomePasta('')
+      setParentPasta('')
+      setModalPasta(false)
+      recarregarPastas()
+      avisar('Pasta criada.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível criar a pasta.', 'erro')
+    } finally {
+      setSalvandoPasta(false)
+    }
+  }
+
+  async function moverVisita(visitaId: string, pastaId: string | null) {
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${visitaId}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pastaId }),
+      })
+      if (!resposta.ok) throw new Error('Não foi possível mover o laudo.')
+      recarregar()
+      avisar('Laudo movido.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível mover o laudo.', 'erro')
+    }
+  }
 
   async function copiarLink(visita: VisitaHistorico) {
     await executarOtimista({
@@ -130,6 +208,40 @@ export default function HistoricoPage() {
             </article>
           </>
         ) : null}
+      </section>
+
+      <section className="history-folders" aria-label="Pastas de laudos">
+        <div className="history-folders-row">
+          <button
+            type="button"
+            className={pastaAtiva === 'todas' ? 'history-folder is-active' : 'history-folder'}
+            onClick={() => setPastaAtiva('todas')}
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            className={pastaAtiva === 'sem' ? 'history-folder is-active' : 'history-folder'}
+            onClick={() => setPastaAtiva('sem')}
+          >
+            Sem pasta
+          </button>
+          {pastasOrdenadas.map((pasta) => (
+            <button
+              key={pasta.id}
+              type="button"
+              className={pastaAtiva === pasta.id ? 'history-folder is-active' : 'history-folder'}
+              style={{ paddingLeft: 10 + (pasta.nivel - 1) * 12 }}
+              onClick={() => setPastaAtiva(pasta.id)}
+              title={pasta.nome}
+            >
+              {pasta.nome}
+            </button>
+          ))}
+          <button type="button" className="history-folder history-folder-new" onClick={() => setModalPasta(true)}>
+            + Nova pasta
+          </button>
+        </div>
       </section>
 
       <section className="history-workspace" aria-label={t('historicoBusca')}>
@@ -197,6 +309,7 @@ export default function HistoricoPage() {
                     <th scope="col">{t('historicoColCliente')}</th>
                     <th scope="col">{t('historicoColData')}</th>
                     <th scope="col">{t('historicoColStatus')}</th>
+                    <th scope="col">Pasta</th>
                     <th scope="col">{t('historicoColAcoes')}</th>
                   </tr>
                 </thead>
@@ -231,6 +344,22 @@ export default function HistoricoPage() {
                           </span>
                         </td>
                         <td>
+                          <select
+                            className="history-folder-select"
+                            aria-label={`Pasta de ${cliente}`}
+                            value={visita.pastaId ?? ''}
+                            onChange={(evento) => void moverVisita(visita.id, evento.target.value || null)}
+                          >
+                            <option value="">Sem pasta</option>
+                            {pastasOrdenadas.map((pasta) => (
+                              <option key={pasta.id} value={pasta.id}>
+                                {'— '.repeat(pasta.nivel - 1)}
+                                {pasta.nome}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
                           <div className="history-actions">
                             <a href={`/o/${visita.token}`} target="_blank" rel="noreferrer" className="history-action-link">
                               <IconeAcao tipo="abrir" />
@@ -255,6 +384,73 @@ export default function HistoricoPage() {
           </>
         )}
       </section>
+
+      {modalPasta && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setModalPasta(false)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="nova-pasta-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="nova-pasta-titulo">Nova pasta</h2>
+                <p>Organize laudos em até quatro níveis de pastas.</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setModalPasta(false)}>
+                Fechar
+              </button>
+            </header>
+            <form onSubmit={(evento) => void criarPasta(evento)} style={{ marginTop: 18 }}>
+              <div className="product-field">
+                <label htmlFor="pasta-nome">Nome da pasta</label>
+                <input
+                  id="pasta-nome"
+                  className="product-input"
+                  value={nomePasta}
+                  onChange={(evento) => setNomePasta(evento.target.value)}
+                  maxLength={80}
+                  autoFocus
+                  required
+                />
+              </div>
+              <div className="product-field" style={{ marginTop: 14 }}>
+                <label htmlFor="pasta-pai">Pasta pai</label>
+                <select
+                  id="pasta-pai"
+                  className="product-select"
+                  value={parentPasta}
+                  onChange={(evento) => setParentPasta(evento.target.value)}
+                >
+                  <option value="">Raiz</option>
+                  {pastasOrdenadas
+                    .filter((pasta) => pasta.nivel < 4)
+                    .map((pasta) => (
+                      <option key={pasta.id} value={pasta.id}>
+                        {'— '.repeat(pasta.nivel - 1)}
+                        {pasta.nome}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="product-actions" style={{ marginTop: 18 }}>
+                <button type="button" className="product-button" onClick={() => setModalPasta(false)}>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="product-button product-button-primary"
+                  disabled={salvandoPasta || !nomePasta.trim()}
+                >
+                  {salvandoPasta ? 'Criando…' : 'Criar pasta'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   )
 }

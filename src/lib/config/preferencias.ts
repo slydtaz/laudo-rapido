@@ -19,12 +19,20 @@ export type Movimento = (typeof MOVIMENTOS)[number]
 export const TAMANHOS_TEXTO = ['normal', 'grande', 'extra'] as const
 export type TamanhoTexto = (typeof TAMANHOS_TEXTO)[number]
 
+export const DENSIDADES = ['confortavel', 'compacta'] as const
+export type Densidade = (typeof DENSIDADES)[number]
+
+export const GRADIENTES = ['normal', 'intenso', 'suave'] as const
+export type Gradiente = (typeof GRADIENTES)[number]
+
 export type Preferencias = {
   tema: Tema
   idioma: Idioma
   movimento: Movimento
   autoSync: boolean
   tamanhoTexto: TamanhoTexto
+  densidade: Densidade
+  gradiente: Gradiente
 }
 
 export const PREFERENCIAS_PADRAO: Preferencias = {
@@ -33,6 +41,8 @@ export const PREFERENCIAS_PADRAO: Preferencias = {
   movimento: 'completo',
   autoSync: true,
   tamanhoTexto: 'normal',
+  densidade: 'confortavel',
+  gradiente: 'normal',
 }
 
 const CODIGOS_IDIOMA = IDIOMAS.map((idioma) => idioma.codigo) as Idioma[]
@@ -66,6 +76,8 @@ export function lerPreferencias(): Preferencias {
       movimento: umDe(objeto.movimento, MOVIMENTOS, padrao.movimento),
       autoSync: typeof objeto.autoSync === 'boolean' ? objeto.autoSync : padrao.autoSync,
       tamanhoTexto: umDe(objeto.tamanhoTexto, TAMANHOS_TEXTO, padrao.tamanhoTexto),
+      densidade: umDe(objeto.densidade, DENSIDADES, padrao.densidade),
+      gradiente: umDe(objeto.gradiente, GRADIENTES, padrao.gradiente),
     }
   } catch {
     return padrao
@@ -95,6 +107,8 @@ export function aplicarPreferencias(
   raiz.dataset.theme = resolverTema(preferencias.tema, prefereEscuro)
   raiz.dataset.motion = preferencias.movimento
   raiz.dataset.texto = preferencias.tamanhoTexto
+  raiz.dataset.density = preferencias.densidade
+  raiz.dataset.gradient = preferencias.gradiente
   raiz.lang = tagDoIdioma(preferencias.idioma)
 }
 

@@ -31,6 +31,8 @@ var r=document.documentElement;
 r.dataset.theme=(t==='escuro'||(t==='sistema'&&e))?'escuro':'claro';
 r.dataset.motion=p.movimento==='reduzido'?'reduzido':'completo';
 r.dataset.texto=(p.tamanhoTexto==='grande'||p.tamanhoTexto==='extra')?p.tamanhoTexto:'normal';
+r.dataset.density=p.densidade==='compacta'?'compacta':'confortavel';
+r.dataset.gradient=(p.gradiente==='intenso'||p.gradiente==='suave')?p.gradiente:'normal';
 var i={ptBR:'pt-BR',en:'en',es:'es',fr:'fr',de:'de'};r.lang=i[p.idioma]||'pt-BR';
 }catch(e){}})();`
 

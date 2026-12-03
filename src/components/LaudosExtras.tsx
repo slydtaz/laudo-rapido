@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 
+import AbasAnimadas from '@/components/AbasAnimadas'
 import Icon from '@/components/Icon'
 
 type Screen = 'share' | 'inbox' | 'templates' | 'templateEditor' | 'attachments'
@@ -130,10 +131,15 @@ export default function LaudosExtras({ screen }: { screen: Screen }) {
       <main className="product-page">
         <Header eyebrow="Área de trabalho" title="Compartilhados" description="Acompanhe os laudos que outras pessoas enviaram para você e os documentos que você compartilhou." action={<Link href="/laudos" className="product-button">Todos os laudos</Link>} />
         <Notice />
-        <div className="product-tabs" role="tablist" aria-label="Compartilhamentos">
-          <button type="button" role="tab" aria-selected={inboxTab === 'recebidos'} className="product-tab" onClick={() => setInboxTab('recebidos')}>Compartilhados comigo</button>
-          <button type="button" role="tab" aria-selected={inboxTab === 'enviados'} className="product-tab" onClick={() => setInboxTab('enviados')}>Compartilhados por mim</button>
-        </div>
+        <AbasAnimadas
+          ariaLabel="Compartilhamentos"
+          ativo={inboxTab}
+          aoSelecionar={(id) => setInboxTab(id as 'recebidos' | 'enviados')}
+          itens={[
+            { id: 'recebidos', label: 'Compartilhados comigo' },
+            { id: 'enviados', label: 'Compartilhados por mim' },
+          ]}
+        />
         <section className="product-list" aria-label="Lista de compartilhamentos">
           {reports.map((report) => <Link className="product-report-row" href="/laudos/demo" key={report.id}>
             <div className="product-report-main"><span className="product-report-icon"><Icon name="file-check" size={19} /></span><div><h2>{report.title}</h2><p>{inboxTab === 'recebidos' ? 'Compartilhado por' : 'Enviado para'} {report.owner}</p><div className="product-report-meta"><span>{report.id}</span><span>{report.date}</span><span>{report.permission}</span></div></div></div>

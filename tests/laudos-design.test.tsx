@@ -12,7 +12,7 @@ describe('telas de produto em modo apenas visual', () => {
     render(<LaudosDesign screen="list" />)
     expect(screen.getByRole('heading', { name: 'Laudos' })).toBeTruthy()
     expect(screen.getByText(/Prévia de interface, sem integração de dados/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Rascunhos' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Rascunhos' }))
     expect(screen.getByText('Relatório técnico de demonstração')).toBeTruthy()
     expect(screen.queryByText('Registro de inspeção preventiva')).toBeNull()
   })

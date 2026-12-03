@@ -13,7 +13,7 @@ export default function WorkspaceDesign() {
   return (
     <main className="product-page">
       <header className="product-page-header">
-        <div><p className="product-eyebrow">Minha conta · organização</p><h1>Equipe e workspace</h1><p>Veja quem pertence ao espaço de trabalho e entenda os níveis de acesso.</p></div>
+        <div><p className="product-eyebrow">Workspace · organização</p><h1>Equipe e workspace</h1><p>Veja quem pertence ao espaço de trabalho e entenda os níveis de acesso.</p></div>
         <div className="product-actions"><Link href="/conta" className="product-button">Voltar à conta</Link><button type="button" className="product-button product-button-primary" disabled><Icon name="user-plus" size={16} /> Convidar membro</button></div>
       </header>
       <aside className="product-notice" role="note"><span className="product-notice-icon"><Icon name="info" size={17} /></span><div><strong>Prévia de organização</strong><p>Os membros e estados abaixo são fictícios. Convites, troca de papéis e transferência de propriedade exigem RBAC e auditoria no servidor.</p></div></aside>

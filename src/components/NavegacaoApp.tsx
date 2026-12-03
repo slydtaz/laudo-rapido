@@ -17,7 +17,7 @@ import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/pr
 import { useT } from '@/lib/i18n/useT'
 import { rotaMaisEspecifica } from '@/lib/navegacao/rota-ativa'
 
-type IconeNome = 'dashboard' | 'nova' | 'historico' | 'laudos' | 'configuracoes' | 'conta' | 'planos'
+type IconeNome = 'dashboard' | 'nova' | 'historico' | 'laudos' | 'organizacao' | 'configuracoes' | 'conta' | 'planos'
 type Controle = 'tema' | 'efeitos' | 'idioma'
 type PerfilMenu = { nome: string; empresa: string }
 
@@ -26,6 +26,7 @@ const ICONES: Record<IconeNome, IconName> = {
   nova: 'plus',
   historico: 'history',
   laudos: 'file-text',
+  organizacao: 'users',
   configuracoes: 'sliders-horizontal',
   conta: 'user-round',
   planos: 'layers-3',
@@ -62,6 +63,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { href: '/visitas/nova', rotulo: t('homeAcao'), icone: 'nova' as const, titulo: t('visitaTitulo') },
     { href: '/visitas', rotulo: t('historicoHome'), icone: 'historico' as const, titulo: t('historicoTitulo') },
     { href: '/laudos', rotulo: t('laudos'), icone: 'laudos' as const, titulo: t('laudos') },
+    { href: '/organizacao', rotulo: t('organizacao'), icone: 'organizacao' as const, titulo: t('organizacao') },
     { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'configuracoes' as const, titulo: t('configTitulo') },
     { href: '/conta', rotulo: t('contaTitulo'), icone: 'conta' as const, titulo: t('contaTitulo') },
     { href: '/planos', rotulo: t('planos'), icone: 'planos' as const, titulo: t('planosTitulo') },
@@ -226,38 +228,30 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
   }
 
   function navegacao(mobile = false) {
+    const link = (item: (typeof itens)[number]) => {
+      const ativo = rotaAtiva === item.href
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          className={ativo ? 'app-nav-link is-active' : 'app-nav-link'}
+          aria-current={ativo ? 'page' : undefined}
+          title={item.rotulo}
+        >
+          <Icone nome={item.icone} />
+          <span>{item.rotulo}</span>
+        </Link>
+      )
+    }
+
     return (
       <nav className={mobile ? 'app-mobile-nav' : 'app-sidebar-nav'} aria-label={t('appNome')}>
         {!mobile && <p className="app-sidebar-label">{t('homeEyebrow')}</p>}
-        {itens.slice(0, 4).map((item) => {
-          const ativo = rotaAtiva === item.href
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={ativo ? 'app-nav-link is-active' : 'app-nav-link'}
-              aria-current={ativo ? 'page' : undefined}
-            >
-              <Icone nome={item.icone} />
-              <span>{item.rotulo}</span>
-            </Link>
-          )
-        })}
+        {itens.slice(0, 4).map(link)}
+        {!mobile && <p className="app-sidebar-label app-sidebar-label-account">{t('organizacao')}</p>}
+        {itens.slice(4, 5).map(link)}
         {!mobile && <p className="app-sidebar-label app-sidebar-label-account">{t('contaTitulo')}</p>}
-        {itens.slice(4).map((item) => {
-          const ativo = rotaAtiva === item.href
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={ativo ? 'app-nav-link is-active' : 'app-nav-link'}
-              aria-current={ativo ? 'page' : undefined}
-            >
-              <Icone nome={item.icone} />
-              <span>{item.rotulo}</span>
-            </Link>
-          )
-        })}
+        {itens.slice(5).map(link)}
       </nav>
     )
   }
@@ -278,6 +272,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
 
       <header className="app-mobile-header">
         {marca()}
+        <AlertasDemo inline />
         {controles('mobile')}
       </header>
       {navegacao(true)}
@@ -289,11 +284,13 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
             <span className="app-breadcrumb-separator" aria-hidden="true">/</span>
             <strong>{tituloAtual}</strong>
           </div>
-          {controles('desktop')}
+          <div className="app-topbar-actions">
+            <AlertasDemo inline />
+            {controles('desktop')}
+          </div>
         </header>
         <div className="app-page-content">{children}</div>
       </div>
-      <AlertasDemo />
     </div>
   )
 }

@@ -38,6 +38,7 @@ export function visitaDto(visita: Visita) {
     status: visita.status,
     dados: visita.dados,
     token: visita.token,
+    pastaId: visita.pastaId,
     capturadoEm: visita.capturadoEm.toISOString(),
     criadoEm: visita.criadoEm?.toISOString() ?? null,
   }

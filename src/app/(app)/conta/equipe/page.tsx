@@ -1,5 +1,5 @@
-import WorkspaceDesign from '@/components/WorkspaceDesign'
+import { redirect } from 'next/navigation'
 
 export default function WorkspacePage() {
-  return <WorkspaceDesign />
+  redirect('/organizacao')
 }

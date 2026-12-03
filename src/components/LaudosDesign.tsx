@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
+import AbasAnimadas from '@/components/AbasAnimadas'
 import Icon from '@/components/Icon'
 
 type Screen = 'list' | 'create' | 'read' | 'share' | 'security' | 'delete'
@@ -61,7 +62,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
 
   const visibleReports = REPORTS.filter((report) => {
     if (filter === 'Rascunhos') return report.status === 'Rascunho'
-    if (filter === 'Concluídos') return report.status === 'Concluído'
+    if (filter === 'Concluídos') return report.status !== 'Rascunho'
     return true
   })
 
@@ -71,13 +72,20 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
         <PageHeader eyebrow="Área de trabalho" title="Laudos" description="Organize documentos, acompanhe rascunhos e consulte os registros da sua equipe." action={<><Link href="/modelos" className="product-button"><Icon name="blocks" size={16} /> Modelos</Link><Link href="/compartilhados" className="product-button"><Icon name="users" size={16} /> Compartilhados</Link><Link href="/laudos/novo" className="product-button product-button-primary product-button-shine"><Icon name="plus" size={17} /> <span>Criar laudo</span></Link></>} />
         <Notice />
         <section className="product-stats" aria-label="Resumo demonstrativo">
-          <div className="product-stat"><strong>12</strong><span>Laudos no exemplo</span></div>
-          <div className="product-stat"><strong>03</strong><span>Rascunhos</span></div>
-          <div className="product-stat"><strong>02</strong><span>Compartilhados</span></div>
+          <div className="product-stat"><strong>03</strong><span>Laudos no exemplo</span></div>
+          <div className="product-stat"><strong>01</strong><span>Rascunhos</span></div>
+          <div className="product-stat"><strong>01</strong><span>Compartilhados</span></div>
         </section>
-        <div className="product-tabs" role="group" aria-label="Filtrar laudos">
-          {(['Todos', 'Rascunhos', 'Concluídos'] as const).map((item) => <button key={item} type="button" className="product-tab" aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}
-        </div>
+        <AbasAnimadas
+          ariaLabel="Filtrar laudos"
+          ativo={filter}
+          aoSelecionar={(id) => setFilter(id as Filter)}
+          itens={[
+            { id: 'Todos', label: 'Todos' },
+            { id: 'Rascunhos', label: 'Rascunhos' },
+            { id: 'Concluídos', label: 'Concluídos' },
+          ]}
+        />
         <section className="product-list" aria-label="Laudos de demonstração">
           {visibleReports.map((report) => (
             <Link key={report.id} href="/laudos/demo" className="product-report-row">
