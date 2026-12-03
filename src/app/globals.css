@@ -3350,3 +3350,25 @@
 .comment-form .product-button {
   justify-self: end;
 }
+
+.product-workspace-member {
+  grid-template-columns: 36px minmax(0, 1fr) minmax(130px, 0.7fr) minmax(130px, 0.7fr) minmax(110px, 0.6fr);
+}
+
+.product-workspace-member .product-select {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .product-workspace-member {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .product-workspace-member .product-select {
+    grid-column: 2;
+    width: 100%;
+  }
+}

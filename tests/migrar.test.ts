@@ -28,6 +28,7 @@ describe('runner de migrações', () => {
       '0005_configuracao_app.sql',
       '0006_pastas.sql',
       '0007_comentarios.sql',
+      '0008_organizacao.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)

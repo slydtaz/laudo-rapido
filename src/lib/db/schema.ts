@@ -33,6 +33,9 @@ export const usuarios = pgTable('usuarios', {
   nome: text('nome'),
   googleSub: text('google_sub').unique(),
   emailVerificadoEm: timestamp('email_verificado_em', { mode: 'date' }),
+  papel: text('papel').notNull().default('membro'),
+  prioridade: text('prioridade').notNull().default('media'),
+  statusMembro: text('status_membro').notNull().default('ativo'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
