@@ -31,7 +31,7 @@ describe('fluxos adicionais de laudos', () => {
   it('abre o construtor e adiciona campos à prévia local sem publicar', () => {
     render(<LaudosExtras screen="templateEditor" />)
     fireEvent.click(screen.getByRole('button', { name: /Adicionar campo/ }))
-    expect(screen.getByText('Novo campo *', { exact: false })).toBeTruthy()
+    expect(screen.getByDisplayValue('Novo campo')).toBeTruthy()
     expect((screen.getByRole('button', { name: /Salvar como rascunho/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
