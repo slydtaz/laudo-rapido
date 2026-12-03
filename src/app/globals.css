@@ -1714,6 +1714,10 @@
   }
   [data-motion='reduzido'] .auth-card,
   [data-motion='reduzido'] .auth-card form > div { opacity: 1; transform: none; }
+  [data-motion='reduzido'] .auth-card .btn,
+  [data-motion='reduzido'] .auth-card .auth-password-toggle,
+  [data-motion='reduzido'] .auth-card .auth-inline-link,
+  [data-motion='reduzido'] .auth-card .link { transition: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .auth-page,
     .auth-page::before,
@@ -1729,6 +1733,10 @@
     }
     .auth-card,
     .auth-card form > div { opacity: 1; transform: none; }
+    .auth-card .btn,
+    .auth-card .auth-password-toggle,
+    .auth-card .auth-inline-link,
+    .auth-card .link { transition: none !important; }
   }
   @media (max-width: 1023px) {
     .auth-page {
