@@ -57,6 +57,22 @@ describe('acabamento visual global', () => {
     expect(css).toContain('z-index: 1;')
   })
 
+  it('revela cards em sequência sem deslocar o layout e mantém ações no fluxo', () => {
+    expect(ambient).toContain('IntersectionObserver')
+    expect(ambient).toContain("'main > *'")
+    expect(css).toContain('.lr-reveal[data-revealed=\'true\']')
+    expect(css).not.toContain('animation-timeline: view()')
+    expect(css).toContain('.new-visit-form-footer {\n    position: static;')
+    expect(css).toContain('scroll-behavior: auto;')
+  })
+
+  it('remove amarelo da paleta e mantém contraste nos tokens de aviso', () => {
+    expect(css).not.toMatch(/#(?:E6A94F|A86A16)/i)
+    expect(css).toContain('--accent: #06738C;')
+    expect(css).toContain('--accent: #35C5E2;')
+    expect(css).toContain('--danger: #BD4053;')
+  })
+
   it('mantém a camada de fundo atrás de todos os elementos da aplicação', () => {
     expect(css).toContain('body > :not(.global-mesh)')
     expect(css).toContain('z-index: 1;')
