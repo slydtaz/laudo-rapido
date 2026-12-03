@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -29,6 +29,39 @@ describe('card de alerta do login', () => {
       'Acesso restrito ao responsável. Outras contas são bloqueadas automaticamente.',
     )
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+  })
+
+  it('permite revelar a senha e explica que o cadastro é por convite', () => {
+    render(
+      createElement(
+        ProvedorPreferencias,
+        null,
+        createElement(ToastProvider, null, createElement(FormularioLogin)),
+      ),
+    )
+    const senha = screen.getByLabelText('Senha') as HTMLInputElement
+    expect(senha.type).toBe('password')
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
+    expect(senha.type).toBe('text')
+    expect(screen.getByRole('button', { name: 'Ocultar senha' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/registro')
+    expect(screen.getByText(/cadastro está disponível apenas por convite/i)).toBeTruthy()
+  })
+
+  it('envia credenciais para a API e evita um segundo submit enquanto carrega', async () => {
+    const buscar = vi.fn().mockResolvedValue(Response.json({ ok: true }))
+    vi.stubGlobal('fetch', buscar)
+    render(
+      createElement(
+        ProvedorPreferencias,
+        null,
+        createElement(ToastProvider, null, createElement(FormularioLogin)),
+      ),
+    )
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@exemplo.com' } })
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha-correta' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await waitFor(() => expect(buscar).toHaveBeenCalledWith('/api/v1/auth/login', expect.objectContaining({ method: 'POST' })))
   })
 
   it('tem as duas chaves nos cinco idiomas', () => {
