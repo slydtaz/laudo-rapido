@@ -36,23 +36,23 @@ export default function FormularioRegistro() {
 
     try {
       await executarOtimista({
-      aplicar: () => {
-        setErro('')
-        setLinkDemo('')
-        return undefined
-      },
-      executar: async () => {
-        const resposta = await fetch('/api/v1/auth/registro', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome, empresa, email, senha }),
-        })
-        const corpo = (await resposta.json().catch(() => ({}))) as RespostaRegistro
-        if (!resposta.ok || !corpo.ok) {
-          throw new Error(corpo.erro ?? t('registroErro'))
-        }
-        setLinkDemo(corpo.link ?? '')
-      },
+        aplicar: () => {
+          setErro('')
+          setLinkDemo('')
+          return undefined
+        },
+        executar: async () => {
+          const resposta = await fetch('/api/v1/auth/registro', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, empresa, email, senha }),
+          })
+          const corpo = (await resposta.json().catch(() => ({}))) as RespostaRegistro
+          if (!resposta.ok || !corpo.ok) {
+            throw new Error(corpo.erro ?? t('registroErro'))
+          }
+          setLinkDemo(corpo.link ?? '')
+        },
         aoErro: (falha) => {
           const mensagem = falha instanceof Error ? falha.message : t('registroErro')
           setErro(mensagem)
