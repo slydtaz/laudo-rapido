@@ -228,3 +228,29 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 - Não efetuar exclusão, anonimização, cancelamento, revogação de sessão, envio de OTP, inscrição TOTP, convites, compartilhamento, upload nem geração real de arquivos.
 - O agente responsável deverá construir as operações das seções 4 a 13 com autorização por tenant/papel, validação, rate limit, auditoria e testes negativos.
 - Cada ação visual só poderá ser habilitada depois da implementação e revisão da API correspondente.
+
+
+## 17. Extensão de autenticação e fluxos de laudos
+
+### Autenticação
+- Login mantém a API existente de senha e o fluxo OAuth do Google, com estado de envio, prevenção de submits duplicados e controle de visibilidade da senha.
+- Cadastro mostra uma entrada clara a partir do login, mas continua por convite. Usuários sem sessão autorizada recebem uma explicação, não um formulário público; o POST de registro continua exigindo sessão autorizada.
+- Recuperação, redefinição e verificação de e-mail continuam usando endpoints existentes, respostas neutras e links de demonstração apenas fora de produção.
+- Animações de entrada em camadas, halo e órbitas no painel, feedback de foco/hover e respeito a `prefers-reduced-motion` e à preferência interna.
+
+### Páginas novas
+- `/compartilhados`: caixa de entrada e enviados, com alternância entre listas.
+- `/laudos/[id]/compartilhar`: seleção de destinatários, permissões e expiração. A seleção local funciona; o envio permanece desativado até a API de compartilhamento.
+- `/modelos` e `/modelos/novo`: biblioteca e construtor interativo local para rótulos, tipos e obrigatoriedade. Persistência e publicação de versões permanecem desativadas.
+- `/laudos/anexos`: seleção local de arquivos com aviso explícito de que não há upload.
+- `/conta/equipe`: prévia de membros, papéis e convites, sem operações reais. Inclui a distinção entre administrador do workspace e administrador da plataforma.
+
+### Leitura e criação
+- O leitor existente continua apresentando seções, metadados, anexos e histórico demonstrativos; o atalho para gerenciar anexos leva à nova página.
+- A listagem de laudos agora liga diretamente à biblioteca de modelos e à caixa de compartilhamentos.
+- O envio de laudos, busca de usuários, upload, exportação e persistência não são simulados como sucesso.
+
+### Limites e handoff
+- Todas as novas listas e membros usam dados fictícios. A interface não pesquisa usuários reais nem revela documentos.
+- O backend continua responsável por RBAC por tenant, busca autorizada, grants, convites, expiração/revogação, auditoria, armazenamento privado e versionamento.
+- Cadastro público permanece fechado até existir onboarding com criação de workspace e política de acesso definida.
