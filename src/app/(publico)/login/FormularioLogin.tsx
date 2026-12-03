@@ -28,26 +28,26 @@ export default function FormularioLogin() {
 
     try {
       await executarOtimista({
-      aplicar: () => {
-        setErro('')
-        return erro
-      },
-      executar: async () => {
-        const resposta = await fetch('/api/v1/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, senha }),
-        })
-        if (!resposta.ok) {
-          const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
-          throw new Error(corpo.erro ?? t('loginErroCredenciais'))
-        }
-      },
-      desfazer: (erroAnterior) => setErro(erroAnterior),
-      aoSucesso: () => {
-        router.push('/')
-        router.refresh()
-      },
+        aplicar: () => {
+          setErro('')
+          return erro
+        },
+        executar: async () => {
+          const resposta = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, senha }),
+          })
+          if (!resposta.ok) {
+            const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
+            throw new Error(corpo.erro ?? t('loginErroCredenciais'))
+          }
+        },
+        desfazer: (erroAnterior) => setErro(erroAnterior),
+        aoSucesso: () => {
+          router.push('/')
+          router.refresh()
+        },
         aoErro: (falha) => {
           const mensagem = falha instanceof Error ? falha.message : t('loginErroServidor')
           setErro(mensagem)
