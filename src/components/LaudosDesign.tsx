@@ -68,7 +68,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
   if (screen === 'list') {
     return (
       <main className="product-page">
-        <PageHeader eyebrow="Área de trabalho" title="Laudos" description="Organize documentos, acompanhe rascunhos e consulte os registros da sua equipe." action={<Link href="/laudos/novo" className="product-button product-button-primary product-button-shine"><Icon name="plus" size={17} /> <span>Criar laudo</span></Link>} />
+        <PageHeader eyebrow="Área de trabalho" title="Laudos" description="Organize documentos, acompanhe rascunhos e consulte os registros da sua equipe." action={<><Link href="/modelos" className="product-button"><Icon name="blocks" size={16} /> Modelos</Link><Link href="/compartilhados" className="product-button"><Icon name="users" size={16} /> Compartilhados</Link><Link href="/laudos/novo" className="product-button product-button-primary product-button-shine"><Icon name="plus" size={17} /> <span>Criar laudo</span></Link></>} />
         <Notice />
         <section className="product-stats" aria-label="Resumo demonstrativo">
           <div className="product-stat"><strong>12</strong><span>Laudos no exemplo</span></div>
@@ -153,7 +153,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
           </div>
           <aside className="product-reader-content">
             <section className="product-reader-section"><h2>Documento</h2><span className="product-status product-status-muted">Prévia não oficial</span><p style={{marginTop:10}}>Modelo técnico · versão 1</p><p>Última atualização: 02 dez 2026</p></section>
-            <section className="product-reader-section"><h2>Arquivos anexados</h2><div className="product-attachment"><Icon name="file-text" size={20} /><div><strong>evidencia-exemplo.pdf</strong><small>PDF · 248 KB · fictício</small></div></div><div className="product-attachment" style={{marginTop:8}}><Icon name="image" size={20} /><div><strong>foto-exemplo.jpg</strong><small>Imagem · 1,2 MB · fictícia</small></div></div></section>
+            <section className="product-reader-section"><div className="product-section-heading"><h2>Arquivos anexados</h2><Link href="/laudos/anexos" className="product-inline-link">Gerenciar</Link></div><div className="product-attachment"><Icon name="file-text" size={20} /><div><strong>evidencia-exemplo.pdf</strong><small>PDF · 248 KB · fictício</small></div></div><div className="product-attachment" style={{marginTop:8}}><Icon name="image" size={20} /><div><strong>foto-exemplo.jpg</strong><small>Imagem · 1,2 MB · fictícia</small></div></div></section>
             <section className="product-reader-section"><h2>Histórico</h2><p>Rascunho criado</p><p>Revisão pendente</p><p className="product-help">A linha do tempo real depende do log de auditoria do servidor.</p></section>
           </aside>
         </div>
