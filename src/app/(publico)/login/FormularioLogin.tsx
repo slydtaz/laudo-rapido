@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
+import Icon from '@/components/Icon'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
@@ -16,12 +17,17 @@ export default function FormularioLogin() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
   async function entrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    if (enviando) return
+    setEnviando(true)
     avisar(t('carregando'), 'info')
 
-    await executarOtimista({
+    try {
+      await executarOtimista({
       aplicar: () => {
         setErro('')
         return erro
@@ -42,12 +48,15 @@ export default function FormularioLogin() {
         router.push('/')
         router.refresh()
       },
-      aoErro: (falha) => {
-        const mensagem = falha instanceof Error ? falha.message : t('loginErroServidor')
-        setErro(mensagem)
-        avisar(mensagem, 'erro')
-      },
-    })
+        aoErro: (falha) => {
+          const mensagem = falha instanceof Error ? falha.message : t('loginErroServidor')
+          setErro(mensagem)
+          avisar(mensagem, 'erro')
+        },
+      })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -108,16 +117,27 @@ export default function FormularioLogin() {
                 {t('esqueciTitulo')}
               </Link>
             </div>
-            <input
-              id="senha"
-              type="password"
-              value={senha}
-              onChange={(evento) => setSenha(evento.target.value)}
-              required
-              autoComplete="current-password"
-              className="input"
-              placeholder={t('loginSenhaPlaceholder')}
-            />
+            <div className="auth-password-control">
+              <input
+                id="senha"
+                type={mostrarSenha ? 'text' : 'password'}
+                value={senha}
+                onChange={(evento) => setSenha(evento.target.value)}
+                required
+                autoComplete="current-password"
+                className="input"
+                placeholder={t('loginSenhaPlaceholder')}
+              />
+              <button
+                type="button"
+                className="auth-password-toggle"
+                onClick={() => setMostrarSenha((atual) => !atual)}
+                aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                aria-pressed={mostrarSenha}
+              >
+                <Icon name={mostrarSenha ? 'eye-off' : 'eye'} size={17} />
+              </button>
+            </div>
           </div>
 
           {erro && (
@@ -126,10 +146,12 @@ export default function FormularioLogin() {
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary w-full">
-            {t('loginBotao')}
+          <button type="submit" className="btn btn-primary w-full" disabled={enviando} aria-busy={enviando}>
+            {enviando ? <><Icon name="loader-circle" size={16} className="auth-loading-icon" /> {t('carregando')}</> : t('loginBotao')}
           </button>
         </form>
+
+        <p className="auth-access-note">O cadastro está disponível apenas por convite durante o acesso antecipado.</p>
 
         <div className="divider my-6" />
         <div className="space-y-3">
