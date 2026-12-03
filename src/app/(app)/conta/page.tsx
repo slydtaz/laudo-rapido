@@ -288,10 +288,15 @@ export default function PaginaConta() {
           </aside>
         </div>
       )}
+      <section className="account-management-links" aria-label="Organização">
+        <h2>Organização</h2>
+        <div className="account-management-grid">
+          <Link href="/conta/equipe" className="account-management-link"><span className="product-card-icon"><Icon name="users" size={18}/></span><span><strong>Equipe e workspace</strong><small>Membros, papéis e convites da organização</small></span></Link>
+        </div>
+      </section>
       <section className="account-management-links" aria-label="Segurança e privacidade">
         <h2>Segurança e privacidade</h2>
         <div className="account-management-grid">
-          <Link href="/conta/equipe" className="account-management-link"><span className="product-card-icon"><Icon name="users" size={18}/></span><span><strong>Equipe e workspace</strong><small>Membros, papéis e convites da organização</small></span></Link>
           <Link href="/conta/seguranca" className="account-management-link"><span className="product-card-icon"><Icon name="shield-check" size={18}/></span><span><strong>Segurança da conta</strong><small>Verificação em duas etapas, sessões e recuperação</small></span></Link>
           <Link href="/conta/excluir" className="account-management-link"><span className="product-card-icon"><Icon name="lock-keyhole" size={18}/></span><span><strong>Excluir conta</strong><small>Entenda o processo e os dados envolvidos</small></span></Link>
         </div>
