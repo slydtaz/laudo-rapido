@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
+import Icon from '@/components/Icon'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
@@ -24,12 +25,17 @@ export default function FormularioRegistro() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [linkDemo, setLinkDemo] = useState('')
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
   async function registrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    if (enviando) return
+    setEnviando(true)
     avisar(t('carregando'), 'info')
 
-    await executarOtimista({
+    try {
+      await executarOtimista({
       aplicar: () => {
         setErro('')
         setLinkDemo('')
@@ -47,12 +53,15 @@ export default function FormularioRegistro() {
         }
         setLinkDemo(corpo.link ?? '')
       },
-      aoErro: (falha) => {
-        const mensagem = falha instanceof Error ? falha.message : t('registroErro')
-        setErro(mensagem)
-        avisar(mensagem, 'erro')
-      },
-    })
+        aoErro: (falha) => {
+          const mensagem = falha instanceof Error ? falha.message : t('registroErro')
+          setErro(mensagem)
+          avisar(mensagem, 'erro')
+        },
+      })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -154,21 +163,32 @@ export default function FormularioRegistro() {
               <label htmlFor="senha" className="label">
                 {t('registroSenha')}
               </label>
-              <input
-                id="senha"
-                type="password"
-                value={senha}
-                onChange={(evento) => setSenha(evento.target.value)}
-                required
-                minLength={8}
-                autoComplete="new-password"
-                className="input"
-                placeholder={t('registroSenhaPlaceholder')}
-              />
+              <div className="auth-password-control">
+                <input
+                  id="senha"
+                  type={mostrarSenha ? 'text' : 'password'}
+                  value={senha}
+                  onChange={(evento) => setSenha(evento.target.value)}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  className="input"
+                  placeholder={t('registroSenhaPlaceholder')}
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setMostrarSenha((atual) => !atual)}
+                  aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={mostrarSenha}
+                >
+                  <Icon name={mostrarSenha ? 'eye-off' : 'eye'} size={17} />
+                </button>
+              </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full">
-              {t('registroBotao')}
+            <button type="submit" className="btn btn-primary w-full" disabled={enviando} aria-busy={enviando}>
+              {enviando ? <><Icon name="loader-circle" size={16} className="auth-loading-icon" /> {t('carregando')}</> : t('registroBotao')}
             </button>
           </form>
         )}
