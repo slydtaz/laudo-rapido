@@ -93,6 +93,13 @@ export default function HistoricoPage() {
   const [editando, setEditando] = useState<VisitaHistorico | null>(null)
   const [formEdicao, setFormEdicao] = useState({ cliente: '', tipo: '', observacoes: '' })
   const [salvandoEdicao, setSalvandoEdicao] = useState(false)
+  const [comentariosDe, setComentariosDe] = useState<VisitaHistorico | null>(null)
+  const [comentarios, setComentarios] = useState<
+    Array<{ id: string; corpo: string; autorNome: string; criadoEm: string }>
+  >([])
+  const [carregandoComentarios, setCarregandoComentarios] = useState(false)
+  const [novoComentario, setNovoComentario] = useState('')
+  const [enviandoComentario, setEnviandoComentario] = useState(false)
 
   const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
   const visiveis = useMemo(() => {
@@ -185,6 +192,47 @@ export default function HistoricoPage() {
       avisar(erro instanceof Error ? erro.message : 'Não foi possível salvar o laudo.', 'erro')
     } finally {
       setSalvandoEdicao(false)
+    }
+  }
+
+  async function abrirComentarios(visita: VisitaHistorico) {
+    setComentariosDe(visita)
+    setComentarios([])
+    setNovoComentario('')
+    setCarregandoComentarios(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${visita.id}/comentarios`)
+      if (!resposta.ok) throw new Error('Não foi possível carregar os comentários.')
+      const corpo = (await resposta.json()) as { comentarios?: typeof comentarios }
+      setComentarios(Array.isArray(corpo.comentarios) ? corpo.comentarios : [])
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível carregar os comentários.', 'erro')
+    } finally {
+      setCarregandoComentarios(false)
+    }
+  }
+
+  async function enviarComentario(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!comentariosDe || !novoComentario.trim() || enviandoComentario) return
+    setEnviandoComentario(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${comentariosDe.id}/comentarios`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ corpo: novoComentario.trim() }),
+      })
+      if (!resposta.ok) {
+        const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
+        throw new Error(erro?.erro ?? 'Não foi possível comentar.')
+      }
+      const corpo = (await resposta.json()) as { comentario: (typeof comentarios)[number] }
+      setComentarios((atuais) => [...atuais, corpo.comentario])
+      setNovoComentario('')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível comentar.', 'erro')
+    } finally {
+      setEnviandoComentario(false)
     }
   }
 
@@ -397,6 +445,10 @@ export default function HistoricoPage() {
                         </td>
                         <td>
                           <div className="history-actions">
+                            <button type="button" onClick={() => void abrirComentarios(visita)} className="history-action-link">
+                              <Icon name="users" size={16} />
+                              <span>Comentários</span>
+                            </button>
                             {visita.status !== 'entregue' && (
                               <button type="button" onClick={() => abrirEditor(visita)} className="history-action-link">
                                 <Icon name="pencil" size={16} />
@@ -426,6 +478,66 @@ export default function HistoricoPage() {
           </>
         )}
       </section>
+
+      {comentariosDe && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setComentariosDe(null)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="comentarios-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="comentarios-titulo">Comentários</h2>
+                <p>{textoCampo(comentariosDe.dados?.cliente) || 'Laudo'} · conversa da equipe</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setComentariosDe(null)}>
+                Fechar
+              </button>
+            </header>
+            <div className="comment-list" aria-live="polite">
+              {carregandoComentarios ? (
+                <p className="product-help">Carregando comentários…</p>
+              ) : comentarios.length === 0 ? (
+                <p className="product-help">Nenhum comentário ainda. Comece a conversa.</p>
+              ) : (
+                comentarios.map((comentario) => (
+                  <article key={comentario.id} className="comment-item">
+                    <header>
+                      <strong>{comentario.autorNome}</strong>
+                      <time dateTime={comentario.criadoEm}>
+                        {new Date(comentario.criadoEm).toLocaleString('pt-BR')}
+                      </time>
+                    </header>
+                    <p>{comentario.corpo}</p>
+                  </article>
+                ))
+              )}
+            </div>
+            <form onSubmit={(evento) => void enviarComentario(evento)} className="comment-form">
+              <label htmlFor="novo-comentario" className="sr-only">Novo comentário</label>
+              <textarea
+                id="novo-comentario"
+                className="product-textarea"
+                value={novoComentario}
+                onChange={(evento) => setNovoComentario(evento.target.value)}
+                maxLength={2000}
+                placeholder="Escreva um comentário para a equipe…"
+                required
+              />
+              <button
+                type="submit"
+                className="product-button product-button-primary"
+                disabled={enviandoComentario || !novoComentario.trim()}
+              >
+                {enviandoComentario ? 'Enviando…' : 'Comentar'}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
 
       {editando && (
         <div

@@ -88,6 +88,21 @@ export const visitas = pgTable(
   ],
 )
 
+export const comentarios = pgTable('comentarios', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  visitaId: uuid('visita_id')
+    .notNull()
+    .references(() => visitas.id, { onDelete: 'cascade' }),
+  autorId: uuid('autor_id')
+    .notNull()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  corpo: text('corpo').notNull(),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
 export const fotos = pgTable('fotos', {
   id: uuid('id').primaryKey().defaultRandom(),
   visitaId: uuid('visita_id')
@@ -153,6 +168,7 @@ export type Usuario = typeof usuarios.$inferSelect
 export type Pasta = typeof pastas.$inferSelect
 export type ModeloVisita = typeof modelosVisita.$inferSelect
 export type Visita = typeof visitas.$inferSelect
+export type Comentario = typeof comentarios.$inferSelect
 export type Foto = typeof fotos.$inferSelect
 export type Assinatura = typeof assinaturas.$inferSelect
 export type SessaoRegistro = typeof sessoes.$inferSelect
