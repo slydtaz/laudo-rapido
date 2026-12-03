@@ -143,7 +143,7 @@ export default function LaudosDesign({ screen }: { screen: Screen }) {
   if (screen === 'read') {
     return (
       <main className="product-page">
-        <PageHeader eyebrow="Leitor de laudo · exemplo" title="Relatório técnico de demonstração" description="LR-2026-0148 · Modelo técnico v1 · Criado em 02 dez 2026" action={<><Link href="/laudos/demo/compartilhar" className="product-button"><Icon name="external-link" size={16} /> Compartilhar</Link><button type="button" className="product-button product-button-primary" onClick={() => { setExportOpen(true); setExportStep(0) }}><Icon name="download" size={16} /> Exportar</button></>} />
+        <PageHeader eyebrow="Leitor de laudo · exemplo" title="Relatório técnico de demonstração" description="LR-2026-0148 · Modelo técnico v1 · Criado em 02 dez 2026" action={<><Link href="/laudos" className="product-button">Todos os laudos</Link><Link href="/laudos/anexos" className="product-button"><Icon name="paperclip" size={16} /> Anexos</Link><Link href="/laudos/demo/compartilhar" className="product-button"><Icon name="external-link" size={16} /> Compartilhar</Link><button type="button" className="product-button product-button-primary" onClick={() => { setExportOpen(true); setExportStep(0) }}><Icon name="download" size={16} /> Exportar</button></>} />
         <Notice />
         <div className="product-reader-layout">
           <div className="product-reader-content">
