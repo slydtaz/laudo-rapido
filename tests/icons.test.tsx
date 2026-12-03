@@ -11,7 +11,7 @@ const icons: IconName[] = [
   'download', 'copy', 'search', 'upload', 'image', 'refresh-cw',
   'check-circle', 'lock-keyhole', 'shield-check', 'info', 'wifi-off',
   'blocks', 'arrow-right', 'arrow-up-right', 'plus', 'camera', 'check', 'cookie',
-  'eye', 'eye-off', 'loader-circle', 'x', 'grip-vertical', 'trash-2', 'users', 'user-plus', 'more-horizontal', 'crown',
+  'eye', 'eye-off', 'loader-circle', 'x', 'grip-vertical', 'trash-2', 'users', 'user-plus', 'more-horizontal', 'crown', 'paperclip',
 ]
 
 describe('sistema de ícones', () => {
