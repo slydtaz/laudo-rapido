@@ -97,7 +97,7 @@ Cabeçalho com nome, avatar/logotipo, preset atual, seletor de organização, pa
 
 Separar claramente configurações pessoais, configurações da organização e administração global da plataforma.
 
-### 3.4 Pessoas e convites — `/organizacao/membros`
+### 3.4 Pessoas e convites — `/organizacao/pessoas` (rota canônica; `/organizacao/membros` será alias/redirect)
 
 Substituir a ideia de uma lista com controles sem contexto por uma área de gestão:
 
@@ -292,3 +292,90 @@ A API legada `/api/v1/organizacao/membros` deve continuar compatível durante a 
 - OWASP Bot Management and Anti-Automation: aplicar limites em múltiplas dimensões, incluindo IP e identidade, e monitorar abuso: https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html
 
 **Decisão recomendada:** usar handle/código público para encontrar um perfil; usar convite específico da organização para conceder a possibilidade de entrar; usar link/QR/código rápido apenas como transportes seguros desse convite. Não transformar um @ID, QR ou código de descoberta em credencial de acesso.
+
+
+## 10. Fechamento de arquitetura, papéis e compatibilidade
+
+A revisão crítica do estado atual está em [docs/PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md](./PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md). Os pontos abaixo complementam este documento e corrigem algumas ambiguidades que poderiam levar a uma implementação insegura.
+
+### 10.1 A estrutura atual ainda não suporta várias organizações por conta
+
+Na branch auditada, \`usuarios\` possui um único \`empresa_id\`, a sessão também guarda uma empresa e os papéis ficam diretamente no usuário. A tabela de membership proposta aqui ainda precisa ser criada.
+
+Modelo de destino:
+- Usuário representa a identidade individual.
+- Organização representa o espaço de trabalho.
+- Membership associa usuário e organização e guarda papel, status e datas.
+- Uma conta pode ter zero, uma ou várias associações, conforme a regra de produto aprovada.
+- A organização ativa é contexto de sessão validado no servidor, nunca um valor aceito cegamente do navegador.
+
+Manter o identificador físico legado \`empresas\` no primeiro passo é aceitável para reduzir risco; o domínio e a interface podem chamar a entidade de organização. Não fazer renomeação global de tabela junto com a migração de autorização.
+
+### 10.2 Corrigir o vocabulário dos papéis antes de criar convites
+
+A lista de papéis suportada pelo serviço atual é \`proprietario\`, \`admin\`, \`colaborador\` e \`leitor\`, mas schema/migration usam \`membro\` como default. Esse valor deve ser migrado explicitamente e o default deve coincidir com o vocabulário oficial.
+
+Regras mínimas:
+- Proprietário: controle máximo da organização e único papel que pode iniciar transferência de propriedade.
+- Admin: administra pessoas e configurações permitidas, mas não pode se promover ou promover alguém a proprietário.
+- Colaborador: cria e edita documentos dentro de suas próprias atribuições e grants.
+- Leitor: consulta somente os documentos e campos aos quais recebeu acesso.
+- Platform admin: papel separado da plataforma; nunca é consequência de ser proprietário/admin de uma organização.
+
+Papéis são agrupamentos de capacidades. A implementação deve verificar capacidades específicas no servidor, não espalhar comparações com strings de papel por cada tela/API.
+
+### 10.3 Membership não significa acesso a todos os laudos
+
+Definir, antes do primeiro convite, uma regra default-deny para documentos:
+- Pasta pessoal: proprietário por padrão.
+- Pasta de equipe: papéis/capacidades definidos pela política da organização.
+- Documento compartilhado: grant explícito para usuário ou grupo, com ações e validade.
+- Responsável, revisor e aprovador: atribuições de workflow, sem concessão automática de acesso além do necessário.
+- Comentário, preview, exportação, download e notificação revalidam acesso no servidor.
+
+Não anunciar “todos da equipe veem os laudos” a menos que essa política seja uma decisão explícita, informada e testada. O isolamento por tenant protege uma organização de outra; não resolve a privacidade entre colegas da mesma organização.
+
+### 10.4 Transferência de propriedade é uma operação especial
+
+- Somente o proprietário atual pode iniciar a transferência.
+- Exigir reautenticação/step-up, escolha explícita do novo proprietário e confirmação do destinatário.
+- Registrar evento de auditoria com ator, alvo e organização.
+- A troca deve ser atômica e protegida contra duas operações simultâneas.
+- Um admin não pode atribuir a si ou a terceiros o papel de proprietário.
+- O último proprietário ativo não pode ser suspenso, removido ou rebaixado.
+- Definir processo assistido de recuperação em caso de conta perdida/inacessível. Não contornar a regra com edição manual sem evidência e trilha de auditoria.
+
+### 10.5 Convites precisam de máquina de estados e vínculo de identidade
+
+Estados canônicos: \`pendente\`, \`aceito\`, \`recusado\`, \`expirado\`, \`revogado\`.
+
+- \`preview\` é leitura e não consome o convite.
+- \`aceitar\` exige autenticação e confirmação humana.
+- Convite nominal deve validar que a conta autenticada corresponde ao destinatário ou passar por um fluxo verificado de mudança de destinatário.
+- Link compartilhável deve usar papel de baixo privilégio, validade curta, limite de usos e aprovação quando aplicável.
+- Revogação e aceite simultâneos precisam de operação atômica; apenas um resultado pode vencer.
+- Reenvio deve rotacionar o segredo quando apropriado e invalidar o anterior.
+- Código de perfil/handle serve para encontrar a pessoa, não para conceder acesso.
+- QR é só transporte do convite; ele precisa abrir uma prévia contextual com organização, convidador, papel e validade.
+
+### 10.6 Compatibilidade de rotas
+
+- Rota visual canônica: \`/organizacao/pessoas\`, com o rótulo “Pessoas”.
+- \`/organizacao/membros\` fica como alias/redirect temporário.
+- API legada \`/api/v1/organizacao/membros\` não é automaticamente renomeada junto com a rota visual.
+- \`/conta/equipe\` continua como redirect legado para a área da organização.
+- Todas as rotas precisam validar membership/contexto e capacidade no servidor; o redirect não é uma barreira de segurança.
+
+### 10.7 Critérios adicionais de aceite
+
+- [ ] Membro suspenso perde acesso mesmo com sessão anteriormente válida.
+- [ ] Um membro não consegue ler ou manipular pastas pessoais de outro membro.
+- [ ] Acesso a laudo é decidido por proprietário, política de equipe ou grant explícito.
+- [ ] Valor default de papel no banco está dentro do conjunto canônico.
+- [ ] Admin não consegue promover proprietário nem transferir propriedade.
+- [ ] Duas alterações concorrentes não deixam a organização sem proprietário.
+- [ ] Endpoint de perfil pessoal não altera nome/configuração da organização.
+- [ ] GET de pessoas retorna somente campos autorizados para o papel.
+- [ ] Duplo aceite, revogação concorrente e reenvio de convite têm resultado consistente/idempotente.
+- [ ] Troca de organização valida o contexto no servidor e não preserva estado privado do tenant anterior.
+
