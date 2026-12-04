@@ -195,40 +195,38 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 - Definir retenção, eliminação e tratamento de dados sensíveis com revisão jurídica aplicável.
 
 
-## 16. Entrega visual-only desta rodada da PR #40
+## 16. Estado da implementação na branch e limites reais
 
-### Fundo global animado
-- O gradiente anterior foi substituído por uma adaptação de **Gradient Mesh da NudaUI**, sob licença MIT. A origem e o texto integral da licença estão em [docs/THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-- A causa investigada para a baixa visibilidade era a composição por `mix-blend-mode` dentro de um contexto isolado, somada a gradientes com pouca opacidade. A nova camada remove blend modes e isolamento próprios.
-- O fundo agora tem três radiais que usam os tokens do tema e dois blobs radiais que se movem por `transform: translate3d(...)`. Isso evita animar `background-position` em cada frame e reduz repaints.
-- A camada fica fixa entre o fundo da página e o conteúdo, sem bloquear cliques. O tema claro/escuro ajusta as cores; o modo de movimento reduzido pausa os blobs.
-- A escala mobile usa regras próprias até 760px, com blobs menores e blur reduzido. Os testes estáticos cobrem a existência das regras desktop/mobile, mas não substituem screenshots em um navegador real.
+Esta seção registra o que foi observado no código remoto da branch durante a revisão. Ela substitui descrições antigas de efeitos e páginas que já não correspondem ao HEAD.
 
-### Efeitos de botão selecionados
-- **Shine:** aplicado ao CTA **Criar laudo** na listagem. No desktop, o brilho aparece no hover/foco; em toque, dispara ao pressionar.
-- **Pushable:** aplicado ao botão **Continuar** no fluxo de criação. A sombra inferior reduz ao pressionar, dando feedback de profundidade.
-- Ambos são CSS específico do projeto, inspirados nos padrões da galeria [Enjeck Buttons](https://enjeck.com/btns/), sob MIT. A atribuição está em [docs/THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-- O Motion Path antigo foi removido. Não há trilha de contorno dependente das dimensões do botão.
+### Fundo e movimento
+- O componente atual é \`src/components/AmbientEffects.tsx\`: canvas procedural com quatro cores (violeta, azul, ciano e roxo), posição e escala alteradas por ruído suave.
+- O loop limita o desenho a aproximadamente 30 FPS; o pixel ratio é limitado (até 1,15 em telas abaixo de 760px e 1,4 nas demais).
+- A animação pausa quando a aba fica oculta e respeita a preferência interna de movimento reduzido e \`prefers-reduced-motion\`.
+- O CSS de \`src/app/globals.css\` controla camadas, opacidade por tema e preferência de intensidade do gradiente.
+- O Scroll Reveal atual usa IntersectionObserver, MutationObserver e classe \`lr-reveal\`. Validar páginas dinâmicas, mudanças de rota, conteúdo que carrega depois, fallback sem IntersectionObserver e movimento reduzido.
+- Não orientar o agente a reinstalar Gradient Mesh da NudaUI, nem a reconstruir o canvas como blobs CSS: isso não representa a implementação atual.
 
-### Páginas adicionais
-- Segurança: `/conta/seguranca/autenticador`, `/conta/seguranca/email`, `/conta/seguranca/dispositivos` e `/conta/seguranca/recuperacao`.
-- Exclusão: `/conta/excluir/revisao` e `/conta/excluir/confirmar`.
-- Os fluxos explicam TOTP, segundo fator por e-mail, sessões, recuperação, inventário de dados, workspaces, reautenticação, MFA e retenção.
-- Todos os dados de dispositivos são fictícios. Nenhum segredo TOTP, código real ou e-mail completo é mostrado.
+### Botões e identidade visual
+- O CSS atual define **Neon Border + Glow Pulse** para botões primários por meio de propriedades e animações CSS.
+- Os efeitos antigos Shine e Pushable não são o estado de referência desta branch e não devem ser descritos como os efeitos atuais.
+- Manter foco visível, estado disabled sem animação, contraste e redução de movimento. Medir o efeito em botões curtos, largos, compactos, ícones e mobile para evitar que o glow prejudique leitura ou recorte.
+- A paleta atual é violeta principal com ciano/azul como acentos; não reintroduzir amarelo/âmbar sem decisão de marca.
 
-### Limites
-- Todas as telas e ações desta rodada são prévias visuais.
-- Não foram criados endpoints, actions, migrações, envio de OTP, TOTP, exportação real, revogação de sessões ou exclusão/anonimização.
-- Os controles que exigem backend permanecem desabilitados.
-- Testes de regressão foram adicionados para a camada global, escolha dos efeitos e rotas extras.
-- QA visual real em desktop e mobile ainda precisa de validação autenticada no preview; a proteção de deployment serviu a tela de login da Vercel à ferramenta de captura, então não houve screenshot do app.
+### Áreas e código existentes no HEAD auditado
+- Pastas: migration 0006 e serviços/API de criação, listagem, movimentação e exclusão já existem. O fato de existir CRUD não comprova isolamento por proprietário/escopo pessoal; ver os bloqueadores P0 da auditoria.
+- Comentários: migration 0007 e API/painel por visita existem; revisar autorização por recurso e exposição de dados.
+- Organização: migration 0008, listagem de membros, alteração de papel/prioridade/status e proteção básica do último proprietário existem. Convites, aceite, remoção segura, transferência e membership multi-organização continuam incompletos.
+- Segurança de conta: há páginas visuais para autenticador, e-mail, dispositivos e recuperação; a existência das telas não prova TOTP, MFA, revogação de sessão ou recuperação segura.
+- Exclusão de conta: as telas de revisão/confirmar são protótipos; não há exclusão/anonimização real comprovada por essa interface.
+- Modelos, laudos, anexos e compartilhamento: várias páginas usam dados demonstrativos e operações desabilitadas; não tratar essas listas como dados de produção nem habilitar ações sem API e testes próprios.
+- Autenticação atual mantém o gate restrito por allowlist. Isso não substitui RBAC por organização e documento.
 
-### Trabalho reservado ao agente de backend
-- Não criar nesta rodada endpoints, actions, migrações, triggers ou qualquer lógica server-side para excluir conta.
-- Não efetuar exclusão, anonimização, cancelamento, revogação de sessão, envio de OTP, inscrição TOTP, convites, compartilhamento, upload nem geração real de arquivos.
-- O agente responsável deverá construir as operações das seções 4 a 13 com autorização por tenant/papel, validação, rate limit, auditoria e testes negativos.
-- Cada ação visual só poderá ser habilitada depois da implementação e revisão da API correspondente.
-
+### Limites e QA
+- O estado visual deve ser verificado no navegador autenticado, em viewport desktop e mobile, claro/escuro, toque, teclado e movimento reduzido.
+- Testes estáticos e build não substituem screenshots nem teste de fluxo ponta a ponta.
+- Resultados de CI/build mencionados em descrições antigas da PR pertencem aos SHAs registrados nelas; não reutilizá-los como prova do HEAD atual.
+- O efeito visual nunca deve mascarar ausência de dados ou de API. Dados fictícios devem ter aviso explícito e não aparecer como se fossem resultados reais.
 
 ## 17. Extensão de autenticação e fluxos de laudos
 
@@ -279,3 +277,31 @@ O design da próxima fase está detalhado em [docs/PR40-DESIGN-ORGANIZACOES-COLA
 **Regra especial para continuidade:** o agente estava trabalhando localmente em fatias antes de atingir o limite semanal. O checkout local pode conter mais trabalho do que a branch remota. Antes de implementar qualquer coisa, inventariar alterações staged/unstaged, commits locais e arquivos untracked; preservar o trabalho existente e criar uma matriz Concluído/Parcial/Quebrado/Ausente/Bloqueado. Não reconstruir telas que já estejam prontas e aprovadas.
 
 **Escopo desta etapa:** design, navegação, estados e QA visual. Não implementar backend, banco, autorização, convites, QR/token, notificações ou APIs nesta fase. Usar dados existentes quando estiverem disponíveis; o que depender de backend ausente deve permanecer visualmente explicado e sem sucesso simulado. A PR continua Draft até revisão humana e QA.
+
+
+## 20. Auditoria crítica e bloqueadores
+
+A auditoria atualizada está em [docs/PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md](./PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md). Ela deve ser lida junto deste roadmap e prevalece sobre descrições antigas quando houver divergência entre documentação e código remoto.
+
+**Bloqueadores principais identificados na branch auditada:**
+- O gate geral não valida o status suspenso do membership.
+- Pastas pessoais e laudos usam isolamento de tenant sem verificação suficiente de proprietário/grant.
+- A criação de visita não preenche criadoPor.
+- O default de papel no banco (\`membro\`) não pertence à lista canônica de papéis.
+- Administradores podem promover papéis sem fluxo de transferência de propriedade; o bloqueio do último proprietário pode sofrer concorrência.
+- O endpoint de conta permite alterar o nome da empresa sem autorização específica.
+- O schema ainda vincula cada usuário a uma única empresa; membership multi-organização não foi implementado.
+
+Os itens P0 impedem habilitar colaboração real até correção, teste negativo e revisão.
+
+## 21. Estado de validação e evidência por SHA
+
+Na auditoria, o HEAD observado antes das atualizações documentais era \`2b442b7406ce77ad6d5126666ba404b1c74e595f\`. A execução de CI associada a esse SHA e o status Vercel consultado retornaram sucesso. Isso não certifica QA visual manual nem valida autorização, isolamento ou prontidão para produção.
+
+Depois de cada atualização de documentação/código:
+1. Reconsultar o HEAD da branch.
+2. Confirmar CI e deployment no SHA exato.
+3. Guardar URL do preview, screenshots, lista de testes e responsável pela revisão.
+4. Não copiar contagem de testes ou estado de deployment de SHA anterior.
+5. Manter a PR Draft até os gates da auditoria estarem atendidos.
+
