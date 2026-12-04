@@ -46,7 +46,7 @@ describe('middleware do gate de produção', () => {
     }
   })
 
-  it('redireciona páginas protegidas sem cookie para /em-desenvolvimento', () => {
+  it('redireciona páginas protegidas sem cookie para /login', () => {
     for (const caminho of [
       '/',
       '/planos',
@@ -59,7 +59,7 @@ describe('middleware do gate de produção', () => {
     ]) {
       const resposta = middleware(req(caminho))
       expect(resposta.status, caminho).toBe(307)
-      expect(resposta.headers.get('location'), caminho).toContain('/em-desenvolvimento')
+      expect(resposta.headers.get('location'), caminho).toBe('http://localhost/login')
     }
   })
 

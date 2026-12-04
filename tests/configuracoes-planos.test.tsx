@@ -9,7 +9,7 @@ import PlanosPage from '@/app/(app)/planos/page'
 import ProvedorConfiguracao from '@/components/ProvedorConfiguracao'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import ToastProvider from '@/components/ToastProvider'
-import { CHAVE_PREFERENCIAS, PREFERENCIAS_PADRAO } from '@/lib/config/preferencias'
+import { CHAVE_PREFERENCIAS } from '@/lib/config/preferencias'
 import type { Configuracao } from '@/lib/configuracao/modelo'
 
 vi.mock('next/navigation', () => ({
@@ -81,52 +81,7 @@ describe('configurações e planos', () => {
     expect(screen.queryByText(/checkout|cartão de crédito|dados de pagamento/i)).toBeNull()
   })
 
-  it('salva textos e planos editados com PUT', async () => {
-    const inicial: Configuracao = {
-      versao: 1,
-      textos: { loginBotao: 'Entrar configurado' },
-      planos: [
-        {
-          id: 'planoPro',
-          nome: 'Pro configurado',
-          preco: 'R$ 29,90',
-          dica: 'Dica configurada',
-          itens: 'Tudo do Gratuito;Sem anúncios',
-        },
-      ],
-    }
-    const buscar = vi.fn().mockImplementation((_url: string, opcoes?: RequestInit) =>
-      Promise.resolve(
-        Response.json(
-          opcoes?.method === 'PUT' ? JSON.parse(String(opcoes.body)) : inicial,
-        ),
-      ),
-    )
-    vi.stubGlobal('fetch', buscar)
-
-    comConfiguracao(createElement(ConfiguracoesPage))
-
-    fireEvent.change(await screen.findByLabelText('Entrar configurado'), {
-      target: { value: 'Acessar agora' },
-    })
-    fireEvent.change(screen.getByLabelText('Pro · Nome'), {
-      target: { value: 'Pro editorial' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-
-    await waitFor(() =>
-      expect(buscar.mock.calls.some((chamada) => chamada[1]?.method === 'PUT')).toBe(true),
-    )
-    const chamada = buscar.mock.calls.find((item) => item[1]?.method === 'PUT')!
-    const payload = JSON.parse(String(chamada[1].body))
-    expect(payload.textos.loginBotao).toBe('Acessar agora')
-    expect(payload.planos.find((plano: { id: string }) => plano.id === 'planoPro').nome).toBe(
-      'Pro editorial',
-    )
-    expect(await screen.findByText('Conteúdo salvo.')).toBeTruthy()
-  })
-
-  it('/planos usa o nome do provider sem alterar preço, aviso ou links legais', async () => {
+  it('/planos usa o nome do provider sem repetir links legais do rodapé global', async () => {
     const config: Configuracao = {
       versao: 1,
       textos: {},
@@ -151,11 +106,8 @@ describe('configurações e planos', () => {
     expect(screen.getByText('R$ 29,90')).toBeTruthy()
     expect(screen.queryByText('R$ 9,99')).toBeNull()
     expect(container.querySelector('form')).toBeNull()
-    for (const rotulo of ['Termos de Uso', 'Privacidade']) {
-      expect(screen.getByRole('link', { name: rotulo }).getAttribute('href')).toBe(
-        rotulo === 'Privacidade' ? '/privacidade' : '/termos',
-      )
-    }
+    expect(screen.queryByRole('link', { name: 'Termos de Uso' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
   })
 
   it('renderiza <script> vindo da configuração como texto puro', async () => {
@@ -210,65 +162,10 @@ describe('configurações e planos', () => {
     expect(screen.getByText('Pro')).toBeTruthy()
   })
 
-  it('salvar sem editar em idioma não PT-BR não globaliza textos do idioma ativo', async () => {
-    window.localStorage.setItem(
-      CHAVE_PREFERENCIAS,
-      JSON.stringify({ ...PREFERENCIAS_PADRAO, idioma: 'de' }),
-    )
-    const buscar = vi.fn().mockImplementation((_url: string, opcoes?: RequestInit) =>
-      Promise.resolve(
-        Response.json(
-          opcoes?.method === 'PUT'
-            ? JSON.parse(String(opcoes.body))
-            : { versao: 1, textos: {}, planos: [] },
-        ),
-      ),
-    )
-    vi.stubGlobal('fetch', buscar)
-
+  it('não exibe mais o editor de conteúdo nas configurações', async () => {
     comConfiguracao(createElement(ConfiguracoesPage))
-    fireEvent.click(await screen.findByRole('button', { name: 'Speichern' }))
-
-    await waitFor(() =>
-      expect(buscar.mock.calls.some((chamada) => chamada[1]?.method === 'PUT')).toBe(true),
-    )
-    const chamada = buscar.mock.calls.find((item) => item[1]?.method === 'PUT')!
-    const corpo = String(chamada[1].body)
-    const payload = JSON.parse(corpo)
-    expect(payload.textos).toEqual({})
-    expect(payload.planos).toEqual([])
-    for (const vazamento of ['Anmelden', 'Entrar', 'Einfache Tarife', 'Auf Anfrage']) {
-      expect(corpo.includes(vazamento), vazamento).toBe(false)
-    }
-  })
-
-  it('envia apenas a chave editada e mostra o aviso de alcance global', async () => {
-    const buscar = vi.fn().mockImplementation((_url: string, opcoes?: RequestInit) =>
-      Promise.resolve(
-        Response.json(
-          opcoes?.method === 'PUT'
-            ? JSON.parse(String(opcoes.body))
-            : { versao: 1, textos: {}, planos: [] },
-        ),
-      ),
-    )
-    vi.stubGlobal('fetch', buscar)
-
-    comConfiguracao(createElement(ConfiguracoesPage))
-
-    expect(screen.getByText('Os textos editados valem para todos os idiomas.')).toBeTruthy()
-    fireEvent.change(await screen.findByLabelText('Entrar'), {
-      target: { value: 'Acessar agora' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-
-    await waitFor(() =>
-      expect(buscar.mock.calls.some((chamada) => chamada[1]?.method === 'PUT')).toBe(true),
-    )
-    const chamada = buscar.mock.calls.find((item) => item[1]?.method === 'PUT')!
-    const payload = JSON.parse(String(chamada[1].body))
-    expect(payload.textos).toEqual({ loginBotao: 'Acessar agora' })
-    expect(payload.planos).toEqual([])
-    expect(payload.versao).toBe(1)
+    await screen.findByRole('heading', { name: 'Configurações' })
+    expect(screen.queryByText('Conteúdo')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
   })
 })

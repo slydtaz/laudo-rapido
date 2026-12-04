@@ -66,13 +66,13 @@ export default function PaginaVerificarEmail() {
   }
 
   return (
-    <main className="grid items-stretch gap-6 py-4 lg:grid-cols-[1fr_minmax(0,32rem)]">
-      <section className="hidden flex-col justify-center gap-4 rounded-2xl p-10 lg:flex">
+    <main className="auth-page auth-page-recovery">
+      <section className="auth-brand-panel auth-brand-panel-muted hidden flex-col justify-center gap-4 rounded-2xl p-10 lg:flex">
         <p className="eyebrow">{t('appNome')}</p>
         <p className="font-display text-3xl leading-tight tracking-tight">{t('verificarTitulo')}</p>
       </section>
 
-      <section className="card reveal p-6 sm:p-8">
+      <section className="card reveal auth-card p-6 sm:p-8">
         <h1>{t('verificarTitulo')}</h1>
 
         {estado === 'carregando' && (

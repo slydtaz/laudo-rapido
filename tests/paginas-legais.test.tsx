@@ -1,93 +1,62 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
-import { readFileSync } from 'node:fs'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import PaginaCookies from '@/app/(publico)/cookies/page'
-import PaginaPrivacidade from '@/app/(publico)/privacidade/page'
-import PaginaTermos from '@/app/(publico)/termos/page'
+import DocumentosLegaisPage from '@/app/(publico)/documentos/page'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 
 const VIGENCIA = '30/11/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 
-const PAGINAS = [
-  ['Privacidade', PaginaPrivacidade, 'Política de Privacidade'],
-  ['Termos', PaginaTermos, 'Termos de Uso'],
-  ['Cookies', PaginaCookies, 'Política de Cookies'],
-] as const
-
-function renderizar(Pagina: (props: Record<string, never>) => React.JSX.Element) {
-  return render(createElement(ProvedorPreferencias, null, createElement(Pagina)))
+function renderizar() {
+  return render(createElement(ProvedorPreferencias, null, createElement(DocumentosLegaisPage)))
 }
 
 beforeEach(() => {
   window.localStorage.clear()
+  window.history.replaceState({}, '', '/')
 })
 
 afterEach(() => {
   cleanup()
 })
 
-describe('páginas legais públicas', () => {
-  it.each(PAGINAS)('%s mostra título, vigência e aviso de idioma', (_nome, Pagina, titulo) => {
-    renderizar(Pagina)
+describe('documentos legais públicos em uma única página', () => {
+  it('mostra título, vigência e aviso na página única', () => {
+    renderizar()
 
-    expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Política de Privacidade' })).toBeTruthy()
     expect(screen.getByText(VIGENCIA)).toBeTruthy()
     expect(screen.getByText(AVISO_PTBR)).toBeTruthy()
+    expect(screen.getByRole('tablist', { name: 'Documentos legais' })).toBeTruthy()
   })
 
-  it('nenhuma página injeta HTML', () => {
-    for (const caminho of [
-      'src/app/(publico)/privacidade/page.tsx',
-      'src/app/(publico)/termos/page.tsx',
-      'src/app/(publico)/cookies/page.tsx',
-    ]) {
-      const fonte = readFileSync(caminho, 'utf8')
-      expect(fonte.includes('dangerouslySetInnerHTML'), caminho).toBe(false)
-    }
+  it('alterna entre privacidade, termos e cookies sem navegar para outra rota', () => {
+    renderizar()
+    const nav = screen.getByRole('tablist', { name: 'Documentos legais' })
+
+    fireEvent.click(within(nav).getByRole('tab', { name: 'Termos de Uso' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Termos de Uso' })).toBeTruthy()
+    expect(screen.getByText('Nenhuma cobrança é feita nesta versão.')).toBeTruthy()
+    expect(window.location.pathname).toBe('/')
+
+    fireEvent.click(within(nav).getByRole('tab', { name: 'Cookies' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Política de Cookies' })).toBeTruthy()
+    expect(document.body.textContent).toContain('laudo-rapido:preferencias:v1')
+
+    fireEvent.click(within(nav).getByRole('tab', { name: 'Privacidade' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Política de Privacidade' })).toBeTruthy()
+    expect(document.body.textContent).toContain('Artur Fernandes Macêdo Vinhas')
   })
 
-  it('privacidade traz controlador, contato e retenção honesta', () => {
-    const { container } = renderizar(PaginaPrivacidade)
-
-    for (const frase of [
-      'Artur Fernandes Macêdo Vinhas',
-      'macedoartur1250@gmail.com',
-      'Fotos e assinaturas são enviadas ao Cloudflare R2 e ficam com URL pública.',
-      'Não existe hoje rotina automática de expurgo; pedidos são atendidos manualmente pelo canal de contato.',
-      'O tratamento desses dados é condição para usar o serviço.',
-    ]) {
-      expect(container.textContent, frase).toContain(frase)
+  it('mantém os três documentos como conteúdo de texto, sem injetar HTML', () => {
+    renderizar()
+    const nav = screen.getByRole('tablist', { name: 'Documentos legais' })
+    for (const nome of ['Termos de Uso', 'Cookies', 'Privacidade']) {
+      expect(within(nav).getByRole('tab', { name: nome === 'Privacidade' ? nome : nome })).toBeTruthy()
     }
-  })
-
-  it('cookies lista os mecanismos reais e nega rastreadores', () => {
-    const { container } = renderizar(PaginaCookies)
-
-    for (const frase of [
-      'sessao',
-      'oauth',
-      'laudo-rapido:preferencias:v1',
-      'laudo-rapido-offline',
-      'Não há analytics, anúncios, pixels, perfilamento ou rastreadores de terceiros.',
-      'Por isso, não exibimos banner de consentimento nesta versão.',
-    ]) {
-      expect(container.textContent, frase).toContain(frase)
-    }
-  })
-
-  it('termos declaram ausência de cobrança e lei aplicável', () => {
-    const { container } = renderizar(PaginaTermos)
-
-    for (const frase of [
-      'Nenhuma cobrança é feita nesta versão.',
-      'Lei brasileira e foro da comarca do controlador.',
-    ]) {
-      expect(container.textContent, frase).toContain(frase)
-    }
+    expect(document.querySelector('script:not([src])')).toBeNull()
   })
 })

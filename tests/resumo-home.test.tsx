@@ -12,10 +12,12 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }))
 
-vi.mock('@/lib/offline/queue', () => ({
-  pendenciasRestantes: vi.fn().mockResolvedValue(3),
-  entregasSalvas: vi.fn().mockResolvedValue([{ id: 'a' }, { id: 'b' }]),
+const filaMocks = vi.hoisted(() => ({
+  pendenciasRestantes: vi.fn(),
+  entregasSalvas: vi.fn(),
 }))
+
+vi.mock('@/lib/offline/queue', () => filaMocks)
 
 function comProvedores(conteudo: React.ReactNode) {
   return createElement(
@@ -25,39 +27,85 @@ function comProvedores(conteudo: React.ReactNode) {
   )
 }
 
+function respostaSessao(empresaId = 'empresa-1') {
+  return Response.json({ empresaId })
+}
+
 describe('resumo local na home', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    filaMocks.pendenciasRestantes.mockResolvedValue(3)
+    filaMocks.entregasSalvas.mockResolvedValue([{ id: 'a' }, { id: 'b' }])
   })
 
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    vi.clearAllMocks()
   })
 
-  it('mostra pendências e entregas da fila quando há sessão', async () => {
+  it('mostra pendências e entregas do IndexedDB quando há sessão', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(Response.json({ empresaId: 'empresa-1' })),
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' })),
+      ),
     )
 
     render(comProvedores(createElement(HomePage)))
 
     expect(await screen.findByText('Seu resumo')).toBeTruthy()
     await waitFor(() => {
-      const valores = screen.getAllByText(/^\d+$/).map((no) => no.textContent)
+      const valores = screen.getAllByText(/^[0-9]+$/).map((no) => no.textContent)
       expect(valores).toContain('3')
       expect(valores).toContain('2')
     })
+    expect(screen.getAllByText('Dados locais deste aparelho').length).toBeGreaterThan(0)
   })
 
-  it('mantém o resumo em zero quando não há sessão', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({})))
+  it('mostra zero somente quando o tenant tem uma fila vazia de fato', async () => {
+    filaMocks.pendenciasRestantes.mockResolvedValue(0)
+    filaMocks.entregasSalvas.mockResolvedValue([])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' })),
+      ),
+    )
 
     render(comProvedores(createElement(HomePage)))
 
     expect(await screen.findByText('Seu resumo')).toBeTruthy()
-    const valores = screen.getAllByText(/^\d+$/).map((no) => no.textContent)
-    expect(valores.every((valor) => valor === '0')).toBe(true)
+    const valores = screen.getAllByText(/^0$/)
+    expect(valores).toHaveLength(2)
+  })
+
+  it('mostra erro de leitura, em vez de converter falha do IndexedDB em zero', async () => {
+    filaMocks.pendenciasRestantes.mockRejectedValueOnce(new Error('IndexedDB indisponível'))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(url === '/api/v1/sessao' ? respostaSessao() : Response.json({ nome: 'Técnico Teste' })),
+      ),
+    )
+
+    render(comProvedores(createElement(HomePage)))
+
+    expect(await screen.findByText('Não foi possível ler os dados salvos neste aparelho.')).toBeTruthy()
+    expect(screen.queryByText(/^0$/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeTruthy()
+  })
+
+  it('falha de forma explícita quando a sessão não retorna o tenant', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        url === '/api/v1/sessao' ? respostaSessao('') : Response.json({ nome: 'Técnico Teste' }),
+      ),
+    )
+
+    render(comProvedores(createElement(HomePage)))
+
+    expect(await screen.findByText('Não foi possível ler os dados salvos neste aparelho.')).toBeTruthy()
   })
 })

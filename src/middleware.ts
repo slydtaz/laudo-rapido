@@ -50,8 +50,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.json(ERRO_SEM_ACESSO, { status: 403 })
   }
 
+  // Visitantes sem sessão começam pelo login. A tela de desenvolvimento
+  // continua acessível quando solicitada diretamente.
   const url = req.nextUrl.clone()
-  url.pathname = '/em-desenvolvimento'
+  url.pathname = '/login'
   url.search = ''
   return NextResponse.redirect(url)
 }

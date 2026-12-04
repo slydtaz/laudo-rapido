@@ -1,0 +1,161 @@
+import { and, asc, eq } from 'drizzle-orm'
+
+import { db } from '../db/client'
+import { usuarios } from '../db/schema'
+
+export const PAPEIS = ['proprietario', 'admin', 'colaborador', 'leitor'] as const
+export type PapelMembro = (typeof PAPEIS)[number]
+
+export const PRIORIDADES = ['alta', 'media', 'baixa'] as const
+export type PrioridadeMembro = (typeof PRIORIDADES)[number]
+
+export const STATUS_MEMBRO = ['ativo', 'suspenso', 'convidado'] as const
+export type StatusMembro = (typeof STATUS_MEMBRO)[number]
+
+export class MembroNaoEncontrado extends Error {
+  constructor() {
+    super('Membro não encontrado nesta organização.')
+    this.name = 'MembroNaoEncontrado'
+  }
+}
+
+export class SemPermissaoOrganizacao extends Error {
+  constructor() {
+    super('Somente proprietários e administradores podem gerenciar membros.')
+    this.name = 'SemPermissaoOrganizacao'
+  }
+}
+
+export class UltimoProprietario extends Error {
+  constructor() {
+    super('A organização precisa de pelo menos um proprietário ativo.')
+    this.name = 'UltimoProprietario'
+  }
+}
+
+export type MembroDto = {
+  id: string
+  nome: string
+  email: string
+  papel: PapelMembro
+  prioridade: PrioridadeMembro
+  statusMembro: StatusMembro
+  criadoEm: string | null
+}
+
+function papelValido(valor: string): PapelMembro {
+  return (PAPEIS as readonly string[]).includes(valor) ? (valor as PapelMembro) : 'leitor'
+}
+
+function prioridadeValida(valor: string): PrioridadeMembro {
+  return (PRIORIDADES as readonly string[]).includes(valor)
+    ? (valor as PrioridadeMembro)
+    : 'media'
+}
+
+function statusValido(valor: string): StatusMembro {
+  return (STATUS_MEMBRO as readonly string[]).includes(valor)
+    ? (valor as StatusMembro)
+    : 'ativo'
+}
+
+function membroDto(linha: {
+  id: string
+  nome: string | null
+  email: string
+  papel: string
+  prioridade: string
+  statusMembro: string
+  criadoEm: Date | null
+}): MembroDto {
+  return {
+    id: linha.id,
+    nome: linha.nome?.trim() || linha.email,
+    email: linha.email,
+    papel: papelValido(linha.papel),
+    prioridade: prioridadeValida(linha.prioridade),
+    statusMembro: statusValido(linha.statusMembro),
+    criadoEm: linha.criadoEm?.toISOString() ?? null,
+  }
+}
+
+export async function listarMembros(empresaId: string): Promise<MembroDto[]> {
+  const linhas = await db
+    .select({
+      id: usuarios.id,
+      nome: usuarios.nome,
+      email: usuarios.email,
+      papel: usuarios.papel,
+      prioridade: usuarios.prioridade,
+      statusMembro: usuarios.statusMembro,
+      criadoEm: usuarios.criadoEm,
+    })
+    .from(usuarios)
+    .where(eq(usuarios.empresaId, empresaId))
+    .orderBy(asc(usuarios.criadoEm), asc(usuarios.email))
+  return linhas.map(membroDto)
+}
+
+export async function papelDoUsuario(
+  usuarioId: string,
+  empresaId: string,
+): Promise<PapelMembro | null> {
+  const [linha] = await db
+    .select({ papel: usuarios.papel, statusMembro: usuarios.statusMembro })
+    .from(usuarios)
+    .where(and(eq(usuarios.id, usuarioId), eq(usuarios.empresaId, empresaId)))
+    .limit(1)
+  if (!linha || linha.statusMembro !== 'ativo') return null
+  return papelValido(linha.papel)
+}
+
+export async function exigirGestor(usuarioId: string, empresaId: string): Promise<PapelMembro> {
+  const papel = await papelDoUsuario(usuarioId, empresaId)
+  if (papel !== 'proprietario' && papel !== 'admin') throw new SemPermissaoOrganizacao()
+  return papel
+}
+
+export async function atualizarMembro(
+  id: string,
+  empresaId: string,
+  atorId: string,
+  input: { papel?: PapelMembro; prioridade?: PrioridadeMembro; statusMembro?: StatusMembro },
+): Promise<MembroDto> {
+  await exigirGestor(atorId, empresaId)
+  const [atual] = await db
+    .select()
+    .from(usuarios)
+    .where(and(eq(usuarios.id, id), eq(usuarios.empresaId, empresaId)))
+    .limit(1)
+  if (!atual) throw new MembroNaoEncontrado()
+
+  const novoPapel = input.papel ?? papelValido(atual.papel)
+  const novoStatus = input.statusMembro ?? statusValido(atual.statusMembro)
+  const perdePropriedade =
+    papelValido(atual.papel) === 'proprietario' &&
+    (novoPapel !== 'proprietario' || novoStatus !== 'ativo')
+  if (perdePropriedade) {
+    const proprietarios = await db
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(
+        and(
+          eq(usuarios.empresaId, empresaId),
+          eq(usuarios.papel, 'proprietario'),
+          eq(usuarios.statusMembro, 'ativo'),
+        ),
+      )
+    if (proprietarios.length <= 1) throw new UltimoProprietario()
+  }
+
+  const [atualizado] = await db
+    .update(usuarios)
+    .set({
+      papel: novoPapel,
+      prioridade: input.prioridade ?? prioridadeValida(atual.prioridade),
+      statusMembro: novoStatus,
+    })
+    .where(and(eq(usuarios.id, id), eq(usuarios.empresaId, empresaId)))
+    .returning()
+  return membroDto(atualizado)
+}

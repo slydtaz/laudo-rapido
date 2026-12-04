@@ -16,6 +16,26 @@ export class ModeloNaoEncontrado extends Error {
   }
 }
 
+export class VisitaNaoEncontrada extends Error {
+  constructor() {
+    super('Laudo não encontrado para esta empresa.')
+    this.name = 'VisitaNaoEncontrada'
+  }
+}
+
+export class VisitaConcluida extends Error {
+  constructor() {
+    super('Laudos entregues são somente leitura.')
+    this.name = 'VisitaConcluida'
+  }
+}
+
+export type DadosVisitaEditavel = {
+  cliente: string
+  tipo: string
+  observacoes: string
+}
+
 /**
  * A presença de um UUID não comprova posse. A associação só é válida quando
  * o modelo pertence ao mesmo tenant que será usado para gravar a visita.
@@ -63,4 +83,26 @@ export async function criarVisita(input: CriarVisita, empresaId: string): Promis
 /** Lista somente as visitas do tenant da sessão (RF-08). */
 export async function listarVisitas(empresaId: string): Promise<Visita[]> {
   return db.select().from(visitas).where(eq(visitas.empresaId, empresaId))
+}
+
+/** Rascunhos e sincronizados podem ser editados; entregues são somente leitura. */
+export async function atualizarVisita(
+  id: string,
+  empresaId: string,
+  dados: DadosVisitaEditavel,
+): Promise<Visita> {
+  const [visita] = await db
+    .select()
+    .from(visitas)
+    .where(and(eq(visitas.id, id), eq(visitas.empresaId, empresaId)))
+    .limit(1)
+  if (!visita) throw new VisitaNaoEncontrada()
+  if (visita.status === 'entregue') throw new VisitaConcluida()
+
+  const [atualizada] = await db
+    .update(visitas)
+    .set({ dados, atualizadoEm: new Date() })
+    .where(and(eq(visitas.id, id), eq(visitas.empresaId, empresaId)))
+    .returning()
+  return atualizada
 }

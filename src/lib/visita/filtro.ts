@@ -8,6 +8,7 @@ export type VisitaHistorico = {
   token: string
   status: string
   dados: Record<string, unknown>
+  pastaId?: string | null
   capturadoEm: string
   criadoEm?: string | null
 }

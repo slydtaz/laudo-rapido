@@ -33,7 +33,25 @@ export const usuarios = pgTable('usuarios', {
   nome: text('nome'),
   googleSub: text('google_sub').unique(),
   emailVerificadoEm: timestamp('email_verificado_em', { mode: 'date' }),
+  papel: text('papel').notNull().default('membro'),
+  prioridade: text('prioridade').notNull().default('media'),
+  statusMembro: text('status_membro').notNull().default('ativo'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+export const pastas = pgTable('pastas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  nome: text('nome').notNull(),
+  parentId: uuid('parent_id'),
+  escopo: text('escopo').notNull().default('pessoal'),
+  proprietarioId: uuid('proprietario_id').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
 })
 
 export const modelosVisita = pgTable('modelos_visita', {
@@ -57,8 +75,12 @@ export const visitas = pgTable(
     status: statusVisita('status').notNull().default('rascunho'),
     dados: jsonb('dados').$type<Record<string, unknown>>().notNull(),
     token: text('token').unique(),
+    pastaId: uuid('pasta_id').references(() => pastas.id, { onDelete: 'set null' }),
+    escopo: text('escopo').notNull().default('pessoal'),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, { onDelete: 'set null' }),
     capturadoEm: timestamp('capturado_em', { mode: 'date' }).notNull(),
     criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
   },
   (tabela) => [
     // Garante idempotência do envio offline por empresa.
@@ -68,6 +90,21 @@ export const visitas = pgTable(
     ),
   ],
 )
+
+export const comentarios = pgTable('comentarios', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  visitaId: uuid('visita_id')
+    .notNull()
+    .references(() => visitas.id, { onDelete: 'cascade' }),
+  autorId: uuid('autor_id')
+    .notNull()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  corpo: text('corpo').notNull(),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
 
 export const fotos = pgTable('fotos', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -131,8 +168,10 @@ export const configuracaoApp = pgTable('configuracao_app', {
 
 export type Empresa = typeof empresas.$inferSelect
 export type Usuario = typeof usuarios.$inferSelect
+export type Pasta = typeof pastas.$inferSelect
 export type ModeloVisita = typeof modelosVisita.$inferSelect
 export type Visita = typeof visitas.$inferSelect
+export type Comentario = typeof comentarios.$inferSelect
 export type Foto = typeof fotos.$inferSelect
 export type Assinatura = typeof assinaturas.$inferSelect
 export type SessaoRegistro = typeof sessoes.$inferSelect

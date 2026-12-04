@@ -89,6 +89,7 @@ describe('tela de conta', () => {
     expect(screen.queryByLabelText('Senha atual')).toBeNull()
 
     fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'senha-nova-123' } })
+    fireEvent.change(screen.getByLabelText('Confirmar nova senha'), { target: { value: 'senha-nova-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }))
 
     expect(await screen.findByLabelText('Senha atual')).toBeTruthy()

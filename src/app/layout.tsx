@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import RodapeLegal from '@/components/RodapeLegal'
 import ToastProvider from '@/components/ToastProvider'
+import AmbientEffects from '@/components/AmbientEffects'
 
 import './globals.css'
 
@@ -30,6 +31,8 @@ var r=document.documentElement;
 r.dataset.theme=(t==='escuro'||(t==='sistema'&&e))?'escuro':'claro';
 r.dataset.motion=p.movimento==='reduzido'?'reduzido':'completo';
 r.dataset.texto=(p.tamanhoTexto==='grande'||p.tamanhoTexto==='extra')?p.tamanhoTexto:'normal';
+r.dataset.density=p.densidade==='compacta'?'compacta':'confortavel';
+r.dataset.gradient=(p.gradiente==='intenso'||p.gradiente==='suave')?p.gradiente:'normal';
 var i={ptBR:'pt-BR',en:'en',es:'es',fr:'fr',de:'de'};r.lang=i[p.idioma]||'pt-BR';
 }catch(e){}})();`
 
@@ -50,7 +53,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0f766e',
+  themeColor: '#0B0C10',
   width: 'device-width',
   initialScale: 1,
 }
@@ -62,13 +65,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      data-scroll-behavior="smooth"
       className={`${sora.variable} ${dmSans.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
       </head>
       <body>
+        <AmbientEffects />
         <ProvedorPreferencias>
           <ToastProvider>
             {children}

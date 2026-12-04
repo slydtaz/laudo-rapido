@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import Icon, { type IconName } from '@/components/Icon'
+import { useMemo, useState, type FormEvent } from 'react'
 
 import Skeleton from '@/components/Skeleton'
 import { useToast } from '@/components/ToastProvider'
@@ -9,6 +10,7 @@ import { usePreferencias } from '@/components/ProvedorPreferencias'
 import type { Idioma } from '@/lib/config/preferencias'
 import { useT, type Tradutor } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
+import { usePastas, type PastaHistorico } from '@/lib/pastas/usePastas'
 import { filtrarVisitas, type StatusHistorico, type VisitaHistorico } from '@/lib/visita/filtro'
 import { useVisitas } from '@/lib/visita/useVisitas'
 
@@ -28,14 +30,51 @@ function rotuloStatus(status: string, t: Tradutor): string {
   return t('historicoSincronizada')
 }
 
+function classeStatus(status: string): string {
+  if (status === 'entregue') return 'history-status is-delivered'
+  if (status === 'rascunho') return 'history-status is-draft'
+  return 'history-status is-synced'
+}
+
 function textoCampo(valor: unknown): string {
   return typeof valor === 'string' && valor.trim() ? valor : ''
 }
 
-function classeStatus(status: string): string {
-  if (status === 'entregue') return 'chip chip-ok'
-  if (status === 'rascunho') return 'chip chip-warn'
-  return 'chip chip-brand'
+type PastaComNivel = PastaHistorico & { nivel: number }
+
+function ordenarPastas(pastas: PastaHistorico[]): PastaComNivel[] {
+  const porPai = new Map<string | null, PastaHistorico[]>()
+  for (const pasta of pastas) {
+    const lista = porPai.get(pasta.parentId) ?? []
+    lista.push(pasta)
+    porPai.set(pasta.parentId, lista)
+  }
+  for (const lista of porPai.values()) lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  const saida: PastaComNivel[] = []
+  const visitados = new Set<string>()
+  function visitar(pai: string | null, nivel: number) {
+    for (const pasta of porPai.get(pai) ?? []) {
+      if (visitados.has(pasta.id)) continue
+      visitados.add(pasta.id)
+      saida.push({ ...pasta, nivel })
+      visitar(pasta.id, nivel + 1)
+    }
+  }
+  visitar(null, 1)
+  return saida
+}
+
+function IconeRelatorio() {
+  return <Icon name="file-text" size={19} />
+}
+
+function IconeAcao({ tipo }: { tipo: 'abrir' | 'pdf' | 'copiar' }) {
+  const icons: Record<typeof tipo, IconName> = {
+    abrir: 'external-link',
+    pdf: 'download',
+    copiar: 'copy',
+  }
+  return <Icon name={icons[tipo]} size={16} />
 }
 
 export default function HistoricoPage() {
@@ -43,13 +82,159 @@ export default function HistoricoPage() {
   const { avisar } = useToast()
   const { preferencias } = usePreferencias()
   const { visitas, carregando, falhou, atualizadoEm, recarregar } = useVisitas()
+  const { pastas, recarregar: recarregarPastas } = usePastas()
   const [termo, setTermo] = useState('')
   const [status, setStatus] = useState<StatusHistorico>('todos')
+  const [pastaAtiva, setPastaAtiva] = useState<'todas' | 'sem' | string>('todas')
+  const [modalPasta, setModalPasta] = useState(false)
+  const [nomePasta, setNomePasta] = useState('')
+  const [parentPasta, setParentPasta] = useState('')
+  const [salvandoPasta, setSalvandoPasta] = useState(false)
+  const [editando, setEditando] = useState<VisitaHistorico | null>(null)
+  const [formEdicao, setFormEdicao] = useState({ cliente: '', tipo: '', observacoes: '' })
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false)
+  const [comentariosDe, setComentariosDe] = useState<VisitaHistorico | null>(null)
+  const [comentarios, setComentarios] = useState<
+    Array<{ id: string; corpo: string; autorNome: string; criadoEm: string }>
+  >([])
+  const [carregandoComentarios, setCarregandoComentarios] = useState(false)
+  const [novoComentario, setNovoComentario] = useState('')
+  const [enviandoComentario, setEnviandoComentario] = useState(false)
 
-  const visiveis = useMemo(
-    () => filtrarVisitas(visitas, termo, status),
-    [visitas, termo, status],
+  const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
+  const visiveis = useMemo(() => {
+    const filtradas = filtrarVisitas(visitas, termo, status)
+    if (pastaAtiva === 'todas') return filtradas
+    if (pastaAtiva === 'sem') return filtradas.filter((visita) => !visita.pastaId)
+    return filtradas.filter((visita) => visita.pastaId === pastaAtiva)
+  }, [visitas, termo, status, pastaAtiva])
+
+  const totais = useMemo(
+    () => ({
+      todos: visitas.length,
+      entregues: visitas.filter((visita) => visita.status === 'entregue').length,
+      rascunhos: visitas.filter((visita) => visita.status === 'rascunho').length,
+    }),
+    [visitas],
   )
+
+  async function criarPasta(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!nomePasta.trim() || salvandoPasta) return
+    setSalvandoPasta(true)
+    try {
+      const resposta = await fetch('/api/v1/pastas', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          nome: nomePasta.trim(),
+          parentId: parentPasta || null,
+        }),
+      })
+      if (!resposta.ok) {
+        const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
+        throw new Error(erro?.erro ?? 'Não foi possível criar a pasta.')
+      }
+      setNomePasta('')
+      setParentPasta('')
+      setModalPasta(false)
+      recarregarPastas()
+      avisar('Pasta criada.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível criar a pasta.', 'erro')
+    } finally {
+      setSalvandoPasta(false)
+    }
+  }
+
+  async function moverVisita(visitaId: string, pastaId: string | null) {
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${visitaId}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pastaId }),
+      })
+      if (!resposta.ok) throw new Error('Não foi possível mover o laudo.')
+      recarregar()
+      avisar('Laudo movido.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível mover o laudo.', 'erro')
+    }
+  }
+
+  function abrirEditor(visita: VisitaHistorico) {
+    setEditando(visita)
+    setFormEdicao({
+      cliente: textoCampo(visita.dados?.cliente),
+      tipo: textoCampo(visita.dados?.tipo),
+      observacoes: textoCampo(visita.dados?.observacoes),
+    })
+  }
+
+  async function salvarEdicao(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!editando || salvandoEdicao) return
+    setSalvandoEdicao(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${editando.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ dados: formEdicao }),
+      })
+      if (!resposta.ok) {
+        const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
+        throw new Error(erro?.erro ?? 'Não foi possível salvar o laudo.')
+      }
+      setEditando(null)
+      recarregar()
+      avisar('Laudo atualizado.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível salvar o laudo.', 'erro')
+    } finally {
+      setSalvandoEdicao(false)
+    }
+  }
+
+  async function abrirComentarios(visita: VisitaHistorico) {
+    setComentariosDe(visita)
+    setComentarios([])
+    setNovoComentario('')
+    setCarregandoComentarios(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${visita.id}/comentarios`)
+      if (!resposta.ok) throw new Error('Não foi possível carregar os comentários.')
+      const corpo = (await resposta.json()) as { comentarios?: typeof comentarios }
+      setComentarios(Array.isArray(corpo.comentarios) ? corpo.comentarios : [])
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível carregar os comentários.', 'erro')
+    } finally {
+      setCarregandoComentarios(false)
+    }
+  }
+
+  async function enviarComentario(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!comentariosDe || !novoComentario.trim() || enviandoComentario) return
+    setEnviandoComentario(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${comentariosDe.id}/comentarios`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ corpo: novoComentario.trim() }),
+      })
+      if (!resposta.ok) {
+        const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
+        throw new Error(erro?.erro ?? 'Não foi possível comentar.')
+      }
+      const corpo = (await resposta.json()) as { comentario: (typeof comentarios)[number] }
+      setComentarios((atuais) => [...atuais, corpo.comentario])
+      setNovoComentario('')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível comentar.', 'erro')
+    } finally {
+      setEnviandoComentario(false)
+    }
+  }
 
   async function copiarLink(visita: VisitaHistorico) {
     await executarOtimista({
@@ -68,152 +253,426 @@ export default function HistoricoPage() {
   const formatoHora = new Intl.DateTimeFormat(LOCAIS[preferencias.idioma], {
     timeStyle: 'short',
   })
+  const formatoNumeros = new Intl.NumberFormat(LOCAIS[preferencias.idioma])
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <p className="eyebrow">{t('appNome')}</p>
+    <main className="history-page">
+      <header className="history-page-header">
+        <div>
+          <p className="eyebrow">{t('homeEyebrow')}</p>
           <h1>{t('historicoTitulo')}</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted">
-            {t('historicoSubtitulo')}
-          </p>
+          <p className="history-page-subtitle">{t('historicoSubtitulo')}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/visitas/nova" className="btn btn-primary">
-            {t('homeAcao')}
-          </Link>
-          <Link href="/" className="btn btn-ghost">
-            {t('voltarInicio')}
-          </Link>
-        </div>
+        <Link href="/visitas/nova" className="btn btn-primary history-new-button">
+          <Icon name="plus" size={16} />
+          {t('homeAcao')}
+        </Link>
       </header>
 
-      <section className="card space-y-5 p-5 sm:p-7" aria-label={t('historicoBusca')}>
-        <div className="space-y-2">
-          <label htmlFor="busca-historico" className="label">
-            {t('historicoBusca')}
-          </label>
-          <input
-            id="busca-historico"
-            type="search"
-            className="input"
-            value={termo}
-            placeholder={t('historicoBuscaPlaceholder')}
-            onChange={(evento) => setTermo(evento.target.value)}
-          />
-        </div>
+      <section className="history-metrics" aria-label={t('historicoTitulo')} aria-busy={carregando}>
+        {carregando ? (
+          [0, 1, 2].map((item) => (
+            <article className="history-metric" key={item}>
+              <Skeleton linhas={2} />
+            </article>
+          ))
+        ) : !falhou ? (
+          <>
+            <article className="history-metric">
+              <span>{t('historicoTotalRegistros')}</span>
+              <strong>{formatoNumeros.format(totais.todos)}</strong>
+            </article>
+            <article className="history-metric">
+              <span>{t('historicoEntregue')}</span>
+              <strong>{formatoNumeros.format(totais.entregues)}</strong>
+            </article>
+            <article className="history-metric">
+              <span>{t('historicoRascunho')}</span>
+              <strong>{formatoNumeros.format(totais.rascunhos)}</strong>
+            </article>
+          </>
+        ) : null}
+      </section>
 
-        <fieldset className="space-y-3">
-          <legend className="label">{t('historicoFiltro')}</legend>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('historicoFiltro')}>
+      <section className="history-folders" aria-label="Pastas de laudos">
+        <div className="history-folders-row">
+          <button
+            type="button"
+            className={pastaAtiva === 'todas' ? 'history-folder is-active' : 'history-folder'}
+            onClick={() => setPastaAtiva('todas')}
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            className={pastaAtiva === 'sem' ? 'history-folder is-active' : 'history-folder'}
+            onClick={() => setPastaAtiva('sem')}
+          >
+            Sem pasta
+          </button>
+          {pastasOrdenadas.map((pasta) => (
+            <button
+              key={pasta.id}
+              type="button"
+              className={pastaAtiva === pasta.id ? 'history-folder is-active' : 'history-folder'}
+              style={{ paddingLeft: 10 + (pasta.nivel - 1) * 12 }}
+              onClick={() => setPastaAtiva(pasta.id)}
+              title={pasta.nome}
+            >
+              {pasta.nome}
+            </button>
+          ))}
+          <button type="button" className="history-folder history-folder-new" onClick={() => setModalPasta(true)}>
+            + Nova pasta
+          </button>
+        </div>
+      </section>
+
+      <section className="history-workspace" aria-label={t('historicoBusca')}>
+        <div className="history-toolbar">
+          <label className="history-search">
+            <span className="history-search-icon" aria-hidden="true">
+              <Icon name="search" size={17} />
+            </span>
+            <span className="sr-only">{t('historicoBusca')}</span>
+            <input
+              id="busca-historico"
+              type="search"
+              value={termo}
+              placeholder={t('historicoBuscaPlaceholder')}
+              onChange={(evento) => setTermo(evento.target.value)}
+            />
+          </label>
+
+          <div className="history-filters" role="group" aria-label={t('historicoFiltro')}>
             {FILTROS.map((filtro) => (
               <button
                 key={filtro}
                 type="button"
                 aria-pressed={status === filtro}
                 onClick={() => setStatus(filtro)}
-                className={status === filtro ? 'btn btn-primary min-h-11' : 'btn btn-soft min-h-11'}
+                className={status === filtro ? 'history-filter is-active' : 'history-filter'}
               >
                 {filtro === 'todos' ? t('historicoTodos') : rotuloStatus(filtro, t)}
               </button>
             ))}
           </div>
-        </fieldset>
+        </div>
+
+        {carregando ? (
+          <div className="history-loading">
+            <Skeleton linhas={6} label={t('carregando')} />
+          </div>
+        ) : falhou ? (
+          <div className="history-state" role="alert">
+            <p>{t('historicoErro')}</p>
+            <button type="button" className="btn btn-primary" onClick={recarregar}>
+              {t('historicoTentar')}
+            </button>
+          </div>
+        ) : visiveis.length === 0 ? (
+          <div className="history-state">
+            <span className="history-empty-icon"><IconeRelatorio /></span>
+            <h2>{t('historicoVazio')}</h2>
+          </div>
+        ) : (
+          <>
+            <div className="history-results-line">
+              <p>{t('historicoResultados', { n: formatoNumeros.format(visiveis.length) })}</p>
+              {atualizadoEm && (
+                <p aria-live="polite">
+                  {t('histAtualizado', { hora: formatoHora.format(atualizadoEm) })}
+                </p>
+              )}
+            </div>
+
+            <div className="history-table-scroll">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('historicoColCliente')}</th>
+                    <th scope="col">{t('historicoColData')}</th>
+                    <th scope="col">{t('historicoColStatus')}</th>
+                    <th scope="col">Pasta</th>
+                    <th scope="col">{t('historicoColAcoes')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visiveis.map((visita) => {
+                    const cliente = textoCampo(visita.dados?.cliente) || t('historicoSemCliente')
+                    const tipo = textoCampo(visita.dados?.tipo)
+                    const data = new Date(visita.capturadoEm)
+                    const dataValida = !Number.isNaN(data.getTime())
+
+                    return (
+                      <tr key={visita.id}>
+                        <td>
+                          <div className="history-client-cell">
+                            <span className="history-client-icon"><IconeRelatorio /></span>
+                            <span className="history-client-copy">
+                              <strong>{cliente}</strong>
+                              {tipo && <small>{tipo}</small>}
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className="history-date">
+                            {dataValida ? formatoData.format(data) : t('historicoSemData')}
+                          </span>
+                          {dataValida && <small className="history-date-time">{formatoHora.format(data)}</small>}
+                        </td>
+                        <td>
+                          <span className={classeStatus(visita.status)}>
+                            <span aria-hidden="true" />
+                            {rotuloStatus(visita.status, t)}
+                          </span>
+                        </td>
+                        <td>
+                          <select
+                            className="history-folder-select"
+                            aria-label={`Pasta de ${cliente}`}
+                            value={visita.pastaId ?? ''}
+                            onChange={(evento) => void moverVisita(visita.id, evento.target.value || null)}
+                          >
+                            <option value="">Sem pasta</option>
+                            {pastasOrdenadas.map((pasta) => (
+                              <option key={pasta.id} value={pasta.id}>
+                                {'— '.repeat(pasta.nivel - 1)}
+                                {pasta.nome}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <div className="history-actions">
+                            <button type="button" onClick={() => void abrirComentarios(visita)} className="history-action-link">
+                              <Icon name="users" size={16} />
+                              <span>Comentários</span>
+                            </button>
+                            {visita.status !== 'entregue' && (
+                              <button type="button" onClick={() => abrirEditor(visita)} className="history-action-link">
+                                <Icon name="pencil" size={16} />
+                                <span>Editar</span>
+                              </button>
+                            )}
+                            <a href={`/o/${visita.token}`} target="_blank" rel="noreferrer" className="history-action-link">
+                              <IconeAcao tipo="abrir" />
+                              <span>{t('historicoAbrir')}</span>
+                            </a>
+                            <a href={`/api/v1/visitas/${visita.id}/pdf`} className="history-action-link">
+                              <IconeAcao tipo="pdf" />
+                              <span>{t('historicoBaixar')}</span>
+                            </a>
+                            <button type="button" onClick={() => void copiarLink(visita)} className="history-action-link">
+                              <IconeAcao tipo="copiar" />
+                              <span>{t('historicoCopiar')}</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </section>
 
-      {carregando ? (
-        <section className="card p-5 sm:p-7">
-          <Skeleton linhas={4} label={t('carregando')} />
-        </section>
-      ) : falhou ? (
-        <section className="card space-y-4 p-6 text-center sm:p-10">
-          <p className="text-sm text-muted">{t('historicoErro')}</p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={recarregar}
-          >
-            {t('historicoTentar')}
-          </button>
-        </section>
-      ) : visiveis.length === 0 ? (
-        <section className="card p-6 text-center text-sm text-muted sm:p-10">
-          <p>{t('historicoVazio')}</p>
-        </section>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-muted">
-              {t('historicoResultados', { n: visiveis.length })}
-            </p>
-            {atualizadoEm && (
-              <p className="text-xs text-muted" aria-live="polite">
-                {t('histAtualizado', { hora: formatoHora.format(atualizadoEm) })}
-              </p>
-            )}
-          </div>
-          <section className="grid gap-4 lg:grid-cols-2">
-            {visiveis.map((visita, indice) => {
-              const cliente = textoCampo(visita.dados?.cliente) || t('historicoSemCliente')
-              const tipo = textoCampo(visita.dados?.tipo)
-              const observacoes = textoCampo(visita.dados?.observacoes)
-              const data = new Date(visita.capturadoEm)
-              const dataValida = !Number.isNaN(data.getTime())
-
-              return (
-                <article
-                  key={visita.id}
-                  className={`card card-lift ${['reveal', 'reveal-2', 'reveal-3', 'reveal-4'][indice % 4]} space-y-3 p-5 sm:p-6`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <h2 className="truncate text-lg">{cliente}</h2>
-                      {tipo && <p className="text-sm text-brand-strong">{tipo}</p>}
-                    </div>
-                    <span className={classeStatus(visita.status)}>
-                      {rotuloStatus(visita.status, t)}
-                    </span>
-                  </div>
-
-                  {dataValida && (
-                    <p className="text-xs text-muted">
-                      {t('historicoData', { data: formatoData.format(data) })}
-                    </p>
-                  )}
-                  {observacoes && (
-                    <p className="line-clamp-2 text-sm leading-relaxed text-muted">{observacoes}</p>
-                  )}
-
-                  <div className="divider" />
-                  <div className="flex flex-wrap gap-2">
-                    <a
-                      href={`/o/${visita.token}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn btn-soft min-h-11"
-                    >
-                      {t('historicoAbrir')}
-                    </a>
-                    <a
-                      href={`/api/v1/visitas/${visita.id}/pdf`}
-                      className="btn btn-soft min-h-11"
-                    >
-                      {t('historicoBaixar')}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => void copiarLink(visita)}
-                      className="btn btn-ghost min-h-11"
-                    >
-                      {t('historicoCopiar')}
-                    </button>
-                  </div>
-                </article>
-              )
-            })}
+      {comentariosDe && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setComentariosDe(null)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="comentarios-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="comentarios-titulo">Comentários</h2>
+                <p>{textoCampo(comentariosDe.dados?.cliente) || 'Laudo'} · conversa da equipe</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setComentariosDe(null)}>
+                Fechar
+              </button>
+            </header>
+            <div className="comment-list" aria-live="polite">
+              {carregandoComentarios ? (
+                <p className="product-help">Carregando comentários…</p>
+              ) : comentarios.length === 0 ? (
+                <p className="product-help">Nenhum comentário ainda. Comece a conversa.</p>
+              ) : (
+                comentarios.map((comentario) => (
+                  <article key={comentario.id} className="comment-item">
+                    <header>
+                      <strong>{comentario.autorNome}</strong>
+                      <time dateTime={comentario.criadoEm}>
+                        {new Date(comentario.criadoEm).toLocaleString('pt-BR')}
+                      </time>
+                    </header>
+                    <p>{comentario.corpo}</p>
+                  </article>
+                ))
+              )}
+            </div>
+            <form onSubmit={(evento) => void enviarComentario(evento)} className="comment-form">
+              <label htmlFor="novo-comentario" className="sr-only">Novo comentário</label>
+              <textarea
+                id="novo-comentario"
+                className="product-textarea"
+                value={novoComentario}
+                onChange={(evento) => setNovoComentario(evento.target.value)}
+                maxLength={2000}
+                placeholder="Escreva um comentário para a equipe…"
+                required
+              />
+              <button
+                type="submit"
+                className="product-button product-button-primary"
+                disabled={enviandoComentario || !novoComentario.trim()}
+              >
+                {enviandoComentario ? 'Enviando…' : 'Comentar'}
+              </button>
+            </form>
           </section>
-        </>
+        </div>
+      )}
+
+      {editando && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setEditando(null)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="editar-laudo-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="editar-laudo-titulo">Editar laudo</h2>
+                <p>Laudos entregues são somente leitura. Drafts e sincronizados podem ser corrigidos.</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setEditando(null)}>
+                Fechar
+              </button>
+            </header>
+            <form onSubmit={(evento) => void salvarEdicao(evento)} style={{ marginTop: 18 }}>
+              <div className="product-field">
+                <label htmlFor="editar-cliente">Cliente</label>
+                <input
+                  id="editar-cliente"
+                  className="product-input"
+                  value={formEdicao.cliente}
+                  onChange={(evento) => setFormEdicao((atual) => ({ ...atual, cliente: evento.target.value }))}
+                  maxLength={200}
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="product-field" style={{ marginTop: 14 }}>
+                <label htmlFor="editar-tipo">Tipo de visita</label>
+                <input
+                  id="editar-tipo"
+                  className="product-input"
+                  value={formEdicao.tipo}
+                  onChange={(evento) => setFormEdicao((atual) => ({ ...atual, tipo: evento.target.value }))}
+                  maxLength={100}
+                  required
+                />
+              </div>
+              <div className="product-field" style={{ marginTop: 14 }}>
+                <label htmlFor="editar-observacoes">Observações</label>
+                <textarea
+                  id="editar-observacoes"
+                  className="product-textarea"
+                  value={formEdicao.observacoes}
+                  onChange={(evento) => setFormEdicao((atual) => ({ ...atual, observacoes: evento.target.value }))}
+                  maxLength={2000}
+                />
+              </div>
+              <div className="product-actions" style={{ marginTop: 18 }}>
+                <button type="button" className="product-button" onClick={() => setEditando(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="product-button product-button-primary"
+                  disabled={salvandoEdicao}
+                >
+                  {salvandoEdicao ? 'Salvando…' : 'Salvar alterações'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {modalPasta && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setModalPasta(false)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="nova-pasta-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="nova-pasta-titulo">Nova pasta</h2>
+                <p>Organize laudos em até quatro níveis de pastas.</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setModalPasta(false)}>
+                Fechar
+              </button>
+            </header>
+            <form onSubmit={(evento) => void criarPasta(evento)} style={{ marginTop: 18 }}>
+              <div className="product-field">
+                <label htmlFor="pasta-nome">Nome da pasta</label>
+                <input
+                  id="pasta-nome"
+                  className="product-input"
+                  value={nomePasta}
+                  onChange={(evento) => setNomePasta(evento.target.value)}
+                  maxLength={80}
+                  autoFocus
+                  required
+                />
+              </div>
+              <div className="product-field" style={{ marginTop: 14 }}>
+                <label htmlFor="pasta-pai">Pasta pai</label>
+                <select
+                  id="pasta-pai"
+                  className="product-select"
+                  value={parentPasta}
+                  onChange={(evento) => setParentPasta(evento.target.value)}
+                >
+                  <option value="">Raiz</option>
+                  {pastasOrdenadas
+                    .filter((pasta) => pasta.nivel < 4)
+                    .map((pasta) => (
+                      <option key={pasta.id} value={pasta.id}>
+                        {'— '.repeat(pasta.nivel - 1)}
+                        {pasta.nome}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="product-actions" style={{ marginTop: 18 }}>
+                <button type="button" className="product-button" onClick={() => setModalPasta(false)}>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="product-button product-button-primary"
+                  disabled={salvandoPasta || !nomePasta.trim()}
+                >
+                  {salvandoPasta ? 'Criando…' : 'Criar pasta'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
     </main>
   )

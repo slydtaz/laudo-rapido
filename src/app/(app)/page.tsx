@@ -1,17 +1,54 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import Icon, { type IconName } from '@/components/Icon'
+import { useEffect, useMemo, useState } from 'react'
 
+import Skeleton from '@/components/Skeleton'
+import { usePreferencias } from '@/components/ProvedorPreferencias'
+import type { Idioma } from '@/lib/config/preferencias'
 import { useT } from '@/lib/i18n/useT'
 import { entregasSalvas, pendenciasRestantes } from '@/lib/offline/queue'
 
+type EstadoResumo = 'carregando' | 'pronto' | 'erro'
+type ResumoLocal = { pendentes: number; entregues: number }
+
+const LOCAIS: Record<Idioma, string> = {
+  ptBR: 'pt-BR',
+  en: 'en',
+  es: 'es',
+  fr: 'fr',
+  de: 'de',
+}
+
+const ICONES_HOME: Record<'visitas' | 'pendentes' | 'entregues', IconName> = {
+  visitas: 'file-check',
+  pendentes: 'clock-3',
+  entregues: 'check-circle',
+}
+
+function Icone({ tipo, size = 20 }: { tipo: keyof typeof ICONES_HOME; size?: number }) {
+  return <Icon name={ICONES_HOME[tipo]} size={size} />
+}
+
 export default function HomePage() {
   const t = useT()
+  const { preferencias } = usePreferencias()
   const [online, setOnline] = useState(true)
-  const [resumo, setResumo] = useState({ pendentes: 0, entregues: 0 })
+  const [dataAtual, setDataAtual] = useState<Date | null>(null)
+  const [nomeTecnico, setNomeTecnico] = useState('')
+  const [resumo, setResumo] = useState<ResumoLocal>({ pendentes: 0, entregues: 0 })
+  const [estadoResumo, setEstadoResumo] = useState<EstadoResumo>('carregando')
+  const [tentativa, setTentativa] = useState(0)
+
+  const locale = LOCAIS[preferencias.idioma]
+  const dataFormatada = useMemo(
+    () => dataAtual ? new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(dataAtual) : '',
+    [dataAtual, locale],
+  )
 
   useEffect(() => {
+    setDataAtual(new Date())
     const atualizar = () => setOnline(navigator.onLine)
     atualizar()
     window.addEventListener('online', atualizar)
@@ -24,101 +61,135 @@ export default function HomePage() {
 
   useEffect(() => {
     let ativo = true
+    setEstadoResumo('carregando')
 
     void (async () => {
       try {
-        const resposta = await fetch('/api/v1/sessao')
-        if (!resposta.ok) return
-        const { empresaId } = (await resposta.json()) as { empresaId?: string }
-        if (!empresaId || !ativo) return
+        const respostaSessao = await fetch('/api/v1/sessao')
+        if (!respostaSessao.ok) throw new Error('A sessão não pôde ser consultada.')
+        const sessao = (await respostaSessao.json()) as { empresaId?: string }
+        if (!sessao.empresaId) throw new Error('A sessão não retornou uma empresa válida.')
 
-        const [pendentes, entregas] = await Promise.all([
-          pendenciasRestantes(empresaId),
-          entregasSalvas(empresaId),
+        const perfilPromise = fetch('/api/v1/conta')
+          .then(async (resposta) => {
+            if (!resposta.ok) return ''
+            const perfil = (await resposta.json()) as { nome?: unknown }
+            return typeof perfil.nome === 'string' ? perfil.nome.trim() : ''
+          })
+          .catch(() => '')
+
+        const [pendentes, entregas, nome] = await Promise.all([
+          pendenciasRestantes(sessao.empresaId),
+          entregasSalvas(sessao.empresaId),
+          perfilPromise,
         ])
-        if (ativo) setResumo({ pendentes, entregues: entregas.length })
+
+        if (!ativo) return
+        setResumo({ pendentes, entregues: entregas.length })
+        setNomeTecnico(nome)
+        setEstadoResumo('pronto')
       } catch {
-        // Sem sessão ou sem IndexedDB, o resumo permanece em zero.
+        if (ativo) setEstadoResumo('erro')
       }
     })()
 
     return () => {
       ativo = false
     }
-  }, [])
+  }, [tentativa])
+
+  const primeiroNome = nomeTecnico.split(/\s+/).filter(Boolean)[0]
+  const titulo = primeiroNome
+    ? t('homeSaudacao', { nome: primeiroNome })
+    : t('homeTitulo')
 
   return (
-    <main className="space-y-6 sm:space-y-8">
-      <section className="card home-hero reveal p-6 sm:p-10">
-        <div className="home-hero-status mb-5 flex justify-end">
-          <span className="chip max-w-full text-right">
-            <span aria-hidden="true" className={`status-dot ${online ? 'online' : 'offline'}`} />
-            <span className="truncate">{online ? t('homeOnline') : t('homeOffline')}</span>
+    <main className="home-dashboard" aria-busy={estadoResumo === 'carregando'}>
+      <header className="home-dashboard-heading">
+        <div className="home-dashboard-heading-copy">
+          <p className="eyebrow">{dataFormatada || t('homeEyebrow')}</p>
+          <h1>{titulo}</h1>
+          <p className="home-dashboard-subtitle">{t('homeSubtitulo')}</p>
+        </div>
+        <div
+          className={online ? 'home-connection is-online' : 'home-connection is-offline'}
+          role="status"
+        >
+          <span className="status-dot" aria-hidden="true" />
+          <span>{online ? t('homeOnline') : t('homeOffline')}</span>
+        </div>
+      </header>
+
+      <section className="home-hero-panel" aria-labelledby="home-hero-title">
+        <div className="home-hero-copy">
+          <p className="home-section-kicker">{t('homeEyebrow')}</p>
+          <h2 id="home-hero-title">{t('homeTitulo')}</h2>
+          <p>{t('homeSubtitulo')}</p>
+          <span className="home-hero-footnote">
+            <Icone tipo="visitas" size={15} />
+            {t('homeResumoLocal')}
           </span>
         </div>
-        <h1 className="max-w-xl">{t('homeTitulo')}</h1>
-        <p className="reveal-2 mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
-          {t('homeSubtitulo')}
-        </p>
-        <Link href="/visitas/nova" className="btn btn-primary reveal-3 mt-8">
+        <Link href="/visitas/nova" className="btn btn-primary home-hero-action">
           {t('homeAcao')}
-          <span aria-hidden="true">→</span>
+          <Icon name="arrow-right" size={16} />
         </Link>
       </section>
 
-      <section className="home-summary space-y-3" aria-label={t('homeResumo')}>
-        <h2 className="reveal-2 text-sm font-medium text-muted">{t('homeResumo')}</h2>
-        <div className="home-summary-panel card reveal-3 grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-          <div className="home-summary-item">
-            <span className="home-stat-value grid size-12 shrink-0 place-items-center rounded-xl font-display text-2xl font-semibold text-accent">
-              {resumo.pendentes}
-            </span>
-            <p className="text-sm leading-snug text-muted">{t('homePendentes')}</p>
+      <section className="home-summary-section" aria-labelledby="home-summary-title">
+        <div className="home-section-heading">
+          <div>
+            <h2 id="home-summary-title">{t('homeResumo')}</h2>
+            <p>{t('homeResumoLocal')}</p>
           </div>
-          <div className="home-summary-item">
-            <span className="home-stat-value grid size-12 shrink-0 place-items-center rounded-xl font-display text-2xl font-semibold text-success">
-              {resumo.entregues}
-            </span>
-            <p className="text-sm leading-snug text-muted">{t('homeEntregas')}</p>
-          </div>
+          <Link href="/visitas" className="home-section-link">
+            {t('historicoHome')}
+            <Icon name="arrow-right" size={16} />
+          </Link>
         </div>
+
+        {estadoResumo === 'carregando' ? (
+          <div className="home-metric-grid" aria-label={t('carregando')}>
+            {[0, 1].map((item) => (
+              <section className="home-metric-card" key={item}>
+                <Skeleton linhas={2} />
+              </section>
+            ))}
+          </div>
+        ) : estadoResumo === 'erro' ? (
+          <section className="home-summary-error" role="alert">
+            <div>
+              <strong>{t('homeResumoErro')}</strong>
+              <p>{t('homeResumoLocal')}</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-soft"
+              onClick={() => setTentativa((atual) => atual + 1)}
+            >
+              {t('homeResumoTentar')}
+            </button>
+          </section>
+        ) : (
+          <div className="home-metric-grid">
+            <article className="home-metric-card">
+              <span className="home-metric-icon is-pending"><Icone tipo="pendentes" /></span>
+              <div className="home-metric-copy">
+                <strong>{new Intl.NumberFormat(locale).format(resumo.pendentes)}</strong>
+                <span>{t('homePendentes')}</span>
+              </div>
+            </article>
+            <article className="home-metric-card">
+              <span className="home-metric-icon is-delivered"><Icone tipo="entregues" /></span>
+              <div className="home-metric-copy">
+                <strong>{new Intl.NumberFormat(locale).format(resumo.entregues)}</strong>
+                <span>{t('homeEntregas')}</span>
+              </div>
+            </article>
+          </div>
+        )}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="reveal-2 text-sm font-medium text-muted">{t('homeMaisTarde')}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href="/configuracoes" className="card card-lift home-shortcut reveal-3 block p-6">
-            <span
-              aria-hidden="true"
-              className="home-shortcut-icon mb-4 grid place-items-center text-brand-strong"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
-            </span>
-            <h3>{t('configuracoes')}</h3>
-            <p className="mt-1 text-sm text-muted">{t('configSubtitulo')}</p>
-          </Link>
-          <Link href="/visitas" className="card card-lift home-shortcut reveal-3 block p-6">
-            <span
-              aria-hidden="true"
-              className="home-shortcut-icon mb-4 grid place-items-center text-brand-strong"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-            </span>
-            <h3>{t('historicoHome')}</h3>
-            <p className="mt-1 text-sm text-muted">{t('historicoHomeDica')}</p>
-          </Link>
-          <Link href="/planos" className="card card-lift home-shortcut reveal-4 block p-6">
-            <span
-              aria-hidden="true"
-              className="home-shortcut-icon mb-4 grid place-items-center text-brand-strong"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21" /></svg>
-            </span>
-            <h3>{t('planos')}</h3>
-            <p className="mt-1 text-sm text-muted">{t('planosSubtitulo')}</p>
-          </Link>
-        </div>
-      </section>
     </main>
   )
 }

@@ -71,6 +71,8 @@ describe('preferências locais', () => {
       movimento: 'reduzido' as const,
       autoSync: false,
       tamanhoTexto: 'grande' as const,
+      densidade: 'confortavel' as const,
+      gradiente: 'normal' as const,
     }
     salvarPreferencias(preferencias)
     expect(lerPreferencias()).toEqual(preferencias)

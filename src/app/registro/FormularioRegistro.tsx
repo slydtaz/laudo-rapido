@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
+import Icon from '@/components/Icon'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
@@ -24,42 +25,49 @@ export default function FormularioRegistro() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [linkDemo, setLinkDemo] = useState('')
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
   async function registrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    if (enviando) return
+    setEnviando(true)
     avisar(t('carregando'), 'info')
 
-    await executarOtimista({
-      aplicar: () => {
-        setErro('')
-        setLinkDemo('')
-        return undefined
-      },
-      executar: async () => {
-        const resposta = await fetch('/api/v1/auth/registro', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome, empresa, email, senha }),
-        })
-        const corpo = (await resposta.json().catch(() => ({}))) as RespostaRegistro
-        if (!resposta.ok || !corpo.ok) {
-          throw new Error(corpo.erro ?? t('registroErro'))
-        }
-        setLinkDemo(corpo.link ?? '')
-      },
-      aoErro: (falha) => {
-        const mensagem = falha instanceof Error ? falha.message : t('registroErro')
-        setErro(mensagem)
-        avisar(mensagem, 'erro')
-      },
-    })
+    try {
+      await executarOtimista({
+        aplicar: () => {
+          setErro('')
+          setLinkDemo('')
+          return undefined
+        },
+        executar: async () => {
+          const resposta = await fetch('/api/v1/auth/registro', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, empresa, email, senha }),
+          })
+          const corpo = (await resposta.json().catch(() => ({}))) as RespostaRegistro
+          if (!resposta.ok || !corpo.ok) {
+            throw new Error(corpo.erro ?? t('registroErro'))
+          }
+          setLinkDemo(corpo.link ?? '')
+        },
+        aoErro: (falha) => {
+          const mensagem = falha instanceof Error ? falha.message : t('registroErro')
+          setErro(mensagem)
+          avisar(mensagem, 'erro')
+        },
+      })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
-    <main className="grid items-stretch gap-6 lg:min-h-[80dvh] lg:grid-cols-[1fr_minmax(0,28rem)]">
+    <main className="auth-page auth-page-login">
       <section
-        className="relative hidden overflow-hidden rounded-2xl p-10 text-on-brand lg:flex lg:flex-col lg:justify-between"
-        style={{ background: 'var(--brand)' }}
+        className="auth-brand-panel hidden overflow-hidden rounded-2xl p-10 lg:flex lg:flex-col lg:justify-between"
       >
         <div className="flex items-center gap-3">
           <span
@@ -79,7 +87,7 @@ export default function FormularioRegistro() {
         <p className="text-xs opacity-70">{t('planosAviso')}</p>
       </section>
 
-      <section className="card reveal p-6 sm:p-8">
+      <section className="card reveal auth-card p-6 sm:p-8">
         <h1>{t('registroTitulo')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t('registroSubtitulo')}</p>
 
@@ -115,6 +123,7 @@ export default function FormularioRegistro() {
                 required
                 autoComplete="name"
                 className="input"
+                placeholder={t('registroNomePlaceholder')}
               />
             </div>
 
@@ -130,6 +139,7 @@ export default function FormularioRegistro() {
                 required
                 autoComplete="organization"
                 className="input"
+                placeholder={t('registroEmpresaPlaceholder')}
               />
             </div>
 
@@ -145,6 +155,7 @@ export default function FormularioRegistro() {
                 required
                 autoComplete="email"
                 className="input"
+                placeholder={t('registroEmailPlaceholder')}
               />
             </div>
 
@@ -152,20 +163,32 @@ export default function FormularioRegistro() {
               <label htmlFor="senha" className="label">
                 {t('registroSenha')}
               </label>
-              <input
-                id="senha"
-                type="password"
-                value={senha}
-                onChange={(evento) => setSenha(evento.target.value)}
-                required
-                minLength={8}
-                autoComplete="new-password"
-                className="input"
-              />
+              <div className="auth-password-control">
+                <input
+                  id="senha"
+                  type={mostrarSenha ? 'text' : 'password'}
+                  value={senha}
+                  onChange={(evento) => setSenha(evento.target.value)}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  className="input"
+                  placeholder={t('registroSenhaPlaceholder')}
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setMostrarSenha((atual) => !atual)}
+                  aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={mostrarSenha}
+                >
+                  <Icon name={mostrarSenha ? 'eye-off' : 'eye'} size={17} />
+                </button>
+              </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full">
-              {t('registroBotao')}
+            <button type="submit" className="btn btn-primary w-full" disabled={enviando} aria-busy={enviando}>
+              {enviando ? <><Icon name="loader-circle" size={16} className="auth-loading-icon" /> {t('carregando')}</> : t('registroBotao')}
             </button>
           </form>
         )}
