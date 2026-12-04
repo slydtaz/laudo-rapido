@@ -3,9 +3,9 @@
 > **Objetivo:** transformar os planos existentes em uma sequência executável, com riscos priorizados, critérios verificáveis e decisões explícitas. Este documento complementa o roadmap, a especificação de organizações e o plano de UX/UI. Ele não declara que as correções abaixo já foram implementadas.
 
 - Auditoria da branch remota: 3 de dezembro de 2026 (America/Bahia).
-- Branch analisada: \`integration/doop-semi-main\`.
-- HEAD observado no início da auditoria: \`2b442b7406ce77ad6d5126666ba404b1c74e595f\`.
-- PR #40: aberta, Draft, base \`main\`; não mesclada.
+- Branch analisada: `integration/doop-semi-main`.
+- HEAD observado no início da auditoria: `2b442b7406ce77ad6d5126666ba404b1c74e595f`.
+- PR #40: aberta, Draft, base `main`; não mesclada.
 - Escopo da inspeção: fontes e migrações disponíveis na branch remota, documentos da PR, testes e status associado ao HEAD.
 - Limitação: o checkout local do agente pode conter alterações ainda não enviadas. Este documento não substitui a inspeção local obrigatória descrita no plano de design.
 
@@ -18,7 +18,7 @@ A conclusão principal é que **não se deve habilitar multiusuário geral nem a
 ### Estado de validação observado
 
 - O HEAD consultado tinha um status Vercel concluído com sucesso.
-- A execução de CI associada ao HEAD estava concluída com conclusão \`success\`.
+- A execução de CI associada ao HEAD estava concluída com conclusão `success`.
 - Isso não substitui inspeção dos logs para confirmar quais etapas e quantos testes foram executados, nem prova que o navegador foi revisado manualmente.
 - QA manual com screenshots, teclado, toque, temas e viewports continua sendo um gate separado.
 - A descrição da PR contém números de testes e referências a commits anteriores. Esses números devem ser tratados como histórico, não como evidência do HEAD atual.
@@ -31,10 +31,10 @@ P0 significa que o fluxo não deve ser habilitado para usuários reais até a co
 
 **Evidência observada**
 
-- \`src/lib/auth/acesso.ts\`: \`acessoDaSessao()\` consulta e-mail e empresa do usuário, compara a empresa com a sessão e verifica a allowlist.
-- Essa consulta não seleciona nem valida \`statusMembro\`.
-- \`src/app/(app)/layout.tsx\` usa \`exigirAcesso()\` como gate do grupo protegido.
-- \`src/lib/organizacao/service.ts\` verifica o status ativo em \`papelDoUsuario()\`, mas esse caminho é usado para operações específicas de gestão, não como gate de todas as rotas.
+- `src/lib/auth/acesso.ts`: `acessoDaSessao()` consulta e-mail e empresa do usuário, compara a empresa com a sessão e verifica a allowlist.
+- Essa consulta não seleciona nem valida `statusMembro`.
+- `src/app/(app)/layout.tsx` usa `exigirAcesso()` como gate do grupo protegido.
+- `src/lib/organizacao/service.ts` verifica o status ativo em `papelDoUsuario()`, mas esse caminho é usado para operações específicas de gestão, não como gate de todas as rotas.
 
 **Risco**
 
@@ -59,10 +59,10 @@ Um membro suspenso pode continuar acessando o aplicativo por uma sessão válida
 
 **Evidência observada**
 
-- \`src/lib/pastas/service.ts\`: \`listarPastas(empresaId)\` lista todas as pastas da empresa.
-- \`buscarPasta()\`, renomear, mover e excluir validam principalmente ID e empresa, sem exigir proprietário para o escopo pessoal.
-- \`criarPasta()\` aceita \`escopo = equipe\` sem uma verificação de capacidade administrativa no serviço.
-- \`moverVisitaParaPasta()\` valida que a pasta e a visita pertencem à mesma empresa, mas não verifica se o usuário pode acessar ambos os recursos ou se a combinação de escopos é permitida.
+- `src/lib/pastas/service.ts`: `listarPastas(empresaId)` lista todas as pastas da empresa.
+- `buscarPasta()`, renomear, mover e excluir validam principalmente ID e empresa, sem exigir proprietário para o escopo pessoal.
+- `criarPasta()` aceita `escopo = equipe` sem uma verificação de capacidade administrativa no serviço.
+- `moverVisitaParaPasta()` valida que a pasta e a visita pertencem à mesma empresa, mas não verifica se o usuário pode acessar ambos os recursos ou se a combinação de escopos é permitida.
 
 **Risco**
 
@@ -88,10 +88,10 @@ O campo visual “Pessoal” não garante privacidade. Um membro pode listar, re
 
 **Evidência observada**
 
-- \`src/lib/visita/service.ts\`: \`criarVisita()\` não preenche \`criadoPor\`, embora a coluna exista na migration 0006 e no schema.
-- \`listarVisitas(empresaId)\` lista todas as visitas da empresa.
-- \`atualizarVisita()\` valida empresa e bloqueia status entregue, mas não valida autor, responsável, papel ou grant do recurso.
-- \`src/app/api/v1/visitas/[id]/route.ts\` chama atualização e movimentação usando somente a empresa da sessão.
+- `src/lib/visita/service.ts`: `criarVisita()` não preenche `criadoPor`, embora a coluna exista na migration 0006 e no schema.
+- `listarVisitas(empresaId)` lista todas as visitas da empresa.
+- `atualizarVisita()` valida empresa e bloqueia status entregue, mas não valida autor, responsável, papel ou grant do recurso.
+- `src/app/api/v1/visitas/[id]/route.ts` chama atualização e movimentação usando somente a empresa da sessão.
 
 **Risco**
 
@@ -99,13 +99,13 @@ Um membro pode editar rascunhos/sincronizados de outro membro dentro do mesmo te
 
 **Correção obrigatória**
 
-1. Preencher \`criadoPor\` em toda criação online e sincronização offline, usando identidade autenticada do servidor, nunca um ID enviado pelo cliente.
+1. Preencher `criadoPor` em toda criação online e sincronização offline, usando identidade autenticada do servidor, nunca um ID enviado pelo cliente.
 2. Definir proprietário, responsável atual, revisores e grants de acesso como conceitos diferentes.
-3. Criar política central para \`read\`, \`update\`, \`delete\`, \`comment\`, \`review\`, \`approve\`, \`export\` e \`share\`.
+3. Criar política central para `read`, `update`, `delete`, `comment`, `review`, `approve`, `export` e `share`.
 4. Definir o padrão inicial como privado ao autor, com acesso à equipe apenas por escopo explícito ou política visível e auditável.
 5. Validar cada operação no servidor, inclusive download de anexos e exportação.
 6. Fazer updates compostos em transação. Hoje um PATCH que atualiza dados e depois tenta mover a visita pode executar a primeira parte e falhar na segunda.
-7. Manter a idempotência offline por \`clientId\`, mas vincular o registro ao usuário autenticado e à organização validada.
+7. Manter a idempotência offline por `clientId`, mas vincular o registro ao usuário autenticado e à organização validada.
 
 **Testes bloqueadores**
 
@@ -113,16 +113,16 @@ Um membro pode editar rascunhos/sincronizados de outro membro dentro do mesmo te
 - Acessos explícitos concedem somente as ações autorizadas.
 - Revogar grant retira acesso de chamadas seguintes, sem depender do estado do cliente.
 - Um PATCH composto falha atomicamente.
-- Sincronização offline não permite forjar \`criadoPor\`, empresa, status ou proprietário.
+- Sincronização offline não permite forjar `criadoPor`, empresa, status ou proprietário.
 
 ### P0-04 — Regra de papéis tem valor padrão incompatível
 
 **Evidência observada**
 
-- \`src/lib/db/schema.ts\`: \`usuarios.papel\` usa default \`membro\`.
-- \`src/lib/organizacao/service.ts\`: os papéis válidos são \`proprietario\`, \`admin\`, \`colaborador\` e \`leitor\`.
-- \`papelValido()\` converte qualquer valor desconhecido em \`leitor\`.
-- \`migrations/0008_organizacao.sql\` também cria a coluna com default \`membro\`.
+- `src/lib/db/schema.ts`: `usuarios.papel` usa default `membro`.
+- `src/lib/organizacao/service.ts`: os papéis válidos são `proprietario`, `admin`, `colaborador` e `leitor`.
+- `papelValido()` converte qualquer valor desconhecido em `leitor`.
+- `migrations/0008_organizacao.sql` também cria a coluna com default `membro`.
 
 **Risco**
 
@@ -131,7 +131,7 @@ O banco grava um valor que o domínio não reconhece. O serviço mascara a incon
 **Correção obrigatória**
 
 1. Escolher um vocabulário canônico e documentá-lo.
-2. Migrar os valores antigos de forma explícita, revisando a semântica de cada perfil; não presumir que todo \`membro\` equivale a colaborador ou leitor sem validar a regra.
+2. Migrar os valores antigos de forma explícita, revisando a semântica de cada perfil; não presumir que todo `membro` equivale a colaborador ou leitor sem validar a regra.
 3. Alterar default, validação e tipos para a mesma enumeração.
 4. Tornar valores inválidos um erro de integridade observável em vez de convertê-los silenciosamente em leitor.
 5. Adicionar constraint no banco após limpar dados e garantir compatibilidade com a migração.
@@ -140,8 +140,8 @@ O banco grava um valor que o domínio não reconhece. O serviço mascara a incon
 
 **Evidência observada**
 
-- \`atualizarMembro()\` permite a proprietário ou administrador editar o papel do alvo.
-- Não há regra explícita impedindo que um administrador defina \`papel = proprietario\`.
+- `atualizarMembro()` permite a proprietário ou administrador editar o papel do alvo.
+- Não há regra explícita impedindo que um administrador defina `papel = proprietario`.
 - A proteção do último proprietário faz uma consulta e depois um update sem transação com bloqueio que serialize a operação.
 
 **Risco**
@@ -161,8 +161,8 @@ Administrador pode promover contas a proprietárias sem uma transferência contr
 
 **Evidência observada**
 
-- \`src/app/api/v1/conta/route.ts\` recebe \`nome\` e \`empresa\` no mesmo PATCH.
-- \`src/lib/auth/conta.ts\`, em \`atualizarNome()\`, atualiza o nome do usuário e o nome da empresa vinculada sem verificar se a pessoa é proprietária ou administradora.
+- `src/app/api/v1/conta/route.ts` recebe `nome` e `empresa` no mesmo PATCH.
+- `src/lib/auth/conta.ts`, em `atualizarNome()`, atualiza o nome do usuário e o nome da empresa vinculada sem verificar se a pessoa é proprietária ou administradora.
 - A tela de conta inclui o campo de empresa, apesar da intenção de separar conta e organização.
 
 **Risco**
@@ -173,7 +173,7 @@ Qualquer conta que passe pelo gate atual pode renomear a organização compartil
 
 1. PATCH de perfil pessoal altera somente atributos da pessoa.
 2. Criar endpoint/serviço separado para configurações da organização.
-3. Exigir permissão específica \`organization.settings.update\` no servidor.
+3. Exigir permissão específica `organization.settings.update` no servidor.
 4. Registrar autor, valor anterior, valor novo, horário e contexto da organização.
 5. Remover o campo de empresa do formulário pessoal; oferecer link para as configurações da organização quando aplicável.
 
@@ -181,8 +181,8 @@ Qualquer conta que passe pelo gate atual pode renomear a organização compartil
 
 **Evidência observada**
 
-- \`usuarios\` possui um único \`empresaId\`.
-- \`sessoes\` guarda \`empresaId\` como contexto fixo.
+- `usuarios` possui um único `empresaId`.
+- `sessoes` guarda `empresaId` como contexto fixo.
 - O gate geral compara empresa da sessão com empresa atual do usuário.
 - A especificação de organizações propõe uma tabela de associação, mas ela ainda não está no schema consultado.
 
@@ -203,13 +203,13 @@ A interface de múltiplas organizações, o seletor e as regras de papéis por o
 
 ### P1-01 — Listagem de membros expõe e-mail sem política de leitura
 
-A rota GET \`/api/v1/organizacao/membros\` exige apenas o gate geral e devolve o DTO com e-mail. O fato de a interface esconder a ação de gestão para alguns papéis não protege a API.
+A rota GET `/api/v1/organizacao/membros` exige apenas o gate geral e devolve o DTO com e-mail. O fato de a interface esconder a ação de gestão para alguns papéis não protege a API.
 
 Definir permissões distintas para consultar lista, ver perfil, ver e-mail e administrar. Por padrão, devolver nome, handle e papel mínimo; revelar e-mail apenas quando necessário para a função e autorizado. Testar a resposta bruta da API, não apenas o que a tela renderiza.
 
 ### P1-02 — Cadastro cria uma empresa automaticamente
 
-\`criarContaComSenha()\` cria empresa e usuário na mesma transação usando o campo empresa do cadastro. \`vincularOuCriarGoogle()\` cria uma empresa chamada “Minha empresa” quando não encontra a conta.
+`criarContaComSenha()` cria empresa e usuário na mesma transação usando o campo empresa do cadastro. `vincularOuCriarGoogle()` cria uma empresa chamada “Minha empresa” quando não encontra a conta.
 
 Isso conflita com a direção de separar conta, organização e entrada por convite. Definir explicitamente:
 - conta individual sem organização;
@@ -268,7 +268,7 @@ O plano descreve revisão e histórico, mas falta estabelecer o contrato para ed
 
 ### P1-07 — Modelo de laudo e modelo de visita ainda coexistem sem estratégia fechada
 
-O código atual usa \`visitas\` e \`modelos_visita\`; os documentos planejam \`laudos\`, \`modelos_laudo\` e versões. Antes de criar uma segunda fonte de verdade:
+O código atual usa `visitas` e `modelos_visita`; os documentos planejam `laudos`, `modelos_laudo` e versões. Antes de criar uma segunda fonte de verdade:
 1. Definir se “visita” é um tipo de laudo ou um agregado legado de captura.
 2. Mapear campos, fotos, assinaturas, comentários, tokens públicos e dados offline.
 3. Escolher uma estratégia: manter legado com adaptador, migrar gradualmente ou criar novo agregado com ownership claro.
@@ -311,9 +311,9 @@ Registrar ator, organização, ação, recurso, horário, resultado, origem e co
 
 ### P1-11 — Rotas e nomenclatura divergem entre os documentos
 
-A especificação de organizações utiliza \`/organizacao/membros\`; o plano de design utiliza \`/organizacao/pessoas\`. A rota atual é \`/organizacao\` e \`/conta/equipe\` redireciona para ela.
+A especificação de organizações utiliza `/organizacao/membros`; o plano de design utiliza `/organizacao/pessoas`. A rota atual é `/organizacao` e `/conta/equipe` redireciona para ela.
 
-**Decisão recomendada:** adotar “Pessoas” como rótulo visível e uma rota canônica única, preferencialmente \`/organizacao/pessoas\`; manter \`/organizacao/membros\` como alias/redirect durante compatibilidade. Documentar API separadamente. Se a implementação já tiver outra convenção local, atualizar todos os documentos antes de codificar, em vez de duplicar telas.
+**Decisão recomendada:** adotar “Pessoas” como rótulo visível e uma rota canônica única, preferencialmente `/organizacao/pessoas`; manter `/organizacao/membros` como alias/redirect durante compatibilidade. Documentar API separadamente. Se a implementação já tiver outra convenção local, atualizar todos os documentos antes de codificar, em vez de duplicar telas.
 
 ### P1-12 — Exclusão de conta e saída de organização precisam de jornadas diferentes
 
@@ -332,20 +332,20 @@ Não implementar tudo de uma vez. Usar o modelo como destino e migrar em etapas 
 
 ### Identidade e organização
 
-- \`usuarios\`: identidade e preferências individuais.
-- \`empresas\` (ou nome de domínio “organizações”): entidade da organização atual, preservando o nome físico legado no primeiro momento para reduzir risco.
-- \`organizacao_membros\`: usuário, organização, papel, status, prioridade, data de entrada e metadados de associação; unique(user_id, organization_id).
-- \`sessoes\`: identidade da sessão; contexto de organização ativa validado no servidor ou vínculo selecionado com proteção contra troca de contexto.
-- Papel da plataforma (\`platform_admin\`) separado de papel dentro da organização. Nunca inferir administrador global a partir de proprietário de organização.
+- `usuarios`: identidade e preferências individuais.
+- `empresas` (ou nome de domínio “organizações”): entidade da organização atual, preservando o nome físico legado no primeiro momento para reduzir risco.
+- `organizacao_membros`: usuário, organização, papel, status, prioridade, data de entrada e metadados de associação; unique(user_id, organization_id).
+- `sessoes`: identidade da sessão; contexto de organização ativa validado no servidor ou vínculo selecionado com proteção contra troca de contexto.
+- Papel da plataforma (`platform_admin`) separado de papel dentro da organização. Nunca inferir administrador global a partir de proprietário de organização.
 
 ### Documentos e acesso
 
-- Manter \`visitas\` como legado até haver mapeamento completo.
-- Definir agregado canônico de documento; se for chamado \`laudos\`, usar adaptadores para legado e não duplicar escrita.
-- \`laudo_versoes\`: snapshots/versionamento imutável, autor, número, hash e motivo.
-- \`laudo_acessos\`: grants por usuário/grupo, capacidades e expiração/revogação.
-- \`anexos_laudo\`: metadados seguros e chave privada de armazenamento.
-- \`eventos_auditoria\`: ações sensíveis e administrativas.
+- Manter `visitas` como legado até haver mapeamento completo.
+- Definir agregado canônico de documento; se for chamado `laudos`, usar adaptadores para legado e não duplicar escrita.
+- `laudo_versoes`: snapshots/versionamento imutável, autor, número, hash e motivo.
+- `laudo_acessos`: grants por usuário/grupo, capacidades e expiração/revogação.
+- `anexos_laudo`: metadados seguros e chave privada de armazenamento.
+- `eventos_auditoria`: ações sensíveis e administrativas.
 - Pastas com escopo e propriedade explícitos; definir herança e exceções sem tornar a ACL impossível de entender.
 
 ### Princípios de autorização
@@ -544,8 +544,8 @@ Se o serviço for direcionado a crianças/adolescentes ou provavelmente acessado
 
 ## 9. Correções nos próprios documentos e nomenclatura
 
-1. Roadmap: a seção 16 estava descrevendo NudaUI Gradient Mesh e efeitos Shine/Pushable, mas o código atual da branch tem canvas procedural em \`src/components/AmbientEffects.tsx\`, com quatro cores, ruído suave, limite de 30 FPS, limite de DPR, pausa em aba oculta e respeito a movimento reduzido. Os botões primários usam Neon Border + Glow Pulse no CSS. Corrigir o texto antigo para não orientar o agente a implementar efeitos já substituídos.
-2. Organizações: alinhar \`/organizacao/pessoas\` e \`/organizacao/membros\`; escolher uma rota canônica e aliases.
+1. Roadmap: a seção 16 estava descrevendo NudaUI Gradient Mesh e efeitos Shine/Pushable, mas o código atual da branch tem canvas procedural em `src/components/AmbientEffects.tsx`, com quatro cores, ruído suave, limite de 30 FPS, limite de DPR, pausa em aba oculta e respeito a movimento reduzido. Os botões primários usam Neon Border + Glow Pulse no CSS. Corrigir o texto antigo para não orientar o agente a implementar efeitos já substituídos.
+2. Organizações: alinhar `/organizacao/pessoas` e `/organizacao/membros`; escolher uma rota canônica e aliases.
 3. Workspace: os papéis, prioridades e status já são persistidos pela API; convites, aceite e transferência permanecem pendentes.
 4. Laudos: lista, leitor, modelos, anexos e compartilhamentos presentes na PR ainda usam fixtures/demonstrações em partes importantes; não os descrever como fluxo real.
 5. Navegação: oito destinos continuam na navegação mobile por rolagem horizontal; a sugestão quatro + “Mais” é uma proposta de melhoria, não algo já feito.
