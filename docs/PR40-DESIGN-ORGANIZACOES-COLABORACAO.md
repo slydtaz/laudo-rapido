@@ -137,6 +137,7 @@ Manter as rotas existentes quando forem boas e compatíveis. As rotas abaixo sã
 | Organização | `/organizacoes/nova` | Criação de organização |
 | Organização | `/organizacao` | Visão geral da organização ativa |
 | Organização | `/organizacao/pessoas` | Membros e perfis |
+| Organização | `/organizacao/membros` | Alias/redirect de compatibilidade para `/organizacao/pessoas` |
 | Organização | `/organizacao/convites` | Convites pendentes e histórico |
 | Organização | `/organizacao/adicionar` | Encontrar e convidar pessoas |
 | Organização | `/organizacao/atividade` | Atividade da organização |
@@ -865,3 +866,31 @@ Pesquisa consultada em 3 de dezembro de 2026. As referências abaixo sustentam p
 ---
 
 **Instrução final ao agente:** primeiro faça a reconciliação do trabalho local e reporte o que já está pronto. Depois implemente apenas lacunas visuais confirmadas, em fatias pequenas, preservando componentes e rotas bons. Não desenvolver backend nesta fase, não criar sucesso fictício e não marcar a PR pronta antes de screenshots e QA humano.
+
+
+## 26. Revisão crítica e decisões que condicionam a implementação
+
+A revisão técnica consolidada está em [docs/PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md](./PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md). Este plano continua sendo uma especificação de UX/UI; a auditoria separa as correções de backend e segurança que precisam ocorrer antes de ativar as interações.
+
+### Rotas e linguagem
+- Rota visual canônica recomendada para a lista: \`/organizacao/pessoas\`.
+- Manter \`/organizacao/membros\` como alias/redirect durante compatibilidade com documentação e APIs legadas.
+- A API atual \`/api/v1/organizacao/membros\` é um contrato separado da rota visual e não deve ser alterada apenas para padronizar o rótulo.
+- Usar “Pessoas” no menu e na interface. “Membership” e “membro” são termos internos de domínio, não títulos de navegação obrigatórios.
+- \`/conta/equipe\` deve continuar como redirect de compatibilidade, não uma segunda tela de gestão.
+
+### Limites que a UI precisa respeitar
+- O código remoto já persiste papel, prioridade e status de membros, mas o convite/aceite/transferência não está completo. A tela deve distinguir essas capacidades sem chamar tudo de demonstração.
+- O seletor multi-organização permanece apenas planejado até existir membership por organização e resolução de contexto server-side. Não simular a troca de tenant com estado local.
+- O rótulo “Pessoal” precisa corresponder à autorização por proprietário no servidor. Não mostrar pasta pessoal como privada enquanto APIs ainda a filtrarem somente por empresa.
+- O status “Compartilhado” deve ser apresentado como indicador de acesso, não como etapa do ciclo de vida do laudo.
+- Não exibir e-mail de membro como identificador primário; a API também precisa aplicar a política de privacidade, pois esconder na tela não protege o dado.
+- Suspensão, remoção, transferência, compartilhamento, aprovação e exclusão só podem aparecer como ações ativas quando o serviço server-side verificar permissão e registrar o resultado.
+
+### Regras de fluxo que faltavam
+- Toda troca de organização deve validar alterações não salvas, limpar filtros/cache/seleção do contexto anterior e bloquear conteúdo até a nova organização ser confirmada.
+- Toda confirmação de ação destrutiva precisa identificar o objeto e o impacto. A confirmação não pode prometer que a operação foi concluída antes da resposta do servidor.
+- A pessoa que aceita um convite deve ver organização, convidador, papel, conta atualmente autenticada e validade antes de confirmar.
+- O detalhe de laudo precisa diferenciar autor, responsável, revisor, aprovador e pessoas com acesso. São relações diferentes, não rótulos intercambiáveis.
+- Conflito de edição precisa mostrar versão atual, versão local e opções de comparação/recuperação; não oferecer botão “Salvar mesmo assim” que sobrescreva silenciosamente.
+
