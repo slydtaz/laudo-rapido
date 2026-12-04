@@ -1,6 +1,6 @@
 # Roadmap de produto e correções do Laudo Rápido
 
-> Estado: planejamento registrado na PR #40. As telas de laudos, leitura, criação, compartilhamento, segurança e exclusão serão disponibilizadas como prévia visual, sem operações reais. Endpoints, banco, autorização, upload, envio de e-mail, TOTP, compartilhamento, exportação real e exclusão ficam reservados ao agente responsável pelo backend.
+> Estado: entrega parcial e planejamento. A branch já contém implementação real de autenticação, pastas, comentários e gestão básica de membros (migrations, serviços e APIs). Outras áreas, como modelos dinâmicos, anexos genéricos, leitor completo, convites, compartilhamento, MFA e exclusão, ainda têm partes demonstrativas ou operações desabilitadas. Não presumir que uma API existente já tenha autorização suficiente: os bloqueadores P0 da auditoria precisam ser corrigidos antes de liberar colaboração.
 
 ## 1. Diagnóstico confirmado no código atual
 
@@ -228,31 +228,31 @@ Esta seção registra o que foi observado no código remoto da branch durante a 
 - Resultados de CI/build mencionados em descrições antigas da PR pertencem aos SHAs registrados nelas; não reutilizá-los como prova do HEAD atual.
 - O efeito visual nunca deve mascarar ausência de dados ou de API. Dados fictícios devem ter aviso explícito e não aparecer como se fossem resultados reais.
 
-## 17. Extensão de autenticação e fluxos de laudos
+## 17. Estado atual de autenticação, organização e fluxos de laudos
 
 ### Autenticação
 - Login mantém a API existente de senha e o fluxo OAuth do Google, com estado de envio, prevenção de submits duplicados e controle de visibilidade da senha.
-- Cadastro mostra uma entrada clara a partir do login, mas continua por convite. Usuários sem sessão autorizada recebem uma explicação, não um formulário público; o POST de registro continua exigindo sessão autorizada.
-- Recuperação, redefinição e verificação de e-mail continuam usando endpoints existentes, respostas neutras e links de demonstração apenas fora de produção.
-- Animações de entrada em camadas, halo e órbitas no painel, feedback de foco/hover e respeito a `prefers-reduced-motion` e à preferência interna.
+- Cadastro continua restrito por convite/allowlist no estágio atual. A criação de conta ainda cria uma empresa automaticamente, inclusive com o nome “Minha empresa” no fluxo Google; isso precisa ser reconciliado com a decisão futura de separar conta e organização.
+- Recuperação, redefinição e verificação de e-mail usam endpoints existentes. Links e mensagens de demonstração não podem ser usados em produção.
+- As animações de autenticação devem respeitar `prefers-reduced-motion` e a preferência interna.
 
-### Páginas novas
-- `/compartilhados`: caixa de entrada e enviados, com alternância entre listas.
-- `/laudos/[id]/compartilhar`: seleção de destinatários, permissões e expiração. A seleção local funciona; o envio permanece desativado até a API de compartilhamento.
-- `/modelos` e `/modelos/novo`: biblioteca e construtor interativo local para rótulos, tipos e obrigatoriedade. Persistência e publicação de versões permanecem desativadas.
-- `/laudos/anexos`: seleção local de arquivos com aviso explícito de que não há upload.
-- `/conta/equipe`: prévia de membros, papéis e convites, sem operações reais. Inclui a distinção entre administrador do workspace e administrador da plataforma.
+### Organização e equipe: o que já existe
+- A rota real é `/organizacao`; a página consulta `/api/v1/organizacao/membros`.
+- A listagem, atualização de papel, prioridade e status estão conectadas à API e persistem alterações na base atual.
+- `/conta/equipe` redireciona para `/organizacao`; não é uma segunda tela de equipe.
+- O botão de convite permanece desabilitado. Aceite/recusa, remoção segura, descoberta pública, transferência de propriedade e seletor multi-organização ainda não formam um fluxo completo.
+- A implementação atual não deve ser considerada pronta para multiusuário geral: veja os bloqueadores P0 sobre suspensão, privacidade por proprietário, papel padrão, promoção de proprietário e membership.
 
-### Leitura e criação
-- O leitor existente continua apresentando seções, metadados, anexos e histórico demonstrativos; o atalho para gerenciar anexos leva à nova página.
-- A listagem de laudos agora liga diretamente à biblioteca de modelos e à caixa de compartilhamentos.
-- O envio de laudos, busca de usuários, upload, exportação e persistência não são simulados como sucesso.
+### Páginas demonstrativas e limites
+- `/compartilhados`: listas de recebidos/enviados usam dados demonstrativos.
+- `/laudos/[id]/compartilhar`: seleção local de destinatários, permissões e expiração; envio real permanece desabilitado.
+- `/modelos` e `/modelos/novo`: biblioteca e construtor de campos locais; persistência e versionamento/publicação não estão implementados.
+- `/laudos/anexos`: seleção local de arquivos; não é upload.
+- Listagem e leitor de laudos mostram exemplos fictícios. O domínio legado de visitas tem persistência própria, mas não equivale a um sistema completo de laudos versionados.
+- Segurança e exclusão têm páginas de interface, mas telas de autenticador, dispositivos, recuperação, exportação e confirmação não provam que MFA, revogação de sessões ou exclusão real existam.
 
-### Limites e handoff
-- Todas as novas listas e membros usam dados fictícios. A interface não pesquisa usuários reais nem revela documentos.
-- O backend continua responsável por RBAC por tenant, busca autorizada, grants, convites, expiração/revogação, auditoria, armazenamento privado e versionamento.
-- Cadastro público permanece fechado até existir onboarding com criação de workspace e política de acesso definida.
-
+### Regra de habilitação
+Nenhum controle deve ser liberado apenas porque a tela existe ou um endpoint responde. Cada ação precisa de uma política de autorização server-side, validação, auditoria quando relevante e testes negativos correspondentes. Para a lista completa de bloqueadores e evidências, consultar [docs/PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md](./PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md).
 
 ## 18. Organizações, equipe e descoberta de usuários
 
