@@ -254,3 +254,19 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 - Todas as novas listas e membros usam dados fictícios. A interface não pesquisa usuários reais nem revela documentos.
 - O backend continua responsável por RBAC por tenant, busca autorizada, grants, convites, expiração/revogação, auditoria, armazenamento privado e versionamento.
 - Cadastro público permanece fechado até existir onboarding com criação de workspace e política de acesso definida.
+
+
+## 18. Organizações, equipe e descoberta de usuários
+
+A evolução de organizações e convites foi detalhada em [docs/PR40-ORGANIZACOES-EQUIPES-CONVITES.md](./PR40-ORGANIZACOES-EQUIPES-CONVITES.md). Esse documento adiciona:
+
+- Separação entre conta individual, organização/tenant e associação de membro.
+- Criação de organização independente do cadastro de usuário e presets de equipe.
+- Fluxos de adicionar membros por @handle/código público, QR, link, código rápido e e-mail.
+- Convites com prévia, aceite explícito, expiração, revogação e limites de uso.
+- Contratos de API, estratégia de migração do vínculo atual `usuarios.empresa_id` e critérios para isolamento multi-tenant.
+- Especificação para tornar todos os menus de três pontos funcionais ou remover os que não tenham ação real.
+
+**Atenção à arquitetura atual:** o schema ainda vincula cada usuário diretamente a uma única `empresa_id`, com papel/status/prioridade em `usuarios`. Para suportar várias organizações por conta, a próxima etapa deve introduzir uma associação `organizacao_membros` e migrar os dados gradualmente, mantendo compatibilidade com visitas, pastas, comentários e sessões. Não ativar o seletor multi-organização antes de essa validação server-side existir.
+
+A especificação é um handoff de produto/arquitetura; não significa que convites por QR/link/código ou criação de organização já estejam habilitados.
