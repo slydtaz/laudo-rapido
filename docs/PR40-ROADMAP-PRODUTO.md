@@ -270,3 +270,12 @@ A evolução de organizações e convites foi detalhada em [docs/PR40-ORGANIZACO
 **Atenção à arquitetura atual:** o schema ainda vincula cada usuário diretamente a uma única `empresa_id`, com papel/status/prioridade em `usuarios`. Para suportar várias organizações por conta, a próxima etapa deve introduzir uma associação `organizacao_membros` e migrar os dados gradualmente, mantendo compatibilidade com visitas, pastas, comentários e sessões. Não ativar o seletor multi-organização antes de essa validação server-side existir.
 
 A especificação é um handoff de produto/arquitetura; não significa que convites por QR/link/código ou criação de organização já estejam habilitados.
+
+
+## 19. Plano completo de design e navegação
+
+O design da próxima fase está detalhado em [docs/PR40-DESIGN-ORGANIZACOES-COLABORACAO.md](./PR40-DESIGN-ORGANIZACOES-COLABORACAO.md). O documento especifica arquitetura da informação, shell desktop/mobile, seletor de organização, central e wizard de criação, gestão de pessoas, menus, descoberta por handle/QR/link/código/e-mail, convites, colaboração/revisão de laudos, notificações, atividade, estados visuais, design system, acessibilidade e QA.
+
+**Regra especial para continuidade:** o agente estava trabalhando localmente em fatias antes de atingir o limite semanal. O checkout local pode conter mais trabalho do que a branch remota. Antes de implementar qualquer coisa, inventariar alterações staged/unstaged, commits locais e arquivos untracked; preservar o trabalho existente e criar uma matriz Concluído/Parcial/Quebrado/Ausente/Bloqueado. Não reconstruir telas que já estejam prontas e aprovadas.
+
+**Escopo desta etapa:** design, navegação, estados e QA visual. Não implementar backend, banco, autorização, convites, QR/token, notificações ou APIs nesta fase. Usar dados existentes quando estiverem disponíveis; o que depender de backend ausente deve permanecer visualmente explicado e sem sucesso simulado. A PR continua Draft até revisão humana e QA.
