@@ -300,7 +300,7 @@ A revisão crítica do estado atual está em [docs/PR40-AUDITORIA-CRITICA-PLANO-
 
 ### 10.1 A estrutura atual ainda não suporta várias organizações por conta
 
-Na branch auditada, \`usuarios\` possui um único \`empresa_id\`, a sessão também guarda uma empresa e os papéis ficam diretamente no usuário. A tabela de membership proposta aqui ainda precisa ser criada.
+Na branch auditada, `usuarios` possui um único `empresa_id`, a sessão também guarda uma empresa e os papéis ficam diretamente no usuário. A tabela de membership proposta aqui ainda precisa ser criada.
 
 Modelo de destino:
 - Usuário representa a identidade individual.
@@ -309,11 +309,11 @@ Modelo de destino:
 - Uma conta pode ter zero, uma ou várias associações, conforme a regra de produto aprovada.
 - A organização ativa é contexto de sessão validado no servidor, nunca um valor aceito cegamente do navegador.
 
-Manter o identificador físico legado \`empresas\` no primeiro passo é aceitável para reduzir risco; o domínio e a interface podem chamar a entidade de organização. Não fazer renomeação global de tabela junto com a migração de autorização.
+Manter o identificador físico legado `empresas` no primeiro passo é aceitável para reduzir risco; o domínio e a interface podem chamar a entidade de organização. Não fazer renomeação global de tabela junto com a migração de autorização.
 
 ### 10.2 Corrigir o vocabulário dos papéis antes de criar convites
 
-A lista de papéis suportada pelo serviço atual é \`proprietario\`, \`admin\`, \`colaborador\` e \`leitor\`, mas schema/migration usam \`membro\` como default. Esse valor deve ser migrado explicitamente e o default deve coincidir com o vocabulário oficial.
+A lista de papéis suportada pelo serviço atual é `proprietario`, `admin`, `colaborador` e `leitor`, mas schema/migration usam `membro` como default. Esse valor deve ser migrado explicitamente e o default deve coincidir com o vocabulário oficial.
 
 Regras mínimas:
 - Proprietário: controle máximo da organização e único papel que pode iniciar transferência de propriedade.
@@ -347,10 +347,10 @@ Não anunciar “todos da equipe veem os laudos” a menos que essa política se
 
 ### 10.5 Convites precisam de máquina de estados e vínculo de identidade
 
-Estados canônicos: \`pendente\`, \`aceito\`, \`recusado\`, \`expirado\`, \`revogado\`.
+Estados canônicos: `pendente`, `aceito`, `recusado`, `expirado`, `revogado`.
 
-- \`preview\` é leitura e não consome o convite.
-- \`aceitar\` exige autenticação e confirmação humana.
+- `preview` é leitura e não consome o convite.
+- `aceitar` exige autenticação e confirmação humana.
 - Convite nominal deve validar que a conta autenticada corresponde ao destinatário ou passar por um fluxo verificado de mudança de destinatário.
 - Link compartilhável deve usar papel de baixo privilégio, validade curta, limite de usos e aprovação quando aplicável.
 - Revogação e aceite simultâneos precisam de operação atômica; apenas um resultado pode vencer.
@@ -360,10 +360,10 @@ Estados canônicos: \`pendente\`, \`aceito\`, \`recusado\`, \`expirado\`, \`revo
 
 ### 10.6 Compatibilidade de rotas
 
-- Rota visual canônica: \`/organizacao/pessoas\`, com o rótulo “Pessoas”.
-- \`/organizacao/membros\` fica como alias/redirect temporário.
-- API legada \`/api/v1/organizacao/membros\` não é automaticamente renomeada junto com a rota visual.
-- \`/conta/equipe\` continua como redirect legado para a área da organização.
+- Rota visual canônica: `/organizacao/pessoas`, com o rótulo “Pessoas”.
+- `/organizacao/membros` fica como alias/redirect temporário.
+- API legada `/api/v1/organizacao/membros` não é automaticamente renomeada junto com a rota visual.
+- `/conta/equipe` continua como redirect legado para a área da organização.
 - Todas as rotas precisam validar membership/contexto e capacidade no servidor; o redirect não é uma barreira de segurança.
 
 ### 10.7 Critérios adicionais de aceite
