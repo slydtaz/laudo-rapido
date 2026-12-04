@@ -873,11 +873,11 @@ Pesquisa consultada em 3 de dezembro de 2026. As referências abaixo sustentam p
 A revisão técnica consolidada está em [docs/PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md](./PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORES.md). Este plano continua sendo uma especificação de UX/UI; a auditoria separa as correções de backend e segurança que precisam ocorrer antes de ativar as interações.
 
 ### Rotas e linguagem
-- Rota visual canônica recomendada para a lista: \`/organizacao/pessoas\`.
-- Manter \`/organizacao/membros\` como alias/redirect durante compatibilidade com documentação e APIs legadas.
-- A API atual \`/api/v1/organizacao/membros\` é um contrato separado da rota visual e não deve ser alterada apenas para padronizar o rótulo.
+- Rota visual canônica recomendada para a lista: `/organizacao/pessoas`.
+- Manter `/organizacao/membros` como alias/redirect durante compatibilidade com documentação e APIs legadas.
+- A API atual `/api/v1/organizacao/membros` é um contrato separado da rota visual e não deve ser alterada apenas para padronizar o rótulo.
 - Usar “Pessoas” no menu e na interface. “Membership” e “membro” são termos internos de domínio, não títulos de navegação obrigatórios.
-- \`/conta/equipe\` deve continuar como redirect de compatibilidade, não uma segunda tela de gestão.
+- `/conta/equipe` deve continuar como redirect de compatibilidade, não uma segunda tela de gestão.
 
 ### Limites que a UI precisa respeitar
 - O código remoto já persiste papel, prioridade e status de membros, mas o convite/aceite/transferência não está completo. A tela deve distinguir essas capacidades sem chamar tudo de demonstração.
