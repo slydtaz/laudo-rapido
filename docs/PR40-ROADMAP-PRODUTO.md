@@ -200,11 +200,11 @@ Manter `visitas` e `modelos_visita` como legado/entrada de captura até mapear d
 Esta seção registra o que foi observado no código remoto da branch durante a revisão. Ela substitui descrições antigas de efeitos e páginas que já não correspondem ao HEAD.
 
 ### Fundo e movimento
-- O componente atual é \`src/components/AmbientEffects.tsx\`: canvas procedural com quatro cores (violeta, azul, ciano e roxo), posição e escala alteradas por ruído suave.
+- O componente atual é `src/components/AmbientEffects.tsx`: canvas procedural com quatro cores (violeta, azul, ciano e roxo), posição e escala alteradas por ruído suave.
 - O loop limita o desenho a aproximadamente 30 FPS; o pixel ratio é limitado (até 1,15 em telas abaixo de 760px e 1,4 nas demais).
-- A animação pausa quando a aba fica oculta e respeita a preferência interna de movimento reduzido e \`prefers-reduced-motion\`.
-- O CSS de \`src/app/globals.css\` controla camadas, opacidade por tema e preferência de intensidade do gradiente.
-- O Scroll Reveal atual usa IntersectionObserver, MutationObserver e classe \`lr-reveal\`. Validar páginas dinâmicas, mudanças de rota, conteúdo que carrega depois, fallback sem IntersectionObserver e movimento reduzido.
+- A animação pausa quando a aba fica oculta e respeita a preferência interna de movimento reduzido e `prefers-reduced-motion`.
+- O CSS de `src/app/globals.css` controla camadas, opacidade por tema e preferência de intensidade do gradiente.
+- O Scroll Reveal atual usa IntersectionObserver, MutationObserver e classe `lr-reveal`. Validar páginas dinâmicas, mudanças de rota, conteúdo que carrega depois, fallback sem IntersectionObserver e movimento reduzido.
 - Não orientar o agente a reinstalar Gradient Mesh da NudaUI, nem a reconstruir o canvas como blobs CSS: isso não representa a implementação atual.
 
 ### Botões e identidade visual
@@ -287,7 +287,7 @@ A auditoria atualizada está em [docs/PR40-AUDITORIA-CRITICA-PLANO-E-BLOQUEADORE
 - O gate geral não valida o status suspenso do membership.
 - Pastas pessoais e laudos usam isolamento de tenant sem verificação suficiente de proprietário/grant.
 - A criação de visita não preenche criadoPor.
-- O default de papel no banco (\`membro\`) não pertence à lista canônica de papéis.
+- O default de papel no banco (`membro`) não pertence à lista canônica de papéis.
 - Administradores podem promover papéis sem fluxo de transferência de propriedade; o bloqueio do último proprietário pode sofrer concorrência.
 - O endpoint de conta permite alterar o nome da empresa sem autorização específica.
 - O schema ainda vincula cada usuário a uma única empresa; membership multi-organização não foi implementado.
@@ -296,7 +296,7 @@ Os itens P0 impedem habilitar colaboração real até correção, teste negativo
 
 ## 21. Estado de validação e evidência por SHA
 
-Na auditoria, o HEAD observado antes das atualizações documentais era \`2b442b7406ce77ad6d5126666ba404b1c74e595f\`. A execução de CI associada a esse SHA e o status Vercel consultado retornaram sucesso. Isso não certifica QA visual manual nem valida autorização, isolamento ou prontidão para produção.
+Na auditoria, o HEAD observado antes das atualizações documentais era `2b442b7406ce77ad6d5126666ba404b1c74e595f`. A execução de CI associada a esse SHA e o status Vercel consultado retornaram sucesso. Isso não certifica QA visual manual nem valida autorização, isolamento ou prontidão para produção.
 
 Depois de cada atualização de documentação/código:
 1. Reconsultar o HEAD da branch.
