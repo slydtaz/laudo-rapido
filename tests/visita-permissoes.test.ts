@@ -28,12 +28,14 @@ let autorId = ''
 let leitorId = ''
 let editorId = ''
 let externoId = ''
+let autorLeitorId = ''
 let visitaId = ''
+let visitaLeitorId = ''
 
 async function criarUsuario(
   empresa: string,
   email: string,
-  papel: 'proprietario' | 'colaborador',
+  papel: 'proprietario' | 'colaborador' | 'leitor',
   comVinculo = true,
 ) {
   const [usuario] = await db
@@ -69,6 +71,7 @@ beforeEach(async () => {
   leitorId = await criarUsuario(empresaId, 'leitor@laudos.local', 'colaborador')
   editorId = await criarUsuario(empresaId, 'editor@laudos.local', 'colaborador')
   externoId = await criarUsuario(outraEmpresaId, 'externo@laudos.local', 'colaborador')
+  autorLeitorId = await criarUsuario(empresaId, 'autor-leitor@laudos.local', 'leitor')
 
   const visita = await criarVisita(
     {
@@ -80,6 +83,17 @@ beforeEach(async () => {
     autorId,
   )
   visitaId = visita.id
+
+  const visitaLeitor = await criarVisita(
+    {
+      clientId: '22222222-2222-4222-8222-222222222222',
+      dados: { cliente: 'Mercado', tipo: 'Elétrica', observacoes: 'Quadro' },
+      capturadoEm: new Date('2026-12-02T10:00:00Z'),
+    },
+    empresaId,
+    autorLeitorId,
+  )
+  visitaLeitorId = visitaLeitor.id
 })
 
 afterEach(() => setBancoAtivo(undefined))
@@ -156,5 +170,16 @@ describe('permissões por laudo', () => {
 
     expect(await visitaComAcesso(visitaId, empresaId, leitorId, 'ler')).toBeTruthy()
     expect(await visitaComAcesso(visitaId, empresaId, leitorId, 'editar')).toBeNull()
+  })
+
+  it('papel leitor lê o próprio laudo, mas não edita nem compartilha', async () => {
+    expect(await visitaComAcesso(visitaLeitorId, empresaId, autorLeitorId, 'ler')).toBeTruthy()
+    expect(await visitaComAcesso(visitaLeitorId, empresaId, autorLeitorId, 'editar')).toBeNull()
+    await expect(
+      concederPermissao(visitaLeitorId, empresaId, autorLeitorId, editorId, 'leitura'),
+    ).rejects.toBeInstanceOf(SemPermissaoVisita)
+
+    const lista = await listarVisitasComAcesso(empresaId, autorLeitorId)
+    expect(lista.map((item) => item.id)).toContain(visitaLeitorId)
   })
 })

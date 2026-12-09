@@ -60,7 +60,11 @@ async function exigirGestorDaVisita(
 
   const papel = await papelDoUsuario(atorId, empresaId)
   if (!papel) throw new SemPermissaoVisita()
-  if (papel === 'proprietario' || papel === 'admin' || visita.criadoPor === atorId) {
+  if (
+    papel === 'proprietario' ||
+    papel === 'admin' ||
+    (visita.criadoPor === atorId && papel !== 'leitor')
+  ) {
     return visita
   }
   throw new SemPermissaoVisita()

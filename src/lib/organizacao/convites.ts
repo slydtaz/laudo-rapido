@@ -423,11 +423,22 @@ async function confirmarAceite(
       .limit(1)
 
     if (existente) {
+      const ordem: Record<string, number> = {
+        leitor: 0,
+        colaborador: 1,
+        admin: 2,
+        proprietario: 3,
+      }
+      const papelFinal =
+        (ordem[existente.papel] ?? 0) > (ordem[papel] ?? 0)
+          ? existente.papel
+          : papel
+
       await tx
         .update(membrosOrganizacao)
         .set({
           statusMembro: 'ativo',
-          papel: existente.papel === 'proprietario' ? 'proprietario' : papel,
+          papel: papelFinal,
         })
         .where(
           and(

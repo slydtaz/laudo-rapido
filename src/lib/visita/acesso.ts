@@ -50,7 +50,9 @@ export async function visitaComAcesso(
   const papel = await papelDoUsuario(usuarioId, empresaId)
   if (!papel) return null
   if (papel === 'proprietario' || papel === 'admin') return visita
-  if (visita.criadoPor === usuarioId) return visita
+  if (visita.criadoPor === usuarioId && (modo === 'ler' || papel !== 'leitor')) {
+    return visita
+  }
 
   const [permissao] = await db
     .select({ nivel: visitaPermissoes.nivel })
