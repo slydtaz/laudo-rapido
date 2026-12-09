@@ -7,6 +7,7 @@ import {
   listarComentarios,
   VisitaDoComentarioNaoEncontrada,
 } from '@/lib/comentarios/service'
+import { visitaComAcesso } from '@/lib/visita/acesso'
 
 const comentarioSchema = z
   .object({
@@ -21,6 +22,16 @@ export async function GET(
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
   const { id } = await contexto.params
+  if (
+    !(await visitaComAcesso(
+      id,
+      resultado.acesso.empresaId,
+      resultado.acesso.usuarioId,
+      'ler',
+    ))
+  ) {
+    return Response.json({ erro: 'Laudo não encontrado.' }, { status: 404 })
+  }
   try {
     const comentarios = await listarComentarios(id, resultado.acesso.empresaId)
     return Response.json({ comentarios })
@@ -39,6 +50,16 @@ export async function POST(
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
   const { id } = await contexto.params
+  if (
+    !(await visitaComAcesso(
+      id,
+      resultado.acesso.empresaId,
+      resultado.acesso.usuarioId,
+      'ler',
+    ))
+  ) {
+    return Response.json({ erro: 'Laudo não encontrado.' }, { status: 404 })
+  }
 
   let corpo: unknown
   try {

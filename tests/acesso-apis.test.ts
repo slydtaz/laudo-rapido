@@ -207,6 +207,7 @@ beforeEach(async () => {
       clientId: '99999999-9999-4999-8999-999999999999',
       dados: { cliente: 'Padaria Central', tipo: 'HVAC', observacoes: 'Serviço concluído' },
       token: 'token-de-teste',
+      criadoPor: usuarioPermitido.id,
       capturadoEm: new Date('2026-11-19T10:00:00Z'),
     })
     .returning()

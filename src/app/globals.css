@@ -5120,3 +5120,287 @@
 }
 
 [data-motion='reduzido'] .dev-status i { animation: none !important; }
+
+/* Convite público de organização. */
+.convite-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 32px 18px;
+}
+
+.convite-card {
+  display: grid;
+  width: min(100%, 540px);
+  gap: 20px;
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(26rem 18rem at 0% 0%, var(--brand-soft), transparent 72%),
+    var(--surface);
+  box-shadow: var(--shadow-lift);
+}
+
+.convite-cabecalho {
+  display: grid;
+  gap: 8px;
+}
+
+.convite-card h1 {
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 850;
+  letter-spacing: -.05em;
+  line-height: 1.08;
+}
+
+.convite-texto {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.convite-texto strong {
+  color: var(--fg);
+  font-weight: 750;
+}
+
+.convite-acoes {
+  display: grid;
+  gap: 12px;
+}
+
+.convite-acoes .product-button-primary {
+  width: 100%;
+}
+
+.convite-login,
+.convite-nota {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.convite-login a {
+  color: var(--brand-strong);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.convite-erro {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--line));
+  border-radius: 9px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.convite-estado {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.convite-estado svg {
+  flex: 0 0 auto;
+  color: var(--brand-strong);
+}
+
+.convite-estado strong {
+  display: block;
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.convite-estado p {
+  margin-top: 3px;
+}
+
+@media (max-width: 520px) {
+  .convite-page { padding: 18px 12px; }
+  .convite-card { border-radius: 16px; gap: 16px; }
+}
+
+.product-status-warning {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+}
+
+.org-convite-resultado {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--action) 26%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--action) 7%, var(--surface-2));
+}
+
+.org-convite-resultado strong {
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.org-convite-resultado small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.org-convite-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.org-convite-link input {
+  min-width: 220px;
+  flex: 1;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 11px;
+}
+
+.org-convite-codigo {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.org-convite-codigo strong {
+  color: var(--brand-strong);
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.org-convite-erro {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--line));
+  border-radius: 9px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.org-convite-lista {
+  display: grid;
+  gap: 10px;
+}
+
+.org-convite-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+
+.org-convite-pessoa {
+  display: grid;
+  min-width: 180px;
+  flex: 1;
+  gap: 3px;
+}
+
+.org-convite-pessoa strong {
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.org-convite-pessoa small,
+.org-convite-prazo {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.org-convite-revogar {
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 10.5px;
+}
+
+.notificacoes-lista {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+}
+
+.notificacoes-lista li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 8px;
+  border-radius: 9px;
+}
+
+.notificacoes-lista li:hover {
+  background: var(--surface-2);
+}
+
+.notificacoes-lista-icone {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.notificacoes-lista-copia {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.notificacoes-lista-copia strong {
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.notificacoes-lista-copia small {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.notificacoes-lista time {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+

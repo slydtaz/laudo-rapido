@@ -122,8 +122,8 @@ export default function OrganizacaoConfiguracoes() {
             <h2>Identidade da organização</h2>
             <p>
               Dados usados no seletor de organização e nos convites. A logo e o e-mail de alertas
-              podem ser alterados por proprietário ou administrador; nome, convites e auditoria entram
-              com o backend de organizações.
+              podem ser alterados por proprietário ou administrador; convites e auditoria ficam nas
+              abas próprias.
             </p>
           </div>
           <span className="product-status product-status-muted">
@@ -189,7 +189,7 @@ export default function OrganizacaoConfiguracoes() {
           <div>
             <dt>Seu papel</dt>
             <dd>{PAPEL_ROTULO[papel]}</dd>
-            <small>{podeGerir ? 'Pode gerenciar pessoas e convites quando a API existir.' : 'Acesso de consulta e trabalho, sem gestão de pessoas.'}</small>
+            <small>{podeGerir ? 'Pode gerenciar pessoas, convites e alertas.' : 'Acesso de consulta e trabalho, sem gestão de pessoas.'}</small>
           </div>
         </dl>
 
@@ -292,7 +292,7 @@ export default function OrganizacaoConfiguracoes() {
             type="button"
             className="product-button"
             disabled
-            title="A saída de organização será habilitada com o backend de memberships."
+            title="A saída exige confirmação e período de carência; ainda não está habilitada."
           >
             Sair da organização
           </button>
@@ -306,7 +306,7 @@ export default function OrganizacaoConfiguracoes() {
             type="button"
             className="product-button product-button-danger"
             disabled
-            title="A exclusão de organização será habilitada com o backend de memberships."
+            title="A exclusão exige confirmação e período de carência; ainda não está habilitada."
           >
             Excluir organização
           </button>

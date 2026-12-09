@@ -11,7 +11,7 @@ import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-export default function FormularioLogin() {
+export default function FormularioLogin({ destino = '/' }: { destino?: string }) {
   const router = useRouter()
   const t = useT()
   const { avisar } = useToast()
@@ -46,7 +46,7 @@ export default function FormularioLogin() {
         },
         desfazer: (erroAnterior) => setErro(erroAnterior),
         aoSucesso: () => {
-          router.push('/')
+          router.push(destino)
           router.refresh()
         },
         aoErro: (falha) => {

@@ -5,24 +5,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import AbasAnimadas from '@/components/AbasAnimadas'
 import Icon, { type IconName } from '@/components/Icon'
-import { PAPEL_ROTULO, useOrganizacao, type PapelOrganizacao } from './OrganizacaoShell'
+import { useOrganizacao } from './OrganizacaoShell'
 
 type Filtro = 'tudo' | 'pessoas' | 'laudos'
 
-type Membro = {
+type EventoApi = {
   id: string
-  nome: string
-  email: string
-  papel: PapelOrganizacao
-  criadoEm: string | null
-}
-
-type Visita = {
-  id: string
-  status: 'rascunho' | 'sincronizada' | 'entregue'
-  dados?: { cliente?: string; tipo?: string }
-  capturadoEm?: string
-  criadoEm?: string | null
+  tipo: string
+  titulo: string
+  detalhe: string | null
+  atorId: string | null
+  entidadeId: string | null
+  criadoEm: string
 }
 
 type Evento = {
@@ -33,12 +27,6 @@ type Evento = {
   data: string
   icone: IconName
   href?: string
-}
-
-const STATUS_LAUDO: Record<Visita['status'], string> = {
-  rascunho: 'Rascunho editável',
-  sincronizada: 'Sincronizado',
-  entregue: 'Entregue somente leitura',
 }
 
 function formatarData(valor: string): string {
@@ -53,45 +41,28 @@ function formatarData(valor: string): string {
   })
 }
 
-function eventosDe(membros: Membro[], visitas: Visita[]): Evento[] {
-  const eventos: Evento[] = []
+function mapearEvento(evento: EventoApi): Evento {
+  const pessoa = evento.tipo.startsWith('convite') || evento.tipo.startsWith('membro')
+  const permissao = evento.tipo.startsWith('permissao')
 
-  for (const membro of membros) {
-    if (!membro.criadoEm) continue
-    eventos.push({
-      id: `pessoa-${membro.id}`,
-      tipo: 'pessoa',
-      titulo: `${membro.nome} entrou na organização`,
-      detalhe: `Papel inicial: ${PAPEL_ROTULO[membro.papel]}`,
-      data: membro.criadoEm,
-      icone: 'user-plus',
-      href: '/organizacao/pessoas',
-    })
+  return {
+    id: evento.id,
+    tipo: pessoa ? 'pessoa' : 'laudo',
+    titulo: evento.titulo,
+    detalhe: evento.detalhe ?? evento.tipo,
+    data: evento.criadoEm,
+    icone: pessoa ? 'user-plus' : permissao ? 'shield-check' : 'file-text',
+    href: pessoa
+      ? evento.tipo.startsWith('convite')
+        ? '/organizacao/convites'
+        : '/organizacao/pessoas'
+      : '/visitas',
   }
-
-  for (const visita of visitas) {
-    const data = visita.criadoEm || visita.capturadoEm
-    if (!data) continue
-    const cliente = visita.dados?.cliente?.trim() || 'Cliente não informado'
-    const tipo = visita.dados?.tipo?.trim() || 'Visita técnica'
-    eventos.push({
-      id: `laudo-${visita.id}`,
-      tipo: 'laudo',
-      titulo: `Laudo de ${cliente}`,
-      detalhe: `${tipo} · ${STATUS_LAUDO[visita.status]}`,
-      data,
-      icone: 'file-text',
-      href: '/visitas',
-    })
-  }
-
-  return eventos.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())
 }
 
 export default function OrganizacaoAtividade() {
   const { nome } = useOrganizacao()
-  const [membros, setMembros] = useState<Membro[]>([])
-  const [visitas, setVisitas] = useState<Visita[]>([])
+  const [eventos, setEventos] = useState<Evento[]>([])
   const [filtro, setFiltro] = useState<Filtro>('tudo')
   const [carregando, setCarregando] = useState(true)
   const [falhou, setFalhou] = useState(false)
@@ -100,15 +71,12 @@ export default function OrganizacaoAtividade() {
     setCarregando(true)
     setFalhou(false)
     try {
-      const [respostaMembros, respostaVisitas] = await Promise.all([
-        fetch('/api/v1/organizacao/membros'),
-        fetch('/api/v1/visitas'),
-      ])
-      if (!respostaMembros.ok || !respostaVisitas.ok) throw new Error('atividade indisponível')
-      const corpoMembros = (await respostaMembros.json()) as { membros?: Membro[] }
-      const corpoVisitas = (await respostaVisitas.json()) as { visitas?: Visita[] }
-      setMembros(Array.isArray(corpoMembros.membros) ? corpoMembros.membros : [])
-      setVisitas(Array.isArray(corpoVisitas.visitas) ? corpoVisitas.visitas : [])
+      const resposta = await fetch('/api/v1/organizacao/atividade?limite=120')
+      if (!resposta.ok) throw new Error('atividade indisponível')
+      const corpo = (await resposta.json()) as { eventos?: EventoApi[] }
+      setEventos(
+        Array.isArray(corpo.eventos) ? corpo.eventos.map(mapearEvento) : [],
+      )
     } catch {
       setFalhou(true)
     } finally {
@@ -120,7 +88,6 @@ export default function OrganizacaoAtividade() {
     void carregar()
   }, [carregar])
 
-  const eventos = useMemo(() => eventosDe(membros, visitas), [membros, visitas])
   const visiveis = useMemo(() => {
     if (filtro === 'tudo') return eventos
     const tipo = filtro === 'pessoas' ? 'pessoa' : 'laudo'
@@ -134,8 +101,8 @@ export default function OrganizacaoAtividade() {
           <div>
             <h2>Atividade de {nome}</h2>
             <p>
-              Eventos derivados dos registros atuais: entrada de pessoas e criação de laudos. A
-              trilha de auditoria completa entra com o backend de eventos.
+              Trilha append-only de convites, entradas, laudos e concessões registrados pelo
+              servidor.
             </p>
           </div>
           <button type="button" className="product-button" onClick={() => void carregar()} disabled={carregando}>
@@ -205,11 +172,10 @@ export default function OrganizacaoAtividade() {
       <aside className="product-notice" role="note">
         <span className="product-notice-icon"><Icon name="info" size={17} /></span>
         <div>
-          <strong>Isto não é a auditoria completa</strong>
+          <strong>Trilha da organização</strong>
           <p>
-            A lista acima é montada a partir de campos que já existem. Quem alterou papel, suspendeu
-            acesso ou editou um laudo ainda não fica registrado; isso exige a tabela de eventos e
-            entra na próxima fatia do backend.
+            Os eventos são gravados pelo servidor e não podem ser editados pela interface. A
+            exclusão de uma organização remove os eventos junto com os demais dados do espaço.
           </p>
         </div>
       </aside>

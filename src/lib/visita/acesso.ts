@@ -1,8 +1,8 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray, or, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '../db/client'
-import { visitas, type Visita } from '../db/schema'
+import { visitaPermissoes, visitas, type Visita } from '../db/schema'
 import { papelDoUsuario } from '../organizacao/service'
 
 /** Resposta padrão para requisições sem sessão válida nas rotas autenticadas. */
@@ -11,9 +11,6 @@ export const ERRO_SESSAO = { erro: 'Sessão inválida ou expirada.' }
 /**
  * RF-08: carrega uma visita somente quando ela pertence ao tenant da sessão.
  * `empresaId` vem sempre da sessão, nunca do corpo da requisição.
- *
- * Ponto único do gate de posse usado pelas rotas de mídia: qualquer ajuste
- * futuro (filtro de status, tipo de id) acontece aqui e vale para as duas.
  */
 export async function visitaDoTenant(
   id: string,
@@ -32,8 +29,9 @@ export async function visitaDoTenant(
 
 /**
  * Acesso por autor: proprietário/admin veem o tenant; autor vê o próprio
- * laudo; laudo de equipe entregue é legível por membros ativos. Edição
- * continua restrita a proprietário/admin/autor.
+ * laudo; concessão explícita libera leitura ou edição; laudo de equipe
+ * entregue é legível por membros ativos. Edição continua restrita a
+ * proprietário/admin/autor ou concessão de edição.
  */
 export async function visitaComAcesso(
   id: string,
@@ -53,9 +51,64 @@ export async function visitaComAcesso(
   if (!papel) return null
   if (papel === 'proprietario' || papel === 'admin') return visita
   if (visita.criadoPor === usuarioId) return visita
+
+  const [permissao] = await db
+    .select({ nivel: visitaPermissoes.nivel })
+    .from(visitaPermissoes)
+    .where(
+      and(
+        eq(visitaPermissoes.visitaId, id),
+        eq(visitaPermissoes.empresaId, empresaId),
+        eq(visitaPermissoes.usuarioId, usuarioId),
+      ),
+    )
+    .limit(1)
+  if (permissao) {
+    if (modo === 'ler') return visita
+    if (permissao.nivel === 'edicao') return visita
+  }
+
   if (modo === 'ler' && visita.escopo === 'equipe' && visita.status === 'entregue') {
     return visita
   }
   return null
 }
 
+/**
+ * Lista somente os laudos que o usuário pode ler: todos para gestores, e para
+ * os demais o próprio acervo, laudos de equipe entregues e concessões.
+ */
+export async function listarVisitasComAcesso(
+  empresaId: string,
+  usuarioId: string,
+): Promise<Visita[]> {
+  const papel = await papelDoUsuario(usuarioId, empresaId)
+  if (!papel) return []
+
+  if (papel === 'proprietario' || papel === 'admin') {
+    return db.select().from(visitas).where(eq(visitas.empresaId, empresaId))
+  }
+
+  const concessoes = await db
+    .select({ visitaId: visitaPermissoes.visitaId })
+    .from(visitaPermissoes)
+    .where(
+      and(
+        eq(visitaPermissoes.empresaId, empresaId),
+        eq(visitaPermissoes.usuarioId, usuarioId),
+      ),
+    )
+
+  const condicoes: SQL[] = [
+    eq(visitas.criadoPor, usuarioId),
+    and(eq(visitas.escopo, 'equipe'), eq(visitas.status, 'entregue'))!,
+  ]
+  if (concessoes.length > 0) {
+    condicoes.push(inArray(visitas.id, concessoes.map((item) => item.visitaId)))
+  }
+
+  return db
+    .select()
+    .from(visitas)
+    .where(and(eq(visitas.empresaId, empresaId), or(...condicoes)))
+}

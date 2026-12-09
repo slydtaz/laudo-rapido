@@ -4,6 +4,8 @@ import { and, eq } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
 import { modelosVisita, visitas, type Visita } from '../db/schema'
+import { registrarEvento } from '../organizacao/eventos'
+import { enfileirarAlertaLaudo } from './alertas'
 import { registrarVersao } from './historico'
 import type { CriarVisita } from './dto'
 
@@ -84,6 +86,15 @@ export async function criarVisita(
     .returning()
 
   await registrarVersao(visita, autorId)
+  await registrarEvento({
+    empresaId,
+    tipo: 'laudo.criado',
+    atorId: autorId ?? null,
+    entidadeId: visita.id,
+    titulo: `Laudo de ${typeof visita.dados.cliente === 'string' ? visita.dados.cliente : 'cliente'}`,
+    detalhe: `${typeof visita.dados.tipo === 'string' ? visita.dados.tipo : 'Visita técnica'} · ${visita.status}`,
+  })
+  await enfileirarAlertaLaudo(visita, 'criado')
   return visita
 }
 
@@ -113,5 +124,14 @@ export async function atualizarVisita(
     .where(and(eq(visitas.id, id), eq(visitas.empresaId, empresaId)))
     .returning()
   await registrarVersao(atualizada, autorId)
+  await registrarEvento({
+    empresaId,
+    tipo: 'laudo.atualizado',
+    atorId: autorId ?? null,
+    entidadeId: atualizada.id,
+    titulo: `Laudo de ${typeof atualizada.dados.cliente === 'string' ? atualizada.dados.cliente : 'cliente'} atualizado`,
+    detalhe: `${typeof atualizada.dados.tipo === 'string' ? atualizada.dados.tipo : 'Visita técnica'} · ${atualizada.status}`,
+  })
+  await enfileirarAlertaLaudo(atualizada, 'atualizado')
   return atualizada
 }

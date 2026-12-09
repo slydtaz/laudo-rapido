@@ -207,8 +207,8 @@ function DialogoMembro({
               <div><dt>Na organização desde</dt><dd>{formatarData(membro.criadoEm)}</dd></div>
             </dl>
             <p className="product-disabled-note">
-              Handle público, foto e edição de perfil chegam com o backend de memberships. O e-mail
-              não é usado como identificador público.
+              Foto e edição de perfil ficam em Conta. O e-mail não é usado como identificador
+              público.
             </p>
           </div>
         )}

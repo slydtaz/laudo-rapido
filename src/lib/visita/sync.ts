@@ -5,6 +5,8 @@ import { and, eq } from 'drizzle-orm'
 import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
 import type { VisitaLocal } from '../offline/queue'
+import { registrarEvento } from '../organizacao/eventos'
+import { enfileirarAlertaLaudo } from './alertas'
 import { registrarVersao } from './historico'
 import { validarModeloDaEmpresa } from './service'
 import {
@@ -68,6 +70,18 @@ export async function sincronizarLote(
 
       await salvarMidia(tx, inseridas[0].id, item)
       await registrarVersao(inseridas[0], autorId, tx)
+      await registrarEvento(
+        {
+          empresaId,
+          tipo: 'laudo.criado',
+          atorId: autorId ?? null,
+          entidadeId: inseridas[0].id,
+          titulo: `Laudo de ${typeof item.dados.cliente === 'string' ? item.dados.cliente : 'cliente'}`,
+          detalhe: `${typeof item.dados.tipo === 'string' ? item.dados.tipo : 'Visita técnica'} · sincronizada`,
+        },
+        tx,
+      )
+      await enfileirarAlertaLaudo(inseridas[0], 'criado', tx)
       return { criou: true, visitaId: inseridas[0].id, token }
     })
 

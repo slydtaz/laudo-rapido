@@ -135,6 +135,32 @@ export const visitasHistorico = pgTable('visitas_historico', {
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
+/** Concessões explícitas por laudo, além do autor e do tenant. */
+export const visitaPermissoes = pgTable(
+  'visita_permissoes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    visitaId: uuid('visita_id')
+      .notNull()
+      .references(() => visitas.id, { onDelete: 'cascade' }),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    nivel: text('nivel').notNull().default('leitura'),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('visita_permissoes_visita_usuario_unique').on(
+      tabela.visitaId,
+      tabela.usuarioId,
+    ),
+  ],
+)
+
 export const comentarios = pgTable('comentarios', {
   id: uuid('id').primaryKey().defaultRandom(),
   empresaId: uuid('empresa_id')
@@ -208,6 +234,89 @@ export const configuracaoApp = pgTable('configuracao_app', {
   chave: text('chave').primaryKey(),
   valor: jsonb('valor').$type<Configuracao>().notNull(),
   atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Convites de organização. O token bruto só existe na resposta da criação;
+ * o banco guarda o hash SHA-256. Convites por e-mail exigem que a conta
+ * autenticada use o mesmo e-mail; links e códigos são de uso controlado.
+ */
+export const convites = pgTable(
+  'convites',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    email: text('email'),
+    papel: text('papel').notNull().default('colaborador'),
+    canal: text('canal', { enum: ['email', 'link', 'codigo'] })
+      .notNull()
+      .default('email'),
+    tokenHash: text('token_hash').notNull(),
+    codigoHash: text('codigo_hash'),
+    mensagem: text('mensagem'),
+    status: text('status', {
+      enum: ['pendente', 'aceito', 'revogado', 'expirado'],
+    })
+      .notNull()
+      .default('pendente'),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, {
+      onDelete: 'set null',
+    }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+    expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
+    aceitoEm: timestamp('aceito_em', { mode: 'date' }),
+    aceitoPor: uuid('aceito_por').references(() => usuarios.id, {
+      onDelete: 'set null',
+    }),
+  },
+  (tabela) => [
+    uniqueIndex('convites_token_hash_unique').on(tabela.tokenHash),
+    uniqueIndex('convites_codigo_hash_unique').on(tabela.codigoHash),
+  ],
+)
+
+/**
+ * Trilha de atividade da organização. É append-only pela aplicação; eventos
+ * carregam o ator e um resumo legível, sem dados sensíveis no metadata.
+ */
+export const eventosOrganizacao = pgTable('eventos_organizacao', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  tipo: text('tipo').notNull(),
+  atorId: uuid('ator_id').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  entidadeId: uuid('entidade_id'),
+  titulo: text('titulo').notNull(),
+  detalhe: text('detalhe'),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>(),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Caixa de saída de e-mails transacionais. O provedor externo consome os
+ * registros pendentes; a aplicação nunca bloqueia a requisição no envio.
+ */
+export const emailsOutbox = pgTable('emails_outbox', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id').references(() => empresas.id, {
+    onDelete: 'cascade',
+  }),
+  destinatario: text('destinatario').notNull(),
+  assunto: text('assunto').notNull(),
+  corpo: text('corpo').notNull(),
+  tipo: text('tipo').notNull(),
+  status: text('status', { enum: ['pendente', 'enviado', 'falhou'] })
+    .notNull()
+    .default('pendente'),
+  tentativas: integer('tentativas').notNull().default(0),
+  ultimoErro: text('ultimo_erro'),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  enviadoEm: timestamp('enviado_em', { mode: 'date' }),
 })
 
 export type Empresa = typeof empresas.$inferSelect

@@ -1,13 +1,14 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { visitaDto } from '@/lib/visita/dto'
-import { criarVisita, criarVisitaSchema, listarVisitas, ModeloNaoEncontrado } from '@/lib/visita/service'
+import { listarVisitasComAcesso } from '@/lib/visita/acesso'
+import { criarVisita, criarVisitaSchema, ModeloNaoEncontrado } from '@/lib/visita/service'
 
 export async function GET(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
 
-  const visitas = await listarVisitas(acesso.empresaId)
+  const visitas = await listarVisitasComAcesso(acesso.empresaId, acesso.usuarioId)
   return Response.json({ visitas: visitas.map(visitaDto) })
 }
 

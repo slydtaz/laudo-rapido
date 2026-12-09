@@ -14,6 +14,50 @@ export type Acesso = { usuarioId: string; empresaId: string; email: string }
 /** Resposta padrão para sessão válida sem autorização. */
 export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 
+const METODOS_COM_MUTACAO = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Defesa CSRF para rotas autenticadas por cookie. Rejeita origem explícita
+ * diferente da origem da requisição e Fetch Metadata cross-site.
+ * Origin ausente é permitido para clientes nativos/legados que não dependem
+ * de cookies enviados automaticamente pelo navegador.
+ */
+export function origemDeMutacaoNaoConfiavel(req: Request): boolean {
+  if (!METODOS_COM_MUTACAO.has(req.method.toUpperCase())) return false
+  if (req.headers.get('sec-fetch-site')?.toLowerCase() === 'cross-site') return true
+
+  const origin = req.headers.get('origin')
+  if (!origin) return false
+
+  try {
+    return origin === 'null' || new URL(origin).origin !== new URL(req.url).origin
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Acesso por e-mail: a allowlist de acesso antecipado continua valendo, mas
+ * quem já tem vínculo ativo em uma organização pode entrar mesmo fora dela.
+ */
+export async function emailComAcesso(email: string): Promise<boolean> {
+  if (emailPermitido(email)) return true
+
+  const [linha] = await db
+    .select({ id: membrosOrganizacao.id })
+    .from(membrosOrganizacao)
+    .innerJoin(usuarios, eq(usuarios.id, membrosOrganizacao.usuarioId))
+    .where(
+      and(
+        eq(usuarios.email, email.trim().toLowerCase()),
+        eq(membrosOrganizacao.statusMembro, 'ativo'),
+      ),
+    )
+    .limit(1)
+
+  return Boolean(linha)
+}
+
 async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   // A sessão guarda `usuarioId` como texto; `usuarios.id` é uuid.
   const [usuario] = await db
@@ -45,13 +89,16 @@ async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
     membro?.statusMembro ??
     (usuario.empresaId === sessao.empresaId ? usuario.statusMembro : null)
 
-  // A sessão não é fonte de verdade para o tenant: ele deve continuar
-  // correspondendo ao vínculo atual do usuário no banco. Falha fechada.
-  if (
-    !statusEfetivo ||
-    statusEfetivo !== 'ativo' ||
-    !emailPermitido(usuario.email)
-  ) {
+  // A allowlist libera o acesso antecipado; um vínculo ativo na organização
+  // libera quem entrou por convite. Sessão com vínculo suspenso falha fechada.
+  const vinculoAtivo = membro?.statusMembro === 'ativo'
+  const donoLegado =
+    !membro &&
+    statusEfetivo === 'ativo' &&
+    usuario.empresaId === sessao.empresaId &&
+    emailPermitido(usuario.email)
+
+  if (!vinculoAtivo && !donoLegado) {
     return null
   }
 
@@ -78,6 +125,10 @@ export async function exigirAcesso(req: Request): Promise<Acesso | null> {
 export async function acessoOuErro(
   req: Request,
 ): Promise<{ acesso: Acesso } | { resposta: Response }> {
+  if (origemDeMutacaoNaoConfiavel(req)) {
+    return { resposta: Response.json({ erro: 'Origem não permitida.' }, { status: 403 }) }
+  }
+
   const sessao = await lerSessao(req)
   if (!sessao) {
     return { resposta: Response.json(ERRO_SESSAO, { status: 401 }) }

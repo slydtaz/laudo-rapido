@@ -10,7 +10,7 @@ import {
   TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES,
   TamanhoMidiaExcedido,
 } from '@/lib/storage/client'
-import { visitaDoTenant } from '@/lib/visita/acesso'
+import { visitaComAcesso } from '@/lib/visita/acesso'
 
 const fotoSchema = z.object({
   dataUrl: z.string().min(1),
@@ -23,7 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { acesso } = resultado
 
   const { id } = await params
-  if (!(await visitaDoTenant(id, acesso.empresaId))) {
+  if (!(await visitaComAcesso(id, acesso.empresaId, acesso.usuarioId, 'editar'))) {
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
   }
 

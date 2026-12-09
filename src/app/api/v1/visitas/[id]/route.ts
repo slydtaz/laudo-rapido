@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { moverVisitaParaPasta, PastaNaoEncontrada, SemPermissaoPasta } from '@/lib/pastas/service'
+import { visitaComAcesso } from '@/lib/visita/acesso'
 import { visitaDto } from '@/lib/visita/dto'
 import {
   atualizarVisita,
@@ -44,6 +45,16 @@ export async function PATCH(
   const dados = atualizarVisitaSchema.safeParse(corpo)
   if (!dados.success) {
     return Response.json({ erro: 'Dados da visita inválidos.' }, { status: 400 })
+  }
+
+  const acesso = await visitaComAcesso(
+    id,
+    resultado.acesso.empresaId,
+    resultado.acesso.usuarioId,
+    'editar',
+  )
+  if (!acesso) {
+    return Response.json({ erro: 'Laudo não encontrado.' }, { status: 404 })
   }
 
   try {
