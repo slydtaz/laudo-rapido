@@ -169,7 +169,7 @@ describe('navegação dos documentos legais em uma única página', () => {
 })
 
 describe('IDs dos controles responsivos', () => {
-  it('mantém IDs únicos nos menus desktop e mobile mesmo quando abertos', () => {
+  it('mantém IDs únicos nos menus de preferências e abre a folha mobile', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
       nome: 'Ana',
       empresa: 'Climatizar',
@@ -178,16 +178,21 @@ describe('IDs dos controles responsivos', () => {
       createElement(NavegacaoApp, null, createElement('div', null, 'Conteúdo')),
     ))
 
-    expect(container.querySelector('.app-sidebar-nav a[href="/"]')?.textContent).toContain('Dashboard')
-    const controles = [...container.querySelectorAll<HTMLElement>('[aria-controls^="app-menu-"]')]
+    expect(container.querySelector('.app-sidebar-nav a[href="/"]')?.textContent).toContain('Início')
+    const controles = [...container.querySelectorAll<HTMLElement>('.app-controls [aria-controls]')]
     const referencias = controles.map((controle) => controle.getAttribute('aria-controls'))
-    expect(controles).toHaveLength(6)
-    expect(new Set(referencias).size).toBe(6)
+    expect(controles).toHaveLength(3)
+    expect(new Set(referencias).size).toBe(3)
 
-    fireEvent.click(container.querySelector('[aria-controls="app-menu-mobile-tema"]') as HTMLElement)
-    const menus = [...container.querySelectorAll<HTMLElement>('[id^="app-menu-"]')]
-    const ids = menus.map((menu) => menu.id)
-    expect(menus).toHaveLength(2)
-    expect(new Set(ids).size).toBe(2)
+    fireEvent.click(controles[0] as HTMLElement)
+    const menus = [...container.querySelectorAll<HTMLElement>('.app-control-menu')]
+    expect(menus).toHaveLength(1)
+    expect(menus[0]?.id).toBe(referencias[0])
+
+    const botaoMais = container.querySelector<HTMLElement>('.app-mobile-nav .app-mais')
+    expect(botaoMais).toBeTruthy()
+    fireEvent.click(botaoMais as HTMLElement)
+    expect(container.querySelector('.app-sheet[role="dialog"]')).toBeTruthy()
+    expect(container.querySelectorAll('.app-sheet .app-sheet-opcao').length).toBeGreaterThan(0)
   })
 })

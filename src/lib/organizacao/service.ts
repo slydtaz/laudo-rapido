@@ -33,6 +33,13 @@ export class UltimoProprietario extends Error {
   }
 }
 
+export class AcaoExclusivaProprietario extends Error {
+  constructor() {
+    super('Somente um proprietário pode alterar outro proprietário ou promover alguém a proprietário.')
+    this.name = 'AcaoExclusivaProprietario'
+  }
+}
+
 export type MembroDto = {
   id: string
   nome: string
@@ -121,7 +128,7 @@ export async function atualizarMembro(
   atorId: string,
   input: { papel?: PapelMembro; prioridade?: PrioridadeMembro; statusMembro?: StatusMembro },
 ): Promise<MembroDto> {
-  await exigirGestor(atorId, empresaId)
+  const atorPapel = await exigirGestor(atorId, empresaId)
   const [atual] = await db
     .select()
     .from(usuarios)
@@ -129,10 +136,19 @@ export async function atualizarMembro(
     .limit(1)
   if (!atual) throw new MembroNaoEncontrado()
 
-  const novoPapel = input.papel ?? papelValido(atual.papel)
+  const papelAtual = papelValido(atual.papel)
+  const novoPapel = input.papel ?? papelAtual
   const novoStatus = input.statusMembro ?? statusValido(atual.statusMembro)
+
+  if (
+    atorPapel === 'admin' &&
+    (papelAtual === 'proprietario' || novoPapel === 'proprietario')
+  ) {
+    throw new AcaoExclusivaProprietario()
+  }
+
   const perdePropriedade =
-    papelValido(atual.papel) === 'proprietario' &&
+    papelAtual === 'proprietario' &&
     (novoPapel !== 'proprietario' || novoStatus !== 'ativo')
   if (perdePropriedade) {
     const proprietarios = await db

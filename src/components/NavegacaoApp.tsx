@@ -1,79 +1,227 @@
 'use client'
 
 import Link from 'next/link'
-import Icon, { type IconName } from '@/components/Icon'
-import AlertasDemo from '@/components/AlertasDemo'
 import { usePathname } from 'next/navigation'
 import {
+  useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
 
+import Icon, { type IconName } from '@/components/Icon'
+import NotificacoesMenu from '@/components/NotificacoesMenu'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/preferencias'
 import { useT } from '@/lib/i18n/useT'
 import { rotaMaisEspecifica } from '@/lib/navegacao/rota-ativa'
 
-type IconeNome = 'dashboard' | 'nova' | 'historico' | 'laudos' | 'organizacao' | 'configuracoes' | 'conta' | 'planos'
-type Controle = 'tema' | 'efeitos' | 'idioma'
-type PerfilMenu = { nome: string; empresa: string }
+type GrupoNav = 'trabalho' | 'organizacao' | 'conta'
 
-const ICONES: Record<IconeNome, IconName> = {
-  dashboard: 'layout-dashboard',
-  nova: 'plus',
-  historico: 'history',
-  laudos: 'file-text',
-  organizacao: 'users',
-  configuracoes: 'sliders-horizontal',
-  conta: 'user-round',
-  planos: 'layers-3',
+type ItemNav = {
+  href: string
+  rotulo: string
+  icone: IconName
+  grupo: GrupoNav
 }
 
-function Icone({ nome, tamanho = 17 }: { nome: IconeNome; tamanho?: number }) {
-  return <Icon name={ICONES[nome]} size={tamanho} />
-}
-
-function IconeControle({ nome }: { nome: Controle }) {
-  const icons: Record<Controle, IconName> = {
-    tema: 'moon',
-    efeitos: 'sparkles',
-    idioma: 'globe-2',
-  }
-  return <Icon name={icons[nome]} size={18} />
-}
+type PerfilMenu = { nome: string; empresa: string; email?: string }
 
 function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(Boolean).slice(0, 2)
   return partes.map((parte) => parte[0]?.toLocaleUpperCase('pt-BR') ?? '').join('') || 'LR'
 }
 
+function ControleMenu({
+  id,
+  label,
+  icone,
+  opcoes,
+  selecionado,
+  escolher,
+}: {
+  id: string
+  label: string
+  icone: IconName
+  opcoes: Array<{ value: string; label: string }>
+  selecionado: string
+  escolher: (valor: string) => void
+}) {
+  const [aberto, setAberto] = useState(false)
+  const menuId = `${id}-menu`
+  const raizRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!aberto) return
+    function aoClicarFora(evento: PointerEvent) {
+      const alvo = evento.target
+      if (alvo instanceof Element && !alvo.closest(`[data-controle="${id}"]`)) setAberto(false)
+    }
+    function aoTeclar(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') setAberto(false)
+    }
+    document.addEventListener('pointerdown', aoClicarFora)
+    document.addEventListener('keydown', aoTeclar)
+    return () => {
+      document.removeEventListener('pointerdown', aoClicarFora)
+      document.removeEventListener('keydown', aoTeclar)
+    }
+  }, [aberto, id])
+
+  return (
+    <div className="app-control" data-controle={id} ref={raizRef}>
+      <button
+        type="button"
+        className="app-control-button"
+        aria-label={label}
+        aria-haspopup="true"
+        aria-expanded={aberto}
+        aria-controls={menuId}
+        title={label}
+        onClick={() => setAberto((valor) => !valor)}
+      >
+        <Icon name={icone} size={18} />
+      </button>
+      {aberto && (
+        <div id={menuId} className="app-control-menu" role="group" aria-label={label}>
+          <p className="app-control-menu-title">{label}</p>
+          {opcoes.map((opcao) => {
+            const ativo = selecionado === opcao.value
+            return (
+              <button
+                type="button"
+                key={opcao.value}
+                className={ativo ? 'app-control-option is-selected' : 'app-control-option'}
+                aria-pressed={ativo}
+                onClick={() => {
+                  escolher(opcao.value)
+                  setAberto(false)
+                }}
+              >
+                <span>{opcao.label}</span>
+                {ativo && <span className="app-control-check"><Icon name="check" size={13} /></span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PreferenciasInline() {
+  const t = useT()
+  const { preferencias, atualizar } = usePreferencias()
+
+  const grupos: Array<{
+    id: string
+    label: string
+    opcoes: Array<{ value: string; label: string }>
+    selecionado: string
+    escolher: (valor: string) => void
+  }> = [
+    {
+      id: 'tema',
+      label: t('tema'),
+      opcoes: [
+        { value: 'claro', label: t('configTemaClaro') },
+        { value: 'escuro', label: t('configTemaEscuro') },
+        { value: 'sistema', label: t('configTemaSistema') },
+      ],
+      selecionado: preferencias.tema,
+      escolher: (valor) => atualizar({ tema: valor as Tema }),
+    },
+    {
+      id: 'efeitos',
+      label: t('efeitos'),
+      opcoes: [
+        { value: 'completo', label: t('configMovimentoCompleto') },
+        { value: 'reduzido', label: t('configMovimentoReduzido') },
+      ],
+      selecionado: preferencias.movimento,
+      escolher: (valor) => atualizar({ movimento: valor as Movimento }),
+    },
+    {
+      id: 'idioma',
+      label: t('idioma'),
+      opcoes: IDIOMAS.map((idioma) => ({ value: idioma.codigo, label: idioma.nome })),
+      selecionado: preferencias.idioma,
+      escolher: (valor) => atualizar({ idioma: valor as Idioma }),
+    },
+  ]
+
+  return (
+    <div className="app-sheet-preferencias">
+      <p className="app-sidebar-label">{t('navPreferencias')}</p>
+      {grupos.map((grupo) => (
+        <fieldset className="app-sheet-grupo" key={grupo.id}>
+          <legend>{grupo.label}</legend>
+          <div className="app-sheet-opcoes">
+            {grupo.opcoes.map((opcao) => (
+              <button
+                key={opcao.value}
+                type="button"
+                className={grupo.selecionado === opcao.value ? 'app-sheet-opcao is-selected' : 'app-sheet-opcao'}
+                aria-pressed={grupo.selecionado === opcao.value}
+                onClick={() => grupo.escolher(opcao.value)}
+              >
+                {opcao.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+  )
+}
+
 export default function NavegacaoApp({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const t = useT()
   const { preferencias, atualizar } = usePreferencias()
-  const [aberto, setAberto] = useState<Controle | null>(null)
   const [perfil, setPerfil] = useState<PerfilMenu | null>(null)
-  const shellRef = useRef<HTMLDivElement>(null)
+  const [seletorAberto, setSeletorAberto] = useState(false)
+  const [maisAberto, setMaisAberto] = useState(false)
+  const botaoMaisRef = useRef<HTMLButtonElement>(null)
+  const folhaRef = useRef<HTMLDivElement>(null)
+  const folhaId = useId()
 
-  const itens = useMemo(() => [
-    { href: '/', rotulo: t('dashboard'), icone: 'dashboard' as const, titulo: t('homeTitulo') },
-    { href: '/visitas/nova', rotulo: t('homeAcao'), icone: 'nova' as const, titulo: t('visitaTitulo') },
-    { href: '/visitas', rotulo: t('historicoHome'), icone: 'historico' as const, titulo: t('historicoTitulo') },
-    { href: '/laudos', rotulo: t('laudos'), icone: 'laudos' as const, titulo: t('laudos') },
-    { href: '/organizacao', rotulo: t('organizacao'), icone: 'organizacao' as const, titulo: t('organizacao') },
-    { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'configuracoes' as const, titulo: t('configTitulo') },
-    { href: '/conta', rotulo: t('contaTitulo'), icone: 'conta' as const, titulo: t('contaTitulo') },
-    { href: '/planos', rotulo: t('planos'), icone: 'planos' as const, titulo: t('planosTitulo') },
+  const itens = useMemo<ItemNav[]>(() => [
+    { href: '/', rotulo: t('navInicio'), icone: 'layout-dashboard', grupo: 'trabalho' },
+    { href: '/laudos', rotulo: t('laudos'), icone: 'file-text', grupo: 'trabalho' },
+    { href: '/modelos', rotulo: t('navModelos'), icone: 'blocks', grupo: 'trabalho' },
+    { href: '/compartilhados', rotulo: t('navCompartilhados'), icone: 'external-link', grupo: 'trabalho' },
+    { href: '/organizacao', rotulo: t('navVisaoGeral'), icone: 'layout-dashboard', grupo: 'organizacao' },
+    { href: '/organizacao/pessoas', rotulo: t('navPessoas'), icone: 'users', grupo: 'organizacao' },
+    { href: '/organizacao/convites', rotulo: t('navConvites'), icone: 'user-plus', grupo: 'organizacao' },
+    { href: '/organizacao/atividade', rotulo: t('navAtividade'), icone: 'clock-3', grupo: 'organizacao' },
+    { href: '/organizacao/papeis', rotulo: t('navPapeis'), icone: 'shield-check', grupo: 'organizacao' },
+    { href: '/organizacao/configuracoes', rotulo: t('configuracoes'), icone: 'sliders-horizontal', grupo: 'organizacao' },
+    { href: '/conta', rotulo: t('contaTitulo'), icone: 'user-round', grupo: 'conta' },
+    { href: '/conta/seguranca', rotulo: t('navSeguranca'), icone: 'shield-check', grupo: 'conta' },
+    { href: '/planos', rotulo: t('planos'), icone: 'layers-3', grupo: 'conta' },
   ], [t])
 
-  const rotaAtiva = rotaMaisEspecifica(pathname, itens.map((item) => item.href))
+  const rotas = useMemo(() => itens.map((item) => item.href), [itens])
+  const rotaAtiva = rotaMaisEspecifica(pathname, rotas)
   const itemAtivo = itens.find((item) => item.href === rotaAtiva)
-  const tituloAtual = pathname === '/' ? t('homeTitulo') : itemAtivo?.titulo ?? t('appNome')
+  const tituloAtual =
+    pathname === '/organizacoes'
+      ? t('navOrganizacoes')
+      : itemAtivo?.rotulo ?? t('appNome')
   const nomePerfil = perfil?.nome?.trim() || t('contaTitulo')
   const empresaPerfil = perfil?.empresa?.trim() || t('appNome')
+  const iniciaisEmpresa = iniciais(empresaPerfil)
+
+  const rotasPrimarias = useMemo(
+    () => ['/', '/laudos', '/compartilhados', '/organizacao'],
+    [],
+  )
+  const emRotaPrimaria = rotasPrimarias.includes(rotaAtiva ?? '')
+  const maisAtivo = !emRotaPrimaria
 
   useEffect(() => {
     const controller = new AbortController()
@@ -87,6 +235,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         setPerfil({
           nome: typeof dados.nome === 'string' ? dados.nome : '',
           empresa: typeof dados.empresa === 'string' ? dados.empresa : '',
+          email: typeof dados.email === 'string' ? dados.email : '',
         })
       })
       .catch(() => {
@@ -95,15 +244,50 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [])
 
+  const fecharFolha = useCallback(() => {
+    setMaisAberto(false)
+    botaoMaisRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    if (!maisAberto) return
+    const folha = folhaRef.current
+    const focaveis = folha?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    )
+    focaveis?.[0]?.focus()
+
+    function aoTeclar(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        evento.preventDefault()
+        fecharFolha()
+        return
+      }
+      if (evento.key !== 'Tab' || !focaveis || focaveis.length === 0) return
+      const primeiro = focaveis[0]
+      const ultimo = focaveis[focaveis.length - 1]
+      if (evento.shiftKey && document.activeElement === primeiro) {
+        evento.preventDefault()
+        ultimo.focus()
+      } else if (!evento.shiftKey && document.activeElement === ultimo) {
+        evento.preventDefault()
+        primeiro.focus()
+      }
+    }
+
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [maisAberto, fecharFolha])
+
   useEffect(() => {
     function aoClicarFora(evento: PointerEvent) {
       const alvo = evento.target
-      if (alvo instanceof Element && !alvo.closest('[data-app-controls]')) {
-        setAberto(null)
+      if (alvo instanceof Element && !alvo.closest('[data-seletor-organizacao]')) {
+        setSeletorAberto(false)
       }
     }
     function aoTeclar(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') setAberto(null)
+      if (evento.key === 'Escape') setSeletorAberto(false)
     }
     document.addEventListener('pointerdown', aoClicarFora)
     document.addEventListener('keydown', aoTeclar)
@@ -113,98 +297,26 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const temas: Array<{ value: Tema; label: string }> = [
-    { value: 'claro', label: t('configTemaClaro') },
-    { value: 'escuro', label: t('configTemaEscuro') },
-    { value: 'sistema', label: t('configTemaSistema') },
-  ]
-  const movimentos: Array<{ value: Movimento; label: string }> = [
-    { value: 'completo', label: t('configMovimentoCompleto') },
-    { value: 'reduzido', label: t('configMovimentoReduzido') },
+  const grupos: Array<{ id: GrupoNav; rotulo: string }> = [
+    { id: 'trabalho', rotulo: t('navTrabalho') },
+    { id: 'organizacao', rotulo: t('navOrganizacao') },
+    { id: 'conta', rotulo: t('navConta') },
   ]
 
-  function controles(instancia: 'mobile' | 'desktop') {
-    const grupos: Array<{
-      id: Controle
-      label: string
-      opcoes: Array<{ value: string; label: string }>
-      selecionado: string
-      escolher: (valor: string) => void
-    }> = [
-      {
-        id: 'tema',
-        label: t('tema'),
-        opcoes: temas,
-        selecionado: preferencias.tema,
-        escolher: (valor) => atualizar({ tema: valor as Tema }),
-      },
-      {
-        id: 'efeitos',
-        label: t('efeitos'),
-        opcoes: movimentos,
-        selecionado: preferencias.movimento,
-        escolher: (valor) => atualizar({ movimento: valor as Movimento }),
-      },
-      {
-        id: 'idioma',
-        label: t('idioma'),
-        opcoes: IDIOMAS.map((idioma) => ({ value: idioma.codigo, label: idioma.nome })),
-        selecionado: preferencias.idioma,
-        escolher: (valor) => atualizar({ idioma: valor as Idioma }),
-      },
-    ]
-
+  function linkNav(item: ItemNav, mobile = false) {
+    const ativo = rotaAtiva === item.href
     return (
-      <div className="app-controls" data-app-controls>
-        {grupos.map((grupo) => {
-          const expandido = aberto === grupo.id
-          const menuId = `app-menu-${instancia}-${grupo.id}`
-          return (
-            <div className="app-control" key={grupo.id}>
-              <button
-                type="button"
-                className="app-control-button"
-                aria-label={grupo.label}
-                aria-haspopup="true"
-                aria-expanded={expandido}
-                aria-controls={menuId}
-                title={grupo.label}
-                onClick={() => setAberto((atual) => atual === grupo.id ? null : grupo.id)}
-              >
-                <IconeControle nome={grupo.id} />
-              </button>
-              {expandido && (
-                <div
-                  id={menuId}
-                  className="app-control-menu"
-                  role="group"
-                  aria-label={grupo.label}
-                >
-                  <p className="app-control-menu-title">{grupo.label}</p>
-                  {grupo.opcoes.map((opcao) => {
-                    const selecionado = grupo.selecionado === opcao.value
-                    return (
-                      <button
-                        type="button"
-                        key={opcao.value}
-                        className={selecionado ? 'app-control-option is-selected' : 'app-control-option'}
-                        aria-pressed={selecionado}
-                        onClick={() => {
-                          grupo.escolher(opcao.value)
-                          setAberto(null)
-                        }}
-                      >
-                        <span>{opcao.label}</span>
-                        {selecionado && <span className="app-control-check"><Icon name="check" size={13} /></span>}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
+      <Link
+        key={item.href}
+        href={item.href}
+        className={ativo ? 'app-nav-link is-active' : 'app-nav-link'}
+        aria-current={ativo ? 'page' : undefined}
+        title={item.rotulo}
+        onClick={() => mobile && setMaisAberto(false)}
+      >
+        <Icon name={item.icone} size={17} />
+        <span>{item.rotulo}</span>
+      </Link>
     )
   }
 
@@ -227,66 +339,198 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     )
   }
 
-  function navegacao(mobile = false) {
-    const link = (item: (typeof itens)[number]) => {
-      const ativo = rotaAtiva === item.href
-      return (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={ativo ? 'app-nav-link is-active' : 'app-nav-link'}
-          aria-current={ativo ? 'page' : undefined}
-          title={item.rotulo}
-        >
-          <Icone nome={item.icone} />
-          <span>{item.rotulo}</span>
-        </Link>
-      )
-    }
-
+  function seletorOrganizacao(compacto = false) {
     return (
-      <nav className={mobile ? 'app-mobile-nav' : 'app-sidebar-nav'} aria-label={t('appNome')}>
-        {!mobile && <p className="app-sidebar-label">{t('homeEyebrow')}</p>}
-        {itens.slice(0, 4).map(link)}
-        {!mobile && <p className="app-sidebar-label app-sidebar-label-account">{t('organizacao')}</p>}
-        {itens.slice(4, 5).map(link)}
-        {!mobile && <p className="app-sidebar-label app-sidebar-label-account">{t('contaTitulo')}</p>}
-        {itens.slice(5).map(link)}
-      </nav>
+      <div className={compacto ? 'app-org is-compact' : 'app-org'} data-seletor-organizacao>
+        <button
+          type="button"
+          className="app-org-trigger"
+          aria-haspopup="true"
+          aria-expanded={seletorAberto}
+          aria-label={`${t('navOrganizacaoAtiva')}: ${empresaPerfil}`}
+          onClick={() => setSeletorAberto((valor) => !valor)}
+        >
+          <span className="app-org-avatar" aria-hidden="true">{iniciaisEmpresa}</span>
+          <span className="app-org-copy">
+            <small>{t('navOrganizacaoAtiva')}</small>
+            <strong>{empresaPerfil}</strong>
+          </span>
+          <Icon name="chevron-down" size={15} />
+        </button>
+
+        {seletorAberto && (
+          <div className="app-org-menu" role="group" aria-label={t('navOrganizacoes')}>
+            <div className="app-org-menu-atual">
+              <span className="app-org-avatar" aria-hidden="true">{iniciaisEmpresa}</span>
+              <span>
+                <strong>{empresaPerfil}</strong>
+                <small>{t('navOrganizacaoAtiva')}</small>
+              </span>
+              <span className="product-status">Atual</span>
+            </div>
+            <div className="app-org-menu-links">
+              <Link href="/organizacoes" onClick={() => setSeletorAberto(false)}>
+                <Icon name="layers-3" size={16} /> {t('navGerenciarOrganizacoes')}
+              </Link>
+              <Link href="/organizacao/pessoas" onClick={() => setSeletorAberto(false)}>
+                <Icon name="users" size={16} /> {t('navPessoas')}
+              </Link>
+              <Link href="/organizacao/configuracoes" onClick={() => setSeletorAberto(false)}>
+                <Icon name="sliders-horizontal" size={16} /> {t('configuracoes')}
+              </Link>
+            </div>
+            <p className="app-org-menu-nota">{t('navTrocaIndisponivel')}</p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const opcoesTema = [
+    { value: 'claro', label: t('configTemaClaro') },
+    { value: 'escuro', label: t('configTemaEscuro') },
+    { value: 'sistema', label: t('configTemaSistema') },
+  ]
+  const opcoesMovimento = [
+    { value: 'completo', label: t('configMovimentoCompleto') },
+    { value: 'reduzido', label: t('configMovimentoReduzido') },
+  ]
+
+  function controles() {
+    return (
+      <div className="app-controls">
+        <ControleMenu
+          id="tema"
+          label={t('tema')}
+          icone="moon"
+          opcoes={opcoesTema}
+          selecionado={preferencias.tema}
+          escolher={(valor) => atualizar({ tema: valor as Tema })}
+        />
+        <ControleMenu
+          id="efeitos"
+          label={t('efeitos')}
+          icone="sparkles"
+          opcoes={opcoesMovimento}
+          selecionado={preferencias.movimento}
+          escolher={(valor) => atualizar({ movimento: valor as Movimento })}
+        />
+        <ControleMenu
+          id="idioma"
+          label={t('idioma')}
+          icone="globe-2"
+          opcoes={IDIOMAS.map((idioma) => ({ value: idioma.codigo, label: idioma.nome }))}
+          selecionado={preferencias.idioma}
+          escolher={(valor) => atualizar({ idioma: valor as Idioma })}
+        />
+      </div>
     )
   }
 
   return (
-    <div className="app-shell" ref={shellRef}>
+    <div className="app-shell">
       <aside className="app-sidebar">
         {marca()}
-        {navegacao()}
+        {seletorOrganizacao()}
+        <Link href="/visitas/nova" className="app-sidebar-cta">
+          <Icon name="plus" size={16} />
+          <span>{t('navNovaVisita')}</span>
+        </Link>
+        <nav className="app-sidebar-nav" aria-label={t('appNome')}>
+          {grupos.map((grupo) => (
+            <div className="app-nav-group" key={grupo.id}>
+              <p className="app-sidebar-label">{grupo.rotulo}</p>
+              {itens.filter((item) => item.grupo === grupo.id).map((item) => linkNav(item))}
+            </div>
+          ))}
+        </nav>
         <Link href="/conta" className="app-sidebar-profile">
           <span className="app-profile-avatar">{iniciais(nomePerfil)}</span>
           <span className="app-profile-copy">
             <strong>{nomePerfil}</strong>
-            <small>{empresaPerfil}</small>
+            <small>{perfil?.email || empresaPerfil}</small>
           </span>
         </Link>
       </aside>
 
       <header className="app-mobile-header">
         {marca()}
-        <AlertasDemo inline />
-        {controles('mobile')}
+        {seletorOrganizacao(true)}
+        <NotificacoesMenu compacto />
       </header>
-      {navegacao(true)}
+
+      <nav className="app-mobile-nav" aria-label={t('appNome')}>
+        {itens.filter((item) => rotasPrimarias.includes(item.href)).map((item) => linkNav(item, true))}
+        <button
+          ref={botaoMaisRef}
+          type="button"
+          className={maisAtivo ? 'app-nav-link app-mais is-active' : 'app-nav-link app-mais'}
+          aria-expanded={maisAberto}
+          aria-controls={folhaId}
+          onClick={() => setMaisAberto(true)}
+        >
+          <Icon name="more-horizontal" size={17} />
+          <span>{t('navMais')}</span>
+        </button>
+      </nav>
+
+      {maisAberto && (
+        <div
+          className="app-sheet-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) fecharFolha()
+          }}
+        >
+          <section
+            id={folhaId}
+            ref={folhaRef}
+            className="app-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('navMais')}
+          >
+            <header className="app-sheet-cabecalho">
+              <div>
+                <strong>{t('navMais')}</strong>
+                <small>{empresaPerfil}</small>
+              </div>
+              <button type="button" className="app-control-button" aria-label="Fechar" onClick={fecharFolha}>
+                <Icon name="x" size={18} />
+              </button>
+            </header>
+
+            <div className="app-sheet-conteudo">
+              <Link href="/visitas/nova" className="app-sheet-cta" onClick={() => setMaisAberto(false)}>
+                <Icon name="plus" size={17} />
+                {t('navNovaVisita')}
+              </Link>
+
+              {grupos.map((grupo) => (
+                <div className="app-sheet-grupo-links" key={grupo.id}>
+                  <p className="app-sidebar-label">{grupo.rotulo}</p>
+                  {itens
+                    .filter((item) => item.grupo === grupo.id && !rotasPrimarias.includes(item.href))
+                    .map((item) => linkNav(item, true))}
+                </div>
+              ))}
+
+              <PreferenciasInline />
+            </div>
+          </section>
+        </div>
+      )}
 
       <div className="app-main">
         <header className="app-topbar">
           <div className="app-breadcrumb">
-            <span>{t('appNome')}</span>
+            <span className="app-breadcrumb-org">{empresaPerfil}</span>
             <span className="app-breadcrumb-separator" aria-hidden="true">/</span>
             <strong>{tituloAtual}</strong>
           </div>
           <div className="app-topbar-actions">
-            <AlertasDemo inline />
-            {controles('desktop')}
+            <NotificacoesMenu />
+            {controles()}
           </div>
         </header>
         <div className="app-page-content">{children}</div>

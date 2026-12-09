@@ -43,6 +43,8 @@ export type IconName =
   | 'crown'
   | 'paperclip'
   | 'pencil'
+  | 'chevron-down'
+  | 'bell'
 
 const ICONS: Record<IconName, ReactNode> = {
   'layout-dashboard': <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="11" width="7" height="10" rx="1.5" /><rect x="3" y="14" width="8" height="7" rx="1.5" /></>,
@@ -87,6 +89,8 @@ const ICONS: Record<IconName, ReactNode> = {
   crown: <><path d="m2 7 5 4 5-7 5 7 5-4-2 13H4L2 7Z" /><path d="M4 17h16" /></>,
   paperclip: <path d="m21.4 11.1-8.5 8.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />,
 pencil: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>,
+  'chevron-down': <path d="m6 9 6 6 6-6" />,
+  bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></>,
 }
 
 export default function Icon({

@@ -1,5 +1,5 @@
-import WorkspaceDesign from '@/components/WorkspaceDesign'
+import OrganizacaoVisaoGeral from '@/components/organizacao/OrganizacaoVisaoGeral'
 
 export default function OrganizacaoPage() {
-  return <WorkspaceDesign />
+  return <OrganizacaoVisaoGeral />
 }

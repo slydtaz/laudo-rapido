@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, usuarios } from '../src/lib/db/schema'
 import {
+  AcaoExclusivaProprietario,
   atualizarMembro,
   listarMembros,
   MembroNaoEncontrado,
@@ -77,6 +78,23 @@ describe('organização e RBAC básico', () => {
     await expect(
       atualizarMembro(dono.id, empresa.id, dono.id, { papel: 'colaborador' }),
     ).rejects.toBeInstanceOf(UltimoProprietario)
+  })
+
+  it('reserva a propriedade ao proprietário e bloqueia promoção por admin', async () => {
+    const { empresa, dono, admin, leitor } = await cenario()
+
+    await expect(
+      atualizarMembro(leitor.id, empresa.id, admin.id, { papel: 'proprietario' }),
+    ).rejects.toBeInstanceOf(AcaoExclusivaProprietario)
+
+    await expect(
+      atualizarMembro(dono.id, empresa.id, admin.id, { prioridade: 'baixa' }),
+    ).rejects.toBeInstanceOf(AcaoExclusivaProprietario)
+
+    const promovido = await atualizarMembro(leitor.id, empresa.id, dono.id, {
+      papel: 'proprietario',
+    })
+    expect(promovido.papel).toBe('proprietario')
   })
 
   it('não atualiza membro de outra empresa', async () => {

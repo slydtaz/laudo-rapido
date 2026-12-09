@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
 import {
+  AcaoExclusivaProprietario,
   atualizarMembro,
   MembroNaoEncontrado,
   PAPEIS,
@@ -53,7 +54,7 @@ export async function PATCH(
     )
     return Response.json({ membro })
   } catch (erro) {
-    if (erro instanceof SemPermissaoOrganizacao) {
+    if (erro instanceof SemPermissaoOrganizacao || erro instanceof AcaoExclusivaProprietario) {
       return Response.json({ erro: erro.message }, { status: 403 })
     }
     if (erro instanceof MembroNaoEncontrado) {
