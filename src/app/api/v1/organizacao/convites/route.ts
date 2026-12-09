@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
+import { origemPublica } from '@/lib/auth/email'
 import {
   CANAIS_CONVITE,
   ConviteInvalido,
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     const convite = await criarConvite(
       resultado.acesso.empresaId,
       resultado.acesso.usuarioId,
-      new URL(req.url).origin,
+      origemPublica(),
       dados.data,
     )
     return Response.json(convite, { status: 201 })

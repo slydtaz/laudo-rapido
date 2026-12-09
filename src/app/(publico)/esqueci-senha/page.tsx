@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 
+import BotaoCopiar from '@/components/BotaoCopiar'
 import { useToast } from '@/components/ToastProvider'
 import type { LinkDemo } from '@/lib/auth/email'
 import { useT } from '@/lib/i18n/useT'
@@ -34,7 +35,9 @@ export default function PaginaEsqueciSenha() {
 
         // A caixa demo não recebe e-mail como parâmetro: a resposta do POST
         // continua genérica e idêntica para qualquer endereço.
-        const caixa = await fetch('/api/v1/auth/demo-links').catch(() => null)
+        const caixa = await fetch(
+          `/api/v1/auth/demo-links?email=${encodeURIComponent(email)}`,
+        ).catch(() => null)
         if (caixa?.ok) {
           const corpo = (await caixa.json().catch(() => ({}))) as { links?: LinkDemo[] }
           setLinks(Array.isArray(corpo.links) ? corpo.links : [])
@@ -90,13 +93,38 @@ export default function PaginaEsqueciSenha() {
                 </p>
                 <p className="text-xs leading-relaxed text-muted">{t('esqueciDemoDica')}</p>
                 {linksRedefinicao.map((link) => (
-                  <Link
-                    key={link.token}
-                    href={link.link}
-                    className="link block min-h-11 break-all py-2"
-                  >
-                    {link.link}
-                  </Link>
+                  <div key={link.token} className="auth-email-demo">
+                    <div className="auth-email-demo-cabecalho">
+                      <div>
+                        <strong>{link.assunto}</strong>
+                        <small>{link.email}</small>
+                      </div>
+                    </div>
+                    <div className="auth-codigo">
+                      <div>
+                        <small>{t('verificarCodigoLabel')}</small>
+                        <strong>{link.codigo}</strong>
+                      </div>
+                      <BotaoCopiar
+                        valor={link.codigo}
+                        rotulo={t('verificarCopiarCodigo')}
+                        copiadoRotulo={t('verificarCopiado')}
+                        className="btn btn-soft"
+                      />
+                    </div>
+                    <div className="auth-email-demo-link">
+                      <code>{link.link}</code>
+                      <BotaoCopiar
+                        valor={link.link}
+                        rotulo={t('verificarCopiarLink')}
+                        copiadoRotulo={t('verificarCopiado')}
+                        className="btn btn-soft"
+                      />
+                    </div>
+                    <Link href={link.link} className="link inline-flex min-h-11 items-center">
+                      {t('redefinirTitulo')}
+                    </Link>
+                  </div>
                 ))}
               </>
             )}

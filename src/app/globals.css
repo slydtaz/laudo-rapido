@@ -8,6 +8,7 @@
   --fg: #1B1526;
   --muted: #5F5770;
   --line: #E5DDF2;
+  --line-strong: #8B7BA8;
   --brand: #7C3AED;
   --brand-strong: #6D28D9;
   --brand-soft: rgba(124, 58, 237, .12);
@@ -41,6 +42,7 @@
   --fg: #F5F2FA;
   --muted: #B8AEC9;
   --line: #312344;
+  --line-strong: #6B5A8C;
   --brand: #A78BFA;
   --brand-strong: #C4B5FD;
   --brand-soft: rgba(167, 139, 250, .14);
@@ -1593,7 +1595,7 @@
   .auth-page {
     position: relative;
     isolation: isolate;
-    animation: auth-page-enter 620ms cubic-bezier(.2,.8,.2,1) both;
+    animation: auth-page-enter 300ms cubic-bezier(.2,.8,.2,1) both;
   }
   .auth-page::before,
   .auth-page::after {
@@ -1631,14 +1633,14 @@
   }
   .auth-card {
     transform-origin: 50% 70%;
-    animation: auth-card-enter 720ms cubic-bezier(.18,.86,.24,1) 80ms both;
+    animation: auth-card-enter 340ms cubic-bezier(.18,.86,.24,1) 0ms both;
   }
   .auth-card form > div {
-    animation: auth-field-enter 520ms cubic-bezier(.22,1,.36,1) both;
+    animation: auth-field-enter 240ms cubic-bezier(.22,1,.36,1) both;
   }
-  .auth-card form > div:nth-child(1) { animation-delay: 140ms; }
-  .auth-card form > div:nth-child(2) { animation-delay: 200ms; }
-  .auth-card form > div:nth-child(3) { animation-delay: 260ms; }
+  .auth-card form > div:nth-child(1) { animation-delay: 40ms; }
+  .auth-card form > div:nth-child(2) { animation-delay: 70ms; }
+  .auth-card form > div:nth-child(3) { animation-delay: 100ms; }
   .auth-card .input {
     transition: border-color 180ms ease, box-shadow 220ms ease, background-color 180ms ease;
   }
@@ -4130,7 +4132,7 @@
   .org-vazio .product-button { margin-top: 6px; }
   .org-vazio-compacto { padding: 18px 8px; }
 
-  .org-skeleton { display: grid; gap: 10px; padding: 6px 0; }
+  .org-skeleton { display: grid; gap: 10px; padding: 6px 0; min-height: 220px; }
   .org-skeleton-linha { height: 16px; }
   .org-skeleton-bloco { height: 130px; }
 
@@ -4308,7 +4310,10 @@
   left: 0;
   width: var(--lr-tab-w, calc((100% - 8px - (var(--lr-tab-count, 3) - 1) * 4px) / var(--lr-tab-count, 3)));
   height: var(--lr-tab-h, calc(100% - 8px));
-  transform: translate(var(--lr-tab-x, 0px), var(--lr-tab-y, 4px));
+  transform: translate(
+    var(--lr-tab-x, calc(var(--lr-tab-index, 0) * (100% + 4px))),
+    var(--lr-tab-y, 4px)
+  );
 }
 
 @media (max-width: 860px) {
@@ -4323,7 +4328,7 @@
 @media (max-width: 760px) {
   .org-abas {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     overflow: visible;
   }
   .org-abas .lr-tab-link {
@@ -5280,6 +5285,11 @@
 }
 
 .org-convite-codigo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   color: var(--muted);
   font-size: 11px;
 }
@@ -5401,6 +5411,367 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* Caixa de e-mail de demonstração e código copiável. */
+.auth-email-demo {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--brand-soft) 55%, var(--surface-2));
+}
+
+.auth-email-demo-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auth-email-demo-cabecalho strong {
+  display: block;
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.auth-email-demo-cabecalho small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.auth-codigo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--brand) 38%, var(--line));
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.auth-codigo small {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.auth-codigo strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--brand-strong);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: 7px;
+  line-height: 1;
+}
+
+.auth-codigo-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: 6px;
+  text-align: center;
+}
+
+.auth-email-demo-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-email-demo-link code {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Banner global de estado do banco e sincronização offline. */
+.db-banner {
+  position: fixed;
+  z-index: 90;
+  bottom: 18px;
+  left: 50%;
+  display: flex;
+  width: min(calc(100% - 24px), 760px);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  transform: translateX(-50%);
+  animation: db-banner-in 240ms ease-out;
+}
+
+.db-banner.is-offline {
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--line));
+  background: color-mix(in srgb, var(--danger-soft) 55%, var(--surface));
+}
+
+.db-banner.is-online {
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--line));
+  background: color-mix(in srgb, var(--brand-soft) 45%, var(--surface));
+}
+
+.db-banner-icone {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--danger);
+}
+
+.db-banner.is-online .db-banner-icone {
+  color: var(--brand-strong);
+}
+
+.db-banner-copia {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.db-banner-copia strong {
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.db-banner-copia small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.db-banner-acao {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--line));
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--danger);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 34px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.db-banner-acao:hover {
+  background: var(--danger-soft);
+}
+
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+@keyframes db-banner-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 560px) {
+  .db-banner {
+    bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .db-banner-copia small { font-size: 10px; }
+  .db-banner-acao { width: 100%; text-align: center; }
+}
+
+[data-motion='reduzido'] .db-banner {
+  animation: none !important;
+}
+
+/* O banner do banco fica acima dos toasts; os toasts sobem para não colidir. */
+.toast-stack {
+  z-index: 100;
+}
+
+body:has(.db-banner) .toast-stack {
+  bottom: 96px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after,
+  .db-banner,
+  .auth-page,
+  .auth-card,
+  .auth-card form > div {
+    animation: none !important;
+  }
+  .lr-tabs-indicator {
+    transition: none !important;
+  }
+}
+
+/* Acessibilidade e robustez de layout. */
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 14px;
+  border-radius: 0 0 10px 10px;
+  background: var(--brand-deep);
+  color: var(--on-deep);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: top 150ms ease;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+.app-sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.auth-page {
+  overflow-x: clip;
+}
+
+.input:not(:focus),
+.org-campo input:not(:focus),
+.org-campo select:not(:focus),
+.org-campo textarea:not(:focus) {
+  border-color: var(--line-strong);
+}
+
+@media (max-width: 400px) {
+  .app-mobile-nav .app-nav-link {
+    font-size: 9.5px;
+  }
+}
+
+
+/* Propostas de mudança (pull request interno). */
+.org-proposta-form {
+  display: grid;
+  gap: 13px;
+  margin-top: 14px;
+}
+
+.org-proposta-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.org-proposta-lista {
+  display: grid;
+  gap: 10px;
+}
+
+.org-proposta-item {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.org-proposta-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.org-proposta-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.org-proposta-dados {
+  display: grid;
+  gap: 3px;
+}
+
+.org-proposta-dados strong {
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.org-proposta-dados small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.org-proposta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.org-proposta-acoes .product-button {
+  min-height: 34px;
+  padding-inline: 12px;
+  font-size: 10.5px;
+}
+
+.org-proposta-motivo {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .org-proposta-grade { grid-template-columns: minmax(0, 1fr); }
+  .org-proposta-acoes .product-button { width: 100%; }
+}
+
+
+
 
 
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { acessoOuErro } from '@/lib/auth/acesso'
+import { acessoOuErro, origemDeMutacaoNaoConfiavel } from '@/lib/auth/acesso'
 import { definirCookieSessao } from '@/lib/auth/cookie'
 import { criarSessao, lerSessao } from '@/lib/auth/session'
 import {
@@ -22,6 +22,10 @@ export async function POST(
   req: Request,
   contexto: { params: Promise<{ token: string }> },
 ) {
+  if (origemDeMutacaoNaoConfiavel(req)) {
+    return Response.json({ erro: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const { token } = await contexto.params
 
   let corpo: unknown

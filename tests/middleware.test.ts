@@ -11,13 +11,16 @@ function req(caminho: string) {
 const LIBERADAS = [
   '/login',
   '/em-desenvolvimento',
+  '/manutencao',
   '/offline',
   '/esqueci-senha',
   '/redefinir-senha',
   '/verificar-email',
   '/convite',
   '/api/health',
+  '/api/cron',
   '/api/v1/convites',
+  '/api/v1/auth/demo-links',
   '/api/v1/auth/login',
   '/api/v1/auth/verificar',
   '/api/v1/auth/verificar/reenviar',
@@ -65,12 +68,12 @@ describe('middleware do gate de produção', () => {
     }
   })
 
-  it('devolve 403 JSON para API protegida sem cookie', async () => {
+  it('devolve 401 JSON para API protegida sem cookie', async () => {
     for (const caminho of ['/api/v1/visitas', '/api/v1/conta', '/api/v1/sessao']) {
       const resposta = middleware(req(caminho))
-      expect(resposta.status, caminho).toBe(403)
+      expect(resposta.status, caminho).toBe(401)
       expect(await resposta.json(), caminho).toEqual({
-        erro: 'Aplicativo em desenvolvimento.',
+        erro: 'Sessão inválida ou expirada.',
       })
     }
   })

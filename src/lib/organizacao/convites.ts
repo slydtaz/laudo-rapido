@@ -1,8 +1,9 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray } from 'drizzle-orm'
 
 import { hashSenha } from '../auth/password'
+import { hashCodigo } from '../auth/tokens'
 import { db } from '../db/client'
 import {
   convites,
@@ -115,6 +116,17 @@ function statusEfetivo(linha: {
   return 'pendente'
 }
 
+function eConflitoDeUnicidade(erro: unknown): boolean {
+  let atual: unknown = erro
+  const vistos = new Set<unknown>()
+  while (typeof atual === 'object' && atual !== null && !vistos.has(atual)) {
+    vistos.add(atual)
+    if ('code' in atual && atual.code === '23505') return true
+    atual = 'cause' in atual ? atual.cause : undefined
+  }
+  return false
+}
+
 function mascararEmail(email: string): string {
   const [local, dominio] = email.split('@')
   if (!dominio) return '***'
@@ -216,7 +228,7 @@ export async function criarConvite(
         and(
           eq(membrosOrganizacao.empresaId, empresaId),
           eq(usuarios.email, email),
-          eq(membrosOrganizacao.statusMembro, 'ativo'),
+          inArray(membrosOrganizacao.statusMembro, ['ativo', 'suspenso']),
         ),
       )
       .limit(1)
@@ -230,6 +242,7 @@ export async function criarConvite(
           eq(convites.empresaId, empresaId),
           eq(convites.email, email),
           eq(convites.status, 'pendente'),
+          gt(convites.expiraEm, new Date()),
         ),
       )
       .limit(1)
@@ -239,58 +252,79 @@ export async function criarConvite(
   }
 
   const token = randomBytes(32).toString('base64url')
-  const codigo = input.canal === 'codigo' ? gerarCodigo() : null
+  let codigo = input.canal === 'codigo' ? gerarCodigo() : null
+  if (codigo) {
+    // O índice de código é global; evita colisão antes de tentar o insert.
+    for (let tentativa = 0; tentativa < 5; tentativa += 1) {
+      const [existente] = await db
+        .select({ id: convites.id })
+        .from(convites)
+        .where(eq(convites.codigoHash, hashCodigo(codigo!)))
+        .limit(1)
+      if (!existente) break
+      codigo = gerarCodigo()
+    }
+  }
   const expiraEm = new Date(Date.now() + VALIDADE_DIAS * 24 * 60 * 60 * 1000)
-
-  const [criado] = await db
-    .insert(convites)
-    .values({
-      empresaId,
-      email,
-      papel: input.papel,
-      canal: input.canal,
-      tokenHash: hashToken(token),
-      codigoHash: codigo ? hashToken(codigo) : null,
-      mensagem,
-      expiraEm,
-      criadoPor: atorId,
-    })
-    .returning()
-
   const link = `${origem.replace(/\/$/, '')}/convite/${token}`
 
-  await registrarEvento({
-    empresaId,
-    tipo: 'convite.criado',
-    atorId,
-    entidadeId: criado.id,
-    titulo: email ? `Convite para ${email}` : 'Convite por link criado',
-    detalhe: `Papel inicial: ${input.papel}`,
-  })
+  const criado = await db.transaction(async (tx) => {
+    const [linha] = await tx
+      .insert(convites)
+      .values({
+        empresaId,
+        email,
+        papel: input.papel,
+        canal: input.canal,
+        tokenHash: hashToken(token),
+        codigoHash: codigo ? hashCodigo(codigo) : null,
+        mensagem,
+        expiraEm,
+        criadoPor: atorId,
+      })
+      .returning()
 
-  if (email) {
-    const [empresa] = await db
-      .select({ nome: empresas.nome })
-      .from(empresas)
-      .where(eq(empresas.id, empresaId))
-      .limit(1)
-    await enfileirarEmail({
-      empresaId,
-      destinatario: email,
-      assunto: `Convite para ${empresa?.nome ?? 'a organização'}`,
-      corpo: [
-        `Você foi convidado para participar de ${empresa?.nome ?? 'uma organização'} no LaudoRápido.`,
-        `Papel inicial: ${input.papel}.`,
-        mensagem ? `Mensagem: ${mensagem}` : '',
-        `Aceite pelo link: ${link}`,
-        codigo ? `Código: ${codigo}` : '',
-        `O convite expira em ${VALIDADE_DIAS} dias.`,
-      ]
-        .filter(Boolean)
-        .join('\n'),
-      tipo: 'convite',
-    })
-  }
+    await registrarEvento(
+      {
+        empresaId,
+        tipo: 'convite.criado',
+        atorId,
+        entidadeId: linha.id,
+        titulo: email ? `Convite para ${email}` : 'Convite por link criado',
+        detalhe: `Papel inicial: ${input.papel}`,
+      },
+      tx,
+    )
+
+    if (email) {
+      const [empresa] = await tx
+        .select({ nome: empresas.nome })
+        .from(empresas)
+        .where(eq(empresas.id, empresaId))
+        .limit(1)
+      await enfileirarEmail(
+        {
+          empresaId,
+          destinatario: email,
+          assunto: `Convite para ${empresa?.nome ?? 'a organização'}`,
+          corpo: [
+            `Você foi convidado para participar de ${empresa?.nome ?? 'uma organização'} no LaudoRápido.`,
+            `Papel inicial: ${input.papel}.`,
+            mensagem ? `Mensagem: ${mensagem}` : '',
+            `Aceite pelo link: ${link}`,
+            codigo ? `Código: ${codigo}` : '',
+            `O convite expira em ${VALIDADE_DIAS} dias.`,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+          tipo: 'convite',
+        },
+        tx,
+      )
+    }
+
+    return linha
+  })
 
   return { convite: conviteDto(criado), token, codigo, link }
 }
@@ -329,28 +363,33 @@ export async function revogarConvite(
 ): Promise<void> {
   await exigirGestor(atorId, empresaId)
 
-  const [revogado] = await db
-    .update(convites)
-    .set({ status: 'revogado' })
-    .where(
-      and(
-        eq(convites.id, id),
-        eq(convites.empresaId, empresaId),
-        eq(convites.status, 'pendente'),
-      ),
+  await db.transaction(async (tx) => {
+    const [revogado] = await tx
+      .update(convites)
+      .set({ status: 'revogado' })
+      .where(
+        and(
+          eq(convites.id, id),
+          eq(convites.empresaId, empresaId),
+          eq(convites.status, 'pendente'),
+        ),
+      )
+      .returning({ id: convites.id, email: convites.email })
+
+    if (!revogado) throw new ConviteNaoEncontrado()
+
+    await registrarEvento(
+      {
+        empresaId,
+        tipo: 'convite.revogado',
+        atorId,
+        entidadeId: id,
+        titulo: revogado.email
+          ? `Convite para ${revogado.email} revogado`
+          : 'Convite por link revogado',
+      },
+      tx,
     )
-    .returning({ id: convites.id, email: convites.email })
-
-  if (!revogado) throw new ConviteNaoEncontrado()
-
-  await registrarEvento({
-    empresaId,
-    tipo: 'convite.revogado',
-    atorId,
-    entidadeId: id,
-    titulo: revogado.email
-      ? `Convite para ${revogado.email} revogado`
-      : 'Convite por link revogado',
   })
 }
 
@@ -402,15 +441,26 @@ async function confirmarAceite(
   conviteId: string,
   empresaId: string,
   usuarioId: string,
+  usuarioEmail: string,
   papel: PapelConvite,
-): Promise<void> {
-  const [usuario] = await db
-    .select({ email: usuarios.email })
-    .from(usuarios)
-    .where(eq(usuarios.id, usuarioId))
-    .limit(1)
+): Promise<PapelConvite> {
+  return db.transaction(async (tx) => {
+    // Reivindicar o convite primeiro serializa aceites concorrentes: só a
+    // transação que encontrar status 'pendente' cria o vínculo.
+    const [reivindicado] = await tx
+      .update(convites)
+      .set({ status: 'aceito', aceitoEm: new Date(), aceitoPor: usuarioId })
+      .where(
+        and(
+          eq(convites.id, conviteId),
+          eq(convites.status, 'pendente'),
+          gt(convites.expiraEm, new Date()),
+        ),
+      )
+      .returning({ id: convites.id })
 
-  await db.transaction(async (tx) => {
+    if (!reivindicado) throw new ConviteInvalido('Convite inválido ou expirado.')
+
     const [existente] = await tx
       .select({ papel: membrosOrganizacao.papel })
       .from(membrosOrganizacao)
@@ -422,53 +472,44 @@ async function confirmarAceite(
       )
       .limit(1)
 
-    if (existente) {
-      const ordem: Record<string, number> = {
-        leitor: 0,
-        colaborador: 1,
-        admin: 2,
-        proprietario: 3,
-      }
-      const papelFinal =
-        (ordem[existente.papel] ?? 0) > (ordem[papel] ?? 0)
-          ? existente.papel
-          : papel
+    const ordem: Record<string, number> = {
+      leitor: 0,
+      colaborador: 1,
+      admin: 2,
+      proprietario: 3,
+    }
+    const papelFinal =
+      existente && (ordem[existente.papel] ?? 0) > (ordem[papel] ?? 0)
+        ? (existente.papel as PapelConvite)
+        : papel
 
-      await tx
-        .update(membrosOrganizacao)
-        .set({
-          statusMembro: 'ativo',
-          papel: papelFinal,
-        })
-        .where(
-          and(
-            eq(membrosOrganizacao.empresaId, empresaId),
-            eq(membrosOrganizacao.usuarioId, usuarioId),
-          ),
-        )
-    } else {
-      await tx.insert(membrosOrganizacao).values({
+    await tx
+      .insert(membrosOrganizacao)
+      .values({
         empresaId,
         usuarioId,
-        papel,
+        papel: papelFinal,
         prioridade: 'media',
         statusMembro: 'ativo',
       })
-    }
+      .onConflictDoUpdate({
+        target: [membrosOrganizacao.empresaId, membrosOrganizacao.usuarioId],
+        set: { statusMembro: 'ativo', papel: papelFinal },
+      })
 
-    await tx
-      .update(convites)
-      .set({ status: 'aceito', aceitoEm: new Date(), aceitoPor: usuarioId })
-      .where(eq(convites.id, conviteId))
-  })
+    await registrarEvento(
+      {
+        empresaId,
+        tipo: 'convite.aceito',
+        atorId: usuarioId,
+        entidadeId: conviteId,
+        titulo: `${usuarioEmail} entrou na organização`,
+        detalhe: `Papel inicial: ${papelFinal}`,
+      },
+      tx,
+    )
 
-  await registrarEvento({
-    empresaId,
-    tipo: 'convite.aceito',
-    atorId: usuarioId,
-    entidadeId: conviteId,
-    titulo: `${usuario?.email ?? 'Pessoa'} entrou na organização`,
-    detalhe: `Papel inicial: ${papel}`,
+    return papelFinal
   })
 }
 
@@ -486,17 +527,58 @@ export async function aceitarConvite(
     .limit(1)
   if (!usuario) throw new ConviteInvalido('Conta não encontrada.')
 
-  if (convite.email && convite.email !== usuario.email.toLowerCase()) {
+  if (convite.email && normalizarEmail(convite.email) !== normalizarEmail(usuario.email)) {
     throw new ConviteEmailDivergente()
   }
 
-  await confirmarAceite(
+  const papelFinal = await confirmarAceite(
     convite.id,
     convite.empresaId,
     usuarioId,
+    usuario.email,
     papelValido(convite.papel),
   )
-  return { empresaId: convite.empresaId, papel: papelValido(convite.papel) }
+  return { empresaId: convite.empresaId, papel: papelFinal }
+}
+
+/** Aceita um convite pelo código curto, exigindo uma conta autenticada. */
+export async function aceitarConvitePorCodigo(
+  codigo: string,
+  usuarioId: string,
+): Promise<{ empresaId: string; papel: PapelConvite }> {
+  if (!/^[A-Z2-9]{6}$/.test(codigo)) {
+    throw new ConviteInvalido('Código inválido ou expirado.')
+  }
+
+  const [convite] = await db
+    .select()
+    .from(convites)
+    .where(
+      and(
+        eq(convites.codigoHash, hashCodigo(codigo)),
+        eq(convites.status, 'pendente'),
+        eq(convites.canal, 'codigo'),
+        gt(convites.expiraEm, new Date()),
+      ),
+    )
+    .limit(1)
+  if (!convite) throw new ConviteInvalido('Código inválido ou expirado.')
+
+  const [usuario] = await db
+    .select({ email: usuarios.email })
+    .from(usuarios)
+    .where(eq(usuarios.id, usuarioId))
+    .limit(1)
+  if (!usuario) throw new ConviteInvalido('Conta não encontrada.')
+
+  const papelFinal = await confirmarAceite(
+    convite.id,
+    convite.empresaId,
+    usuarioId,
+    usuario.email,
+    papelValido(convite.papel),
+  )
+  return { empresaId: convite.empresaId, papel: papelFinal }
 }
 
 export async function aceitarConviteCriandoConta(
@@ -527,45 +609,68 @@ export async function aceitarConviteCriandoConta(
   const senhaHash = await hashSenha(input.senha)
   const papel = papelValido(convite.papel)
 
-  const usuarioId = await db.transaction(async (tx) => {
-    const [usuario] = await tx
-      .insert(usuarios)
-      .values({
+  let usuarioId: string
+  try {
+    usuarioId = await db.transaction(async (tx) => {
+      const [reivindicado] = await tx
+        .update(convites)
+        .set({ status: 'aceito', aceitoEm: new Date() })
+        .where(
+          and(
+            eq(convites.id, convite.id),
+            eq(convites.status, 'pendente'),
+            gt(convites.expiraEm, new Date()),
+          ),
+        )
+        .returning({ id: convites.id })
+
+      if (!reivindicado) throw new ConviteInvalido('Convite inválido ou expirado.')
+
+      const [usuario] = await tx
+        .insert(usuarios)
+        .values({
+          empresaId: convite.empresaId,
+          email: convite.email!,
+          nome,
+          senhaHash,
+          emailVerificadoEm: new Date(),
+          papel,
+          prioridade: 'media',
+          statusMembro: 'ativo',
+        })
+        .returning({ id: usuarios.id })
+
+      await tx.insert(membrosOrganizacao).values({
         empresaId: convite.empresaId,
-        email: convite.email!,
-        nome,
-        senhaHash,
-        emailVerificadoEm: new Date(),
+        usuarioId: usuario.id,
         papel,
         prioridade: 'media',
         statusMembro: 'ativo',
       })
-      .returning({ id: usuarios.id })
 
-    await tx.insert(membrosOrganizacao).values({
-      empresaId: convite.empresaId,
-      usuarioId: usuario.id,
-      papel,
-      prioridade: 'media',
-      statusMembro: 'ativo',
+      await tx
+        .update(convites)
+        .set({ aceitoPor: usuario.id })
+        .where(eq(convites.id, convite.id))
+
+      await registrarEvento(
+        {
+          empresaId: convite.empresaId,
+          tipo: 'convite.aceito',
+          atorId: usuario.id,
+          entidadeId: convite.id,
+          titulo: `${nome} entrou na organização`,
+          detalhe: `Papel inicial: ${papel}`,
+        },
+        tx,
+      )
+
+      return usuario.id
     })
-
-    await tx
-      .update(convites)
-      .set({ status: 'aceito', aceitoEm: new Date(), aceitoPor: usuario.id })
-      .where(eq(convites.id, convite.id))
-
-    return usuario.id
-  })
-
-  await registrarEvento({
-    empresaId: convite.empresaId,
-    tipo: 'convite.aceito',
-    atorId: usuarioId,
-    entidadeId: convite.id,
-    titulo: `${nome} entrou na organização`,
-    detalhe: `Papel inicial: ${papel}`,
-  })
+  } catch (erro) {
+    if (eConflitoDeUnicidade(erro)) throw new ConviteRequerLogin()
+    throw erro
+  }
 
   return { usuarioId, empresaId: convite.empresaId, papel }
 }

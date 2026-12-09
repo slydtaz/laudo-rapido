@@ -13,6 +13,7 @@ import {
 import {
   aceitarConvite,
   aceitarConviteCriandoConta,
+  aceitarConvitePorCodigo,
   convitePorToken,
   ConviteEmailDivergente,
   ConviteInvalido,
@@ -27,6 +28,7 @@ let empresaId = ''
 let proprietarioId = ''
 let colaboradorId = ''
 let existenteId = ''
+let suspensoId = ''
 
 async function prepararOrganizacao() {
   setBancoAtivo(await criarBancoTeste())
@@ -81,6 +83,24 @@ async function prepararOrganizacao() {
     })
     .returning()
   existenteId = existente.id
+
+  const [suspenso] = await db
+    .insert(usuarios)
+    .values({
+      empresaId,
+      email: 'suspenso@example.local',
+      nome: 'Suspenso',
+      papel: 'colaborador',
+      statusMembro: 'suspenso',
+    })
+    .returning()
+  suspensoId = suspenso.id
+  await db.insert(membrosOrganizacao).values({
+    empresaId,
+    usuarioId: suspenso.id,
+    papel: 'colaborador',
+    statusMembro: 'suspenso',
+  })
 }
 
 beforeEach(prepararOrganizacao)
@@ -198,6 +218,57 @@ describe('convites de organização', () => {
       .from(membrosOrganizacao)
       .where(eq(membrosOrganizacao.usuarioId, proprietarioId))
     expect(vinculo.papel).toBe('proprietario')
+  })
+
+  it('aceita convite por código e é idempotente', async () => {
+    const criado = await criarConvite(empresaId, proprietarioId, 'http://localhost:3000', {
+      canal: 'codigo',
+      papel: 'colaborador',
+    })
+    expect(criado.codigo).toMatch(/^[A-Z2-9]{6}$/)
+
+    const aceite = await aceitarConvitePorCodigo(criado.codigo!, existenteId)
+    expect(aceite.empresaId).toBe(empresaId)
+    expect(aceite.papel).toBe('colaborador')
+
+    const [vinculo] = await db
+      .select()
+      .from(membrosOrganizacao)
+      .where(eq(membrosOrganizacao.usuarioId, existenteId))
+    expect(vinculo.statusMembro).toBe('ativo')
+
+    await expect(
+      aceitarConvitePorCodigo(criado.codigo!, existenteId),
+    ).rejects.toBeInstanceOf(ConviteInvalido)
+  })
+
+  it('permite novo convite depois que o anterior expira', async () => {
+    const antigo = await criarConvite(empresaId, proprietarioId, 'http://localhost:3000', {
+      canal: 'email',
+      email: 'expirado@example.local',
+      papel: 'leitor',
+    })
+    await db
+      .update(convites)
+      .set({ expiraEm: new Date(Date.now() - 1000) })
+      .where(eq(convites.id, antigo.convite.id))
+
+    const novo = await criarConvite(empresaId, proprietarioId, 'http://localhost:3000', {
+      canal: 'email',
+      email: 'expirado@example.local',
+      papel: 'leitor',
+    })
+    expect(novo.convite.id).not.toBe(antigo.convite.id)
+  })
+
+  it('bloqueia convite para pessoa suspensa', async () => {
+    await expect(
+      criarConvite(empresaId, proprietarioId, 'http://localhost:3000', {
+        canal: 'email',
+        email: 'suspenso@example.local',
+        papel: 'leitor',
+      }),
+    ).rejects.toBeInstanceOf(PessoaJaMembro)
   })
 
   it('lista, revoga e impede novo convite para quem já é membro', async () => {

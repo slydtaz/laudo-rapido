@@ -16,6 +16,15 @@ export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 
 const METODOS_COM_MUTACAO = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
+function ehLoopback(origem: string): boolean {
+  try {
+    const url = new URL(origem)
+    return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Defesa CSRF para rotas autenticadas por cookie. Rejeita origem explícita
  * diferente da origem da requisição e Fetch Metadata cross-site.
@@ -30,7 +39,11 @@ export function origemDeMutacaoNaoConfiavel(req: Request): boolean {
   if (!origin) return false
 
   try {
-    return origin === 'null' || new URL(origin).origin !== new URL(req.url).origin
+    if (origin === 'null') return true
+    const origemReq = new URL(req.url).origin
+    if (new URL(origin).origin === origemReq) return false
+    // Em desenvolvimento, localhost e 127.0.0.1 são o mesmo host lógico.
+    return !(ehLoopback(origin) && ehLoopback(origemReq))
   } catch {
     return true
   }

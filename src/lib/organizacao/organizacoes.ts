@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 
 import { db } from '../db/client'
 import { empresas, membrosOrganizacao, sessoes } from '../db/schema'
@@ -118,10 +118,18 @@ export async function trocarOrganizacao(
   const token = extrairTokenCookie(req)
   if (!token) throw new OrganizacaoNaoEncontrada()
 
-  await db
+  const [atualizada] = await db
     .update(sessoes)
     .set({ empresaId })
-    .where(and(eq(sessoes.id, hashTokenSessao(token)), eq(sessoes.usuarioId, usuarioId)))
+    .where(
+      and(
+        inArray(sessoes.id, [hashTokenSessao(token), token]),
+        eq(sessoes.usuarioId, usuarioId),
+      ),
+    )
+    .returning({ id: sessoes.id })
+
+  if (!atualizada) throw new OrganizacaoNaoEncontrada()
 }
 
 export async function atualizarEmailAlertas(

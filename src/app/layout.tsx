@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import RodapeLegal from '@/components/RodapeLegal'
+import StatusBanco from '@/components/StatusBanco'
 import ToastProvider from '@/components/ToastProvider'
 import AmbientEffects from '@/components/AmbientEffects'
 
@@ -29,7 +30,8 @@ var p=JSON.parse(localStorage.getItem('laudo-rapido:preferencias:v1')||'{}');
 var t=p.tema||'sistema';var e=window.matchMedia('(prefers-color-scheme: dark)').matches;
 var r=document.documentElement;
 r.dataset.theme=(t==='escuro'||(t==='sistema'&&e))?'escuro':'claro';
-r.dataset.motion=p.movimento==='reduzido'?'reduzido':'completo';
+var m=p.movimento||(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'reduzido':'completo');
+r.dataset.motion=m==='reduzido'?'reduzido':'completo';
 r.dataset.texto=(p.tamanhoTexto==='grande'||p.tamanhoTexto==='extra')?p.tamanhoTexto:'normal';
 r.dataset.density=p.densidade==='compacta'?'compacta':'confortavel';
 r.dataset.gradient=(p.gradiente==='intenso'||p.gradiente==='suave')?p.gradiente:'normal';
@@ -71,10 +73,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
       </head>
       <body>
+        <a href="#conteudo" className="skip-link">
+          Pular para o conteúdo
+        </a>
         <AmbientEffects />
         <ProvedorPreferencias>
           <ToastProvider>
-            {children}
+            <div id="conteudo" tabIndex={-1}>
+              {children}
+            </div>
+            <StatusBanco />
             <RodapeLegal />
           </ToastProvider>
         </ProvedorPreferencias>

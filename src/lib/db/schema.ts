@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -208,16 +209,23 @@ export const sessoes = pgTable('sessoes', {
 })
 
 /** Tokens de e-mail: só o hash é persistido e cada um é usado uma vez. */
-export const tokensAuth = pgTable('tokens_auth', {
-  id: text('id').primaryKey(),
-  usuarioId: uuid('usuario_id')
-    .notNull()
-    .references(() => usuarios.id, { onDelete: 'cascade' }),
-  tipo: text('tipo', { enum: ['verificar_email', 'redefinir_senha'] }).notNull(),
-  expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
-  usadoEm: timestamp('usado_em', { mode: 'date' }),
-  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
-})
+export const tokensAuth = pgTable(
+  'tokens_auth',
+  {
+    id: text('id').primaryKey(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    tipo: text('tipo', { enum: ['verificar_email', 'redefinir_senha'] }).notNull(),
+    codigoHash: text('codigo_hash'),
+    codigoExpiraEm: timestamp('codigo_expira_em', { mode: 'date' }),
+    tentativasCodigo: integer('tentativas_codigo').notNull().default(0),
+    expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
+    usadoEm: timestamp('usado_em', { mode: 'date' }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [index('tokens_auth_codigo_hash_idx').on(tabela.codigoHash)],
+)
 
 /**
  * Tentativas por chave opaca (IP + e-mail) dentro de uma janela curta.
@@ -317,6 +325,44 @@ export const emailsOutbox = pgTable('emails_outbox', {
   ultimoErro: text('ultimo_erro'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
   enviadoEm: timestamp('enviado_em', { mode: 'date' }),
+})
+
+/**
+ * Propostas de mudança no estilo pull request: quem não tem permissão de
+ * edição direta propõe a criação/alteração de um laudo, e um gestor aprova
+ * ou rejeita. A aprovação aplica a mudança na mesma transação.
+ */
+export const propostas = pgTable('propostas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  tipo: text('tipo', { enum: ['criar_laudo', 'editar_laudo'] }).notNull(),
+  visitaId: uuid('visita_id').references(() => visitas.id, {
+    onDelete: 'cascade',
+  }),
+  pastaId: uuid('pasta_id').references(() => pastas.id, {
+    onDelete: 'set null',
+  }),
+  autorId: uuid('autor_id').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  dados: jsonb('dados')
+    .$type<{ cliente: string; tipo: string; observacoes: string }>()
+    .notNull(),
+  status: text('status', {
+    enum: ['pendente', 'aprovada', 'rejeitada', 'cancelada'],
+  })
+    .notNull()
+    .default('pendente'),
+  observacao: text('observacao'),
+  motivoRejeicao: text('motivo_rejeicao'),
+  revisadoPor: uuid('revisado_por').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  revisadoEm: timestamp('revisado_em', { mode: 'date' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
 })
 
 export type Empresa = typeof empresas.$inferSelect

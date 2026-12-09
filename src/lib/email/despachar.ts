@@ -7,7 +7,12 @@ export type ResultadoDespacho = {
 }
 
 function primeiroLink(texto: string): string {
-  return texto.match(/https?:\/\/[^\s]+/)?.[0] ?? ''
+  const links = texto.match(/https?:\/\/[^\s]+/g) ?? []
+  return (
+    links.find((link) => /\/(convite|verificar-email|redefinir-senha)\b/.test(link)) ??
+    links[0] ??
+    ''
+  )
 }
 
 /**
@@ -36,6 +41,7 @@ export async function despacharPendentes(limite = 20): Promise<ResultadoDespacho
           link: primeiroLink(email.corpo),
           tipo: email.tipo,
         }),
+        signal: AbortSignal.timeout(10_000),
       })
       if (!resposta.ok) throw new Error(`Webhook respondeu ${resposta.status}.`)
       await marcarEmailEnviado(email.id)

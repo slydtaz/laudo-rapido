@@ -7,7 +7,7 @@ const esquemaRegistro = z.object({
   nome: z.string().trim().min(1),
   empresa: z.string().trim().min(1),
   email: z.email(),
-  senha: z.string().min(8),
+  senha: z.string().min(8).max(128),
 })
 
 export async function POST(req: Request) {
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     {
       ok: true,
       mensagem: 'Verifique seu e-mail para ativar a conta.',
-      ...(demo ? { link: demo.link, token: demo.token } : {}),
+      ...(demo ? { link: demo.link, token: demo.token, codigo: demo.codigo } : {}),
     },
     { status: 201 },
   )

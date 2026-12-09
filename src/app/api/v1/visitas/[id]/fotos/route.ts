@@ -1,3 +1,4 @@
+import { count, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
@@ -25,6 +26,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   if (!(await visitaComAcesso(id, acesso.empresaId, acesso.usuarioId, 'editar'))) {
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
+  }
+
+  const [total] = await db
+    .select({ total: count() })
+    .from(fotos)
+    .where(eq(fotos.visitaId, id))
+  if (Number(total?.total ?? 0) >= 30) {
+    return Response.json(
+      { erro: 'Limite de 30 fotos por laudo.' },
+      { status: 429 },
+    )
   }
 
   let corpo: unknown

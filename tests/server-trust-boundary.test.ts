@@ -134,6 +134,19 @@ describe('trust boundaries de autenticação e tenant', () => {
     expect(await db.select().from(modelosVisita)).toHaveLength(0)
   })
 
+  it('aceita loopback local quando o host é localhost e a origem é 127.0.0.1', async () => {
+    const resposta = await criarModelo(
+      request(
+        { nome: 'Loopback local', campos: [] },
+        'POST',
+        token,
+        { origin: 'http://127.0.0.1:3000' },
+      ),
+    )
+
+    expect(resposta.status).toBe(201)
+  })
+
   it('persiste texto com aparência de SQL como dado literal e ignora empresaId forjado', async () => {
     const nome = "Teste'); DROP TABLE usuarios; --"
     const resposta = await criarModelo(

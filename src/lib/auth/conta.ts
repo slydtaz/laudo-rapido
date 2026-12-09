@@ -7,6 +7,8 @@ import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
 import {
+  codigoAtivo,
+  consumirCodigo,
   consumirToken,
   criarTokenComCooldown,
   tokenAtivo,
@@ -15,6 +17,7 @@ import {
 
 const SENHA_CURTA = 'A senha precisa ter pelo menos 8 caracteres.'
 const LINK_INVALIDO = 'Link inválido ou expirado.'
+const CODIGO_INVALIDO = 'Código inválido ou expirado.'
 
 export type ResultadoOk = { ok: true; usuarioId: string; envio: ResultadoEnvio }
 export type ResultadoErro = { ok: false; erro: string }
@@ -58,9 +61,9 @@ async function emitirLink(
   email: string,
   tipo: TipoToken,
 ): Promise<ResultadoEnvio | null> {
-  const token = await criarTokenComCooldown(usuarioId, tipo)
-  if (!token) return null
-  return enviarLink({ tipo, token, email })
+  const emitido = await criarTokenComCooldown(usuarioId, tipo)
+  if (!emitido) return null
+  return enviarLink({ tipo, token: emitido.token, codigo: emitido.codigo, email })
 }
 
 /** Cria empresa + usuário com senha e dispara o link de verificação. */
@@ -141,6 +144,28 @@ export async function verificarEmail(
   return { ok: true }
 }
 
+/** Consome o código de 6 dígitos do e-mail e confirma a conta. */
+export async function verificarEmailPorCodigo(
+  email: string,
+  codigo: string,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const usuarioId = await db.transaction(async (tx) => {
+    const id = await consumirCodigo(email, codigo, 'verificar_email', tx)
+    if (!id) {
+      return null
+    }
+    await tx
+      .update(usuarios)
+      .set({ emailVerificadoEm: new Date() })
+      .where(eq(usuarios.id, id))
+    return id
+  })
+  if (!usuarioId) {
+    return { ok: false, erro: CODIGO_INVALIDO }
+  }
+  return { ok: true }
+}
+
 /** Emite um novo link de verificação. Nunca revela se a conta existe. */
 export async function reenviarVerificacao(email: string): Promise<ResultadoEnvio | null> {
   const [usuario] = await db
@@ -193,6 +218,34 @@ export async function redefinirSenha(
   })
   if (!usuarioId) {
     return { ok: false, erro: LINK_INVALIDO }
+  }
+  return { ok: true }
+}
+
+/** Troca a senha usando o código de 6 dígitos e invalida todas as sessões. */
+export async function redefinirSenhaPorCodigo(
+  email: string,
+  codigo: string,
+  senhaNova: string,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (senhaNova.length < 8) {
+    return { ok: false, erro: SENHA_CURTA }
+  }
+  if (!(await codigoAtivo(email, codigo, 'redefinir_senha'))) {
+    return { ok: false, erro: CODIGO_INVALIDO }
+  }
+  const senhaHash = await hashSenha(senhaNova)
+  const usuarioId = await db.transaction(async (tx) => {
+    const id = await consumirCodigo(email, codigo, 'redefinir_senha', tx)
+    if (!id) {
+      return null
+    }
+    await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, id))
+    await tx.delete(sessoes).where(eq(sessoes.usuarioId, id))
+    return id
+  })
+  if (!usuarioId) {
+    return { ok: false, erro: CODIGO_INVALIDO }
   }
   return { ok: true }
 }

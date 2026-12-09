@@ -1,5 +1,4 @@
-import { and, asc, eq, lt, or, sql } from 'drizzle-orm'
-
+import { and, asc, eq, lt, or } from 'drizzle-orm'
 import { db, type Banco } from '../db/client'
 import { emailsOutbox } from '../db/schema'
 
@@ -69,17 +68,28 @@ export async function listarEmailsPendentes(limite = 50): Promise<EmailOutboxDto
 export async function marcarEmailEnviado(id: string): Promise<void> {
   await db
     .update(emailsOutbox)
-    .set({ status: 'enviado', enviadoEm: new Date(), ultimoErro: null })
+    // O corpo pode conter token de convite/verificação; depois do envio ele
+    // não precisa mais existir no banco.
+    .set({ status: 'enviado', enviadoEm: new Date(), ultimoErro: null, corpo: '' })
     .where(eq(emailsOutbox.id, id))
 }
 
 export async function marcarEmailFalha(id: string, erro: string): Promise<void> {
+  const [linha] = await db
+    .select({ tentativas: emailsOutbox.tentativas })
+    .from(emailsOutbox)
+    .where(eq(emailsOutbox.id, id))
+    .limit(1)
+  const tentativas = (linha?.tentativas ?? 0) + 1
+
   await db
     .update(emailsOutbox)
     .set({
       status: 'falhou',
-      tentativas: sql`${emailsOutbox.tentativas} + 1`,
+      tentativas,
       ultimoErro: erro.slice(0, 500),
+      // Depois da última tentativa o corpo pode conter token válido; apaga.
+      ...(tentativas >= 3 ? { corpo: '' } : {}),
     })
     .where(eq(emailsOutbox.id, id))
 }

@@ -92,6 +92,8 @@ beforeEach(async () => {
     },
     empresaId,
     autorLeitorId,
+    db,
+    { permitirLeitor: true },
   )
   visitaLeitorId = visitaLeitor.id
 })

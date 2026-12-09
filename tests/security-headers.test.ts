@@ -31,6 +31,7 @@ describe('cabeçalhos de segurança', () => {
 
     expect(valor('X-Content-Type-Options')).toBe('nosniff')
     expect(valor('Referrer-Policy')).toBe('strict-origin-when-cross-origin')
-    expect(valor('X-Frame-Options')).toBe('SAMEORIGIN')
+    expect(valor('X-Frame-Options')).toBe('DENY')
+    expect(valor('Strict-Transport-Security')).toContain('max-age=')
   })
 })

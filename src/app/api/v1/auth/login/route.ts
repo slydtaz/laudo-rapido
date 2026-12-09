@@ -35,9 +35,16 @@ async function prepararContaPreview(email: string, senha: string): Promise<void>
     !emailPreview ||
     !senhaPreview ||
     email !== emailPreview ||
-    !emailPermitido(email) ||
-    senha.length !== senhaPreview.length ||
-    !timingSafeEqual(Buffer.from(senha), Buffer.from(senhaPreview))
+    !emailPermitido(email)
+  ) {
+    return
+  }
+
+  const senhaBytes = Buffer.from(senha)
+  const previewBytes = Buffer.from(senhaPreview)
+  if (
+    senhaBytes.length !== previewBytes.length ||
+    !timingSafeEqual(senhaBytes, previewBytes)
   ) {
     return
   }
@@ -50,11 +57,9 @@ async function prepararContaPreview(email: string, senha: string): Promise<void>
       .where(eq(usuarios.email, emailPreview))
       .limit(1)
 
+    // Nunca sobrescreve uma conta existente: o provisionamento de preview só
+    // cria a conta dedicada quando ela ainda não existe.
     if (existente) {
-      await tx
-        .update(usuarios)
-        .set({ senhaHash, emailVerificadoEm: new Date() })
-        .where(eq(usuarios.id, existente.id))
       return
     }
 
@@ -75,8 +80,15 @@ async function prepararContaPreview(email: string, senha: string): Promise<void>
 
 const esquemaLogin = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
-  senha: z.string().min(1),
+  senha: z.string().min(1).max(128),
 }).strict()
+
+let hashDummy: Promise<string> | null = null
+
+function hashDeComparacao(): Promise<string> {
+  hashDummy ??= hashSenha('laudo-rapido-timing-dummy-2026')
+  return hashDummy
+}
 
 export async function POST(req: Request) {
   let corpo: unknown
@@ -111,7 +123,13 @@ export async function POST(req: Request) {
     .where(eq(usuarios.email, dados.data.email))
     .limit(1)
 
-  if (!usuario?.senhaHash || !(await verificarSenha(dados.data.senha, usuario.senhaHash))) {
+  if (!usuario?.senhaHash) {
+    // Mesmo sem conta, paga o custo do Argon2 para não revelar existência
+    // de e-mail por diferença de tempo.
+    await verificarSenha(dados.data.senha, await hashDeComparacao())
+    return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
+  }
+  if (!(await verificarSenha(dados.data.senha, usuario.senhaHash))) {
     return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 })
   }
 

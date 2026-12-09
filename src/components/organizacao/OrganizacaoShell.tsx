@@ -49,6 +49,7 @@ const ABAS = [
   { id: 'visao', label: 'Visão geral', href: '/organizacao', icon: 'layout-dashboard' as const },
   { id: 'pessoas', label: 'Pessoas', href: '/organizacao/pessoas', icon: 'users' as const },
   { id: 'convites', label: 'Convites', href: '/organizacao/convites', icon: 'user-plus' as const },
+  { id: 'propostas', label: 'Propostas', href: '/organizacao/propostas', icon: 'file-check' as const },
   { id: 'atividade', label: 'Atividade', href: '/organizacao/atividade', icon: 'clock-3' as const },
   { id: 'papeis', label: 'Papéis', href: '/organizacao/papeis', icon: 'shield-check' as const },
   { id: 'configuracoes', label: 'Ajustes', href: '/organizacao/configuracoes', icon: 'sliders-horizontal' as const },
@@ -111,6 +112,7 @@ export default function OrganizacaoShell({
           ativo={ativo}
           aoSelecionar={() => undefined}
           itens={ABAS}
+          navegacao
         />
 
         <div className="org-conteudo">{children}</div>

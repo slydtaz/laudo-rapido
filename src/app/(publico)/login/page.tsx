@@ -2,14 +2,10 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { acessoOuErro, exigirAcesso } from '@/lib/auth/acesso'
+import { destinoSeguro } from '@/lib/auth/destino'
 
 import FormularioLogin from './FormularioLogin'
 import RegistradorSW from '@/components/RegistradorSW'
-
-function destinoSeguro(valor: string | undefined): string {
-  if (!valor || !valor.startsWith('/') || valor.startsWith('//')) return '/'
-  return valor
-}
 
 /**
  * /login é pública, mas não pode virar porta dos fundos: com e-mail liberado o

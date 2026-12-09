@@ -62,6 +62,14 @@ export function lerPreferencias(): Preferencias {
   const padrao = { ...PREFERENCIAS_PADRAO }
   if (typeof window === 'undefined') return padrao
 
+  // Sem escolha explícita, herda o reduced motion do sistema.
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    padrao.movimento = 'reduzido'
+  }
+
   try {
     const bruto = window.localStorage.getItem(CHAVE_PREFERENCIAS)
     if (!bruto) return padrao

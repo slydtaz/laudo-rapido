@@ -1,0 +1,122 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import Icon from '@/components/Icon'
+import { useT } from '@/lib/i18n/useT'
+import { sincronizarFila } from '@/lib/offline/queue'
+
+type Estado = 'verificando' | 'online' | 'offline' | 'sincronizando' | 'sincronizado'
+
+/**
+ * Monitor global do banco. Quando o health check falha, o banner avisa que as
+ * mudanças ficam locais; ao voltar, dispara a fila offline do IndexedDB.
+ */
+export default function StatusBanco() {
+  const t = useT()
+  const [estado, setEstado] = useState<Estado>('verificando')
+  const [mensagem, setMensagem] = useState('')
+  const estadoRef = useRef<Estado>('verificando')
+  const sincronizandoRef = useRef(false)
+
+  useEffect(() => {
+    estadoRef.current = estado
+  }, [estado])
+
+  const sincronizar = useCallback(async () => {
+    if (sincronizandoRef.current) return
+    sincronizandoRef.current = true
+    setEstado('sincronizando')
+
+    try {
+      const sessao = await fetch('/api/v1/sessao', { cache: 'no-store' })
+      if (!sessao.ok) {
+        setEstado('online')
+        return
+      }
+      const corpo = (await sessao.json().catch(() => ({}))) as { empresaId?: string }
+      if (!corpo.empresaId) {
+        setEstado('online')
+        return
+      }
+
+      const resultado = await sincronizarFila(corpo.empresaId)
+      setMensagem(
+        resultado.enviadas > 0
+          ? `${resultado.enviadas} laudo(s) sincronizado(s).`
+          : t('dbSincronizado'),
+      )
+      setEstado('sincronizado')
+      window.setTimeout(() => setEstado('online'), 5000)
+    } catch {
+      setEstado('online')
+    } finally {
+      sincronizandoRef.current = false
+    }
+  }, [t])
+
+  const verificar = useCallback(async () => {
+    try {
+      const resposta = await fetch('/api/health', { cache: 'no-store' })
+      const corpo = (await resposta.json().catch(() => ({}))) as { db?: string }
+      if (corpo.db === 'up') {
+        if (estadoRef.current === 'offline') {
+          void sincronizar()
+        } else if (estadoRef.current !== 'sincronizando' && estadoRef.current !== 'sincronizado') {
+          setEstado('online')
+        }
+      } else {
+        setEstado('offline')
+      }
+    } catch {
+      setEstado('offline')
+    }
+  }, [sincronizar])
+
+  useEffect(() => {
+    void verificar()
+    const intervalo = window.setInterval(() => {
+      void verificar()
+    }, 15000)
+    const aoVoltar = () => void verificar()
+    window.addEventListener('online', aoVoltar)
+    return () => {
+      window.clearInterval(intervalo)
+      window.removeEventListener('online', aoVoltar)
+    }
+  }, [verificar])
+
+  if (estado === 'online' || estado === 'verificando') return null
+
+  const offline = estado === 'offline'
+
+  return (
+    <aside
+      className={`db-banner ${offline ? 'is-offline' : 'is-online'}`}
+      role="status"
+      aria-live="polite"
+    >
+      <span className="db-banner-icone">
+        <Icon name={offline ? 'wifi-off' : 'check-circle'} size={18} />
+      </span>
+      <div className="db-banner-copia">
+        <strong>{offline ? t('dbOfflineTitulo') : t('dbOnlineTitulo')}</strong>
+        <small>
+          {offline
+            ? t('dbOfflineTexto')
+            : estado === 'sincronizando'
+              ? t('dbOnlineTexto')
+              : mensagem || t('dbSincronizado')}
+        </small>
+      </div>
+      {offline ? (
+        <Link href="/manutencao" className="db-banner-acao">
+          {t('dbOfflineAcao')}
+        </Link>
+      ) : estado === 'sincronizando' ? (
+        <Icon name="loader-circle" size={16} className="auth-loading-icon" />
+      ) : null}
+    </aside>
+  )
+}

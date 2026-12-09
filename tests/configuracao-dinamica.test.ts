@@ -16,6 +16,7 @@ const PADRAO = { versao: 1, textos: {}, planos: [] }
 
 let tokenPermitido: string
 let tokenNegado: string
+let tokenLeitor: string
 
 function req(token: string | null, corpo?: unknown, metodo = 'GET'): Request {
   return new Request('http://localhost/api/v1/configuracao', {
@@ -52,15 +53,24 @@ beforeEach(async () => {
   const [empresaNegada] = await db.insert(empresas).values({ nome: 'Empresa negada' }).returning()
   const [usuarioPermitido] = await db
     .insert(usuarios)
-    .values({ empresaId: empresaPermitida.id, email: EMAIL_LIBERADO })
+    .values({ empresaId: empresaPermitida.id, email: EMAIL_LIBERADO, papel: 'proprietario' })
     .returning()
   const [usuarioNegado] = await db
     .insert(usuarios)
     .values({ empresaId: empresaNegada.id, email: 'outro@gmail.com' })
     .returning()
+  const [usuarioLeitor] = await db
+    .insert(usuarios)
+    .values({
+      empresaId: empresaPermitida.id,
+      email: 'leitor-config@exemplo.local',
+      papel: 'leitor',
+    })
+    .returning()
 
   tokenPermitido = await criarSessao(usuarioPermitido.id, empresaPermitida.id)
   tokenNegado = await criarSessao(usuarioNegado.id, empresaNegada.id)
+  tokenLeitor = await criarSessao(usuarioLeitor.id, empresaPermitida.id)
 })
 
 afterEach(() => {
@@ -103,6 +113,12 @@ describe('PUT /api/v1/configuracao', () => {
     expect(semSessao.status).toBe(401)
     const outroEmail = await PUT(req(tokenNegado, configValida(), 'PUT'))
     expect(outroEmail.status).toBe(403)
+    await expect(lerConfiguracao()).resolves.toEqual(PADRAO)
+  })
+
+  it('bloqueia leitor e colaborador de reescrever a configuração global', async () => {
+    const leitor = await PUT(req(tokenLeitor, configValida(), 'PUT'))
+    expect(leitor.status).toBe(403)
     await expect(lerConfiguracao()).resolves.toEqual(PADRAO)
   })
 

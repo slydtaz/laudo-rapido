@@ -6,9 +6,10 @@ import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
 import type { VisitaLocal } from '../offline/queue'
 import { registrarEvento } from '../organizacao/eventos'
+import { papelDoUsuario } from '../organizacao/service'
 import { enfileirarAlertaLaudo } from './alertas'
 import { registrarVersao } from './historico'
-import { validarModeloDaEmpresa } from './service'
+import { SemPermissaoCriarVisita, validarModeloDaEmpresa } from './service'
 import {
   normalizarAssinatura,
   salvarAssinatura,
@@ -36,6 +37,11 @@ export async function sincronizarLote(
   empresaId: string,
   autorId?: string | null,
 ): Promise<ResultadoLote> {
+  if (autorId) {
+    const papel = await papelDoUsuario(autorId, empresaId)
+    if (!papel || papel === 'leitor') throw new SemPermissaoCriarVisita()
+  }
+
   let criadas = 0
   let duplicadas = 0
   const entregas: EntregaSync[] = []
@@ -61,11 +67,15 @@ export async function sincronizarLote(
 
       if (inseridas.length === 0) {
         const [existente] = await tx
-          .select({ id: visitas.id, token: visitas.token })
+          .select({ id: visitas.id, token: visitas.token, criadoPor: visitas.criadoPor })
           .from(visitas)
           .where(and(eq(visitas.empresaId, empresaId), eq(visitas.clientId, item.clientId)))
           .limit(1)
-        return { criou: false, visitaId: existente?.id ?? null, token: existente?.token ?? null }
+        // Não entrega o token de um laudo de outro autor; o clientId pode ser
+        // conhecido a partir de um DTO lido anteriormente.
+        const token =
+          !autorId || existente?.criadoPor === autorId ? existente?.token ?? null : null
+        return { criou: false, visitaId: existente?.id ?? null, token }
       }
 
       await salvarMidia(tx, inseridas[0].id, item)

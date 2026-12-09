@@ -14,7 +14,7 @@ function comProvedor(conteudo: React.ReactNode) {
 
 describe('feedback de carregamento', () => {
   it('reserva espaço e expõe estado ocupado', () => {
-    render(createElement(Skeleton, { linhas: 3 }))
+    render(createElement(Skeleton, { linhas: 3, bloco: true }))
     const area = screen.getByRole('status')
     expect(area.getAttribute('aria-busy')).toBe('true')
     expect(area.querySelectorAll('.skeleton').length).toBe(4)

@@ -156,6 +156,11 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
           Ainda não tem acesso? <Link href="/registro" className="auth-inline-link">Criar conta</Link>
         </p>
 
+        <p className="auth-register-cta">
+          Recebeu um código de convite?{' '}
+          <Link href="/convite/codigo" className="auth-inline-link">Usar código</Link>
+        </p>
+
         <p className="auth-access-note">O cadastro está disponível apenas por convite durante o acesso antecipado.</p>
 
         <div className="divider my-6" />

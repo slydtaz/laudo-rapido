@@ -105,4 +105,27 @@ describe('despacho do outbox de e-mails', () => {
     expect(linha.status).toBe('enviado')
     expect(linha.tentativas).toBe(1)
   })
+
+  it('apaga o corpo com token depois da terceira falha definitiva', async () => {
+    await enfileirarEmail({
+      destinatario: 'e@example.local',
+      assunto: 'Convite',
+      corpo: 'Aceite em https://app.example/convite/token-secreto',
+      tipo: 'convite',
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('erro', { status: 500 })),
+    )
+
+    await despacharPendentes()
+    await despacharPendentes()
+    await despacharPendentes()
+
+    const [linha] = await db.select().from(emailsOutbox)
+    expect(linha.status).toBe('falhou')
+    expect(linha.tentativas).toBe(3)
+    expect(linha.corpo).toBe('')
+    expect(linha.ultimoErro).toContain('500')
+  })
 })

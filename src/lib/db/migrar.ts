@@ -53,17 +53,14 @@ async function garantirTabelaControle(
   )
 }
 
-async function registrarMigracao(banco: Banco, nome: string): Promise<void> {
-  await banco.execute(sql`
-    INSERT INTO ${sql.identifier(TABELA_CONTROLE_MIGRACOES)} (${sql.identifier('nome')})
-    VALUES (${nome})
-  `)
-}
-
 /**
  * Aplica as migrações SQL escritas à mão em `migrations/*.sql`, em ordem
  * numérica, usando a tabela de controle `migracoes_aplicadas` para idempotência.
  * Não modifica os arquivos de migração existentes.
+ *
+ * Cada arquivo e o registro na tabela de controle rodam na mesma transação:
+ * se o processo cair no meio, o DDL é revertido e a próxima execução repete o
+ * arquivo inteiro, em vez de deixar metade aplicada e metade não registrada.
  *
  * `executarSql` é o seam para drivers que não aceitam múltiplos comandos por
  * prepared statement (PGlite): o chamador passa `pglite.exec`. O padrão usa o
@@ -86,7 +83,8 @@ export async function aplicarMigracoes(
       path.join(DIRETORIO_MIGRACOES, arquivo),
       'utf8',
     )
-    await executarSql(conteudo)
-    await registrarMigracao(banco, arquivo)
+    const nome = arquivo.replace(/'/g, "''")
+    const registro = `INSERT INTO "${TABELA_CONTROLE_MIGRACOES}" ("nome") VALUES ('${nome}') ON CONFLICT ("nome") DO NOTHING`
+    await executarSql(`BEGIN;\n${conteudo}\n${registro};\nCOMMIT;`)
   }
 }

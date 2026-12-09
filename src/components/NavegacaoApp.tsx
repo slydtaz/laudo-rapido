@@ -223,6 +223,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { href: '/organizacao', rotulo: t('navVisaoGeral'), icone: 'layout-dashboard', grupo: 'organizacao' },
     { href: '/organizacao/pessoas', rotulo: t('navPessoas'), icone: 'users', grupo: 'organizacao' },
     { href: '/organizacao/convites', rotulo: t('navConvites'), icone: 'user-plus', grupo: 'organizacao' },
+    { href: '/organizacao/propostas', rotulo: t('navPropostas'), icone: 'file-check', grupo: 'organizacao' },
     { href: '/organizacao/atividade', rotulo: t('navAtividade'), icone: 'clock-3', grupo: 'organizacao' },
     { href: '/organizacao/papeis', rotulo: t('navPapeis'), icone: 'shield-check', grupo: 'organizacao' },
     { href: '/organizacao/configuracoes', rotulo: t('configuracoes'), icone: 'sliders-horizontal', grupo: 'organizacao' },

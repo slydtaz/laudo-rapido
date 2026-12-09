@@ -32,23 +32,26 @@ export default function AbasAnimadas({
   aoSelecionar,
   ariaLabel,
   className = '',
+  navegacao = false,
 }: {
   itens: AbaAnimada[]
   ativo: string
   aoSelecionar: (id: string) => void
   ariaLabel: string
   className?: string
+  navegacao?: boolean
 }) {
   const listaRef = useRef<HTMLDivElement>(null)
   const [indicador, setIndicador] = useState<{ x: number; y: number; w: number; h: number } | null>(
     null,
   )
   const activeIndex = Math.max(0, itens.findIndex((item) => item.id === ativo))
+  const seletorAbas = navegacao ? 'a.lr-tab-link' : '[role="tab"]'
 
   const medir = useCallback(() => {
     const lista = listaRef.current
     if (!lista) return
-    const abas = lista.querySelectorAll<HTMLElement>('[role="tab"]')
+    const abas = lista.querySelectorAll<HTMLElement>(seletorAbas)
     const aba = abas[activeIndex]
     if (!aba) return
     setIndicador({
@@ -57,7 +60,7 @@ export default function AbasAnimadas({
       w: aba.offsetWidth,
       h: aba.offsetHeight,
     })
-  }, [activeIndex])
+  }, [activeIndex, seletorAbas])
 
   useLayoutEffect(() => {
     medir()
@@ -68,11 +71,12 @@ export default function AbasAnimadas({
     if (!lista || typeof ResizeObserver === 'undefined') return
     const observador = new ResizeObserver(() => medir())
     observador.observe(lista)
-    lista.querySelectorAll<HTMLElement>('[role="tab"]').forEach((aba) => observador.observe(aba))
+    lista.querySelectorAll<HTMLElement>(seletorAbas).forEach((aba) => observador.observe(aba))
     return () => observador.disconnect()
-  }, [medir, itens.length])
+  }, [medir, itens.length, seletorAbas])
 
   function aoTeclar(evento: KeyboardEvent<HTMLDivElement>) {
+    if (navegacao) return
     const teclas = ['ArrowRight', 'ArrowLeft', 'Home', 'End']
     if (!teclas.includes(evento.key)) return
     evento.preventDefault()
@@ -108,10 +112,10 @@ export default function AbasAnimadas({
     <div
       ref={listaRef}
       className={`lr-tabs ${className}`.trim()}
-      role="tablist"
+      role={navegacao ? 'navigation' : 'tablist'}
       aria-label={ariaLabel}
       style={style}
-      onKeyDown={aoTeclar}
+      onKeyDown={navegacao ? undefined : aoTeclar}
     >
       <span className="lr-tabs-indicator" aria-hidden="true" />
       {itens.map((item) => {
@@ -128,10 +132,10 @@ export default function AbasAnimadas({
             <Link
               key={item.id}
               href={item.href}
-              role="tab"
-              aria-selected={selecionado}
-              aria-current={selecionado ? 'page' : undefined}
-              tabIndex={selecionado ? 0 : -1}
+              role={navegacao ? undefined : 'tab'}
+              aria-selected={navegacao ? undefined : selecionado}
+              aria-current={navegacao && selecionado ? 'page' : undefined}
+              tabIndex={navegacao ? undefined : selecionado ? 0 : -1}
               className="lr-tab-link"
             >
               {conteudo}

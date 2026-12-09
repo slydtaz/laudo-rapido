@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
+import BotaoCopiar from '@/components/BotaoCopiar'
 import Icon from '@/components/Icon'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
@@ -15,6 +16,7 @@ type RespostaRegistro = {
   erro?: string
   mensagem?: string
   link?: string
+  codigo?: string
 }
 
 export default function FormularioRegistro() {
@@ -26,6 +28,7 @@ export default function FormularioRegistro() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [linkDemo, setLinkDemo] = useState('')
+  const [codigoDemo, setCodigoDemo] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
@@ -40,6 +43,7 @@ export default function FormularioRegistro() {
         aplicar: () => {
           setErro('')
           setLinkDemo('')
+          setCodigoDemo('')
           return undefined
         },
         executar: async () => {
@@ -53,6 +57,7 @@ export default function FormularioRegistro() {
             throw new Error(corpo.erro ?? t('registroErro'))
           }
           setLinkDemo(corpo.link ?? '')
+          setCodigoDemo(corpo.codigo ?? '')
         },
         aoErro: (falha) => {
           const mensagem = falha instanceof Error ? falha.message : t('registroErro')
@@ -106,6 +111,29 @@ export default function FormularioRegistro() {
             <p className="text-xs font-semibold uppercase tracking-widest text-muted">
               {t('registroDemoTitulo')}
             </p>
+            {codigoDemo && (
+              <div className="auth-codigo">
+                <div>
+                  <small>{t('verificarCodigoLabel')}</small>
+                  <strong>{codigoDemo}</strong>
+                </div>
+                <BotaoCopiar
+                  valor={codigoDemo}
+                  rotulo={t('verificarCopiarCodigo')}
+                  copiadoRotulo={t('verificarCopiado')}
+                  className="btn btn-soft"
+                />
+              </div>
+            )}
+            <div className="auth-email-demo-link">
+              <code>{linkDemo}</code>
+              <BotaoCopiar
+                valor={linkDemo}
+                rotulo={t('verificarCopiarLink')}
+                copiadoRotulo={t('verificarCopiado')}
+                className="btn btn-soft"
+              />
+            </div>
             <Link href={linkDemo} className="link inline-flex min-h-11 items-center">
               {t('registroAbrirLink')}
             </Link>

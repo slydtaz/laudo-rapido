@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import AbasAnimadas from '@/components/AbasAnimadas'
+import BotaoCopiar from '@/components/BotaoCopiar'
 import Icon from '@/components/Icon'
 import { PAPEL_ROTULO, useOrganizacao, type PapelOrganizacao } from './OrganizacaoShell'
 
@@ -77,7 +78,6 @@ export default function OrganizacaoConvites() {
   const [criando, setCriando] = useState(false)
   const [revogando, setRevogando] = useState<string | null>(null)
   const [erro, setErro] = useState('')
-  const [copiado, setCopiado] = useState(false)
   const podeGerir = papel === 'proprietario' || papel === 'admin'
 
   const carregar = useCallback(async () => {
@@ -106,7 +106,6 @@ export default function OrganizacaoConvites() {
     if (criando) return
     setCriando(true)
     setErro('')
-    setCopiado(false)
 
     try {
       const resposta = await fetch('/api/v1/organizacao/convites', {
@@ -146,15 +145,6 @@ export default function OrganizacaoConvites() {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível revogar o convite.')
     } finally {
       setRevogando(null)
-    }
-  }
-
-  async function copiar(valor: string) {
-    try {
-      await navigator.clipboard.writeText(valor)
-      setCopiado(true)
-    } catch {
-      setErro('Não foi possível copiar. Selecione o texto manualmente.')
     }
   }
 
@@ -315,19 +305,25 @@ export default function OrganizacaoConvites() {
             </div>
             <div className="org-convite-link">
               <input readOnly value={criado.link} aria-label="Link do convite" />
-              <button
-                type="button"
+              <BotaoCopiar
+                valor={criado.link}
+                rotulo="Copiar link"
+                copiadoRotulo="Copiado"
                 className="product-button"
-                onClick={() => void copiar(criado.link)}
-              >
-                <Icon name="copy" size={15} />
-                {copiado ? 'Copiado' : 'Copiar link'}
-              </button>
+              />
             </div>
             {criado.codigo && (
-              <p className="org-convite-codigo">
-                Código: <strong>{criado.codigo}</strong>
-              </p>
+              <div className="org-convite-codigo">
+                <span>
+                  Código: <strong>{criado.codigo}</strong>
+                </span>
+                <BotaoCopiar
+                  valor={criado.codigo}
+                  rotulo="Copiar código"
+                  copiadoRotulo="Copiado"
+                  className="product-button"
+                />
+              </div>
             )}
           </div>
         )}
