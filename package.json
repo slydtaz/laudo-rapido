@@ -21,7 +21,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrar.ts"
+    "db:migrate": "tsx scripts/migrar.ts",
+    "emails:despachar": "tsx scripts/despachar-emails.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1172.0",

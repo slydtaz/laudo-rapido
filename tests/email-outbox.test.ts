@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
+import { emailsOutbox } from '../src/lib/db/schema'
+import { despacharPendentes } from '../src/lib/email/despachar'
+import { enfileirarEmail } from '../src/lib/email/outbox'
+
+beforeEach(async () => {
+  setBancoAtivo(await criarBancoTeste())
+  process.env.EMAIL_WEBHOOK_URL = 'https://webhook.example/email'
+})
+
+afterEach(() => {
+  setBancoAtivo(undefined)
+  delete process.env.EMAIL_WEBHOOK_URL
+  vi.unstubAllGlobals()
+})
+
+describe('despacho do outbox de e-mails', () => {
+  it('entrega pendentes e marca como enviado', async () => {
+    await enfileirarEmail({
+      destinatario: 'a@example.local',
+      assunto: 'Convite',
+      corpo: 'Corpo',
+      tipo: 'convite',
+    })
+    const fetchMock = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const resultado = await despacharPendentes()
+
+    expect(resultado).toEqual({ enviados: 1, falhas: 0, ignorado: false })
+    expect(fetchMock).toHaveBeenCalledOnce()
+    const [linha] = await db.select().from(emailsOutbox)
+    expect(linha.status).toBe('enviado')
+    expect(linha.enviadoEm).not.toBeNull()
+  })
+
+  it('marca falha e incrementa tentativas quando o webhook recusa', async () => {
+    await enfileirarEmail({
+      destinatario: 'b@example.local',
+      assunto: 'Alerta',
+      corpo: 'Corpo',
+      tipo: 'alerta_laudo',
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('erro', { status: 502 })),
+    )
+
+    const resultado = await despacharPendentes()
+
+    expect(resultado).toEqual({ enviados: 0, falhas: 1, ignorado: false })
+    const [linha] = await db.select().from(emailsOutbox)
+    expect(linha.status).toBe('falhou')
+    expect(linha.tentativas).toBe(1)
+    expect(linha.ultimoErro).toContain('502')
+  })
+
+  it('não consome o outbox sem webhook configurado', async () => {
+    delete process.env.EMAIL_WEBHOOK_URL
+    await enfileirarEmail({
+      destinatario: 'c@example.local',
+      assunto: 'Sem provedor',
+      corpo: 'Corpo',
+      tipo: 'convite',
+    })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const resultado = await despacharPendentes()
+
+    expect(resultado).toEqual({ enviados: 0, falhas: 0, ignorado: true })
+    expect(fetchMock).not.toHaveBeenCalled()
+    const [linha] = await db.select().from(emailsOutbox)
+    expect(linha.status).toBe('pendente')
+  })
+})
