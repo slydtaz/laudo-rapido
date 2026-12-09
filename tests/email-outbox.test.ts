@@ -75,4 +75,29 @@ describe('despacho do outbox de e-mails', () => {
     const [linha] = await db.select().from(emailsOutbox)
     expect(linha.status).toBe('pendente')
   })
+
+  it('tenta novamente um e-mail falho antes do limite de 3 tentativas', async () => {
+    await enfileirarEmail({
+      destinatario: 'd@example.local',
+      assunto: 'Retentativa',
+      corpo: 'Corpo',
+      tipo: 'convite',
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('erro', { status: 500 })),
+    )
+    await despacharPendentes()
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('ok', { status: 200 })),
+    )
+    const resultado = await despacharPendentes()
+
+    expect(resultado).toEqual({ enviados: 1, falhas: 0, ignorado: false })
+    const [linha] = await db.select().from(emailsOutbox)
+    expect(linha.status).toBe('enviado')
+    expect(linha.tentativas).toBe(1)
+  })
 })

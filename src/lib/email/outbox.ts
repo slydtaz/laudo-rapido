@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, lt, or, sql } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
 import { emailsOutbox } from '../db/schema'
@@ -44,7 +44,12 @@ export async function listarEmailsPendentes(limite = 50): Promise<EmailOutboxDto
   const linhas = await db
     .select()
     .from(emailsOutbox)
-    .where(eq(emailsOutbox.status, 'pendente'))
+    .where(
+      or(
+        eq(emailsOutbox.status, 'pendente'),
+        and(eq(emailsOutbox.status, 'falhou'), lt(emailsOutbox.tentativas, 3)),
+      ),
+    )
     .orderBy(asc(emailsOutbox.criadoEm))
     .limit(Math.min(Math.max(limite, 1), 200))
 
