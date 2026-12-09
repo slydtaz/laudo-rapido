@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
@@ -69,14 +70,14 @@ export default function FormularioRegistro() {
       <section
         className="auth-brand-panel hidden overflow-hidden rounded-2xl p-10 lg:flex lg:flex-col lg:justify-between"
       >
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid size-11 place-items-center rounded-xl bg-on-brand/15 font-display text-sm font-bold"
-          >
-            LR
-          </span>
-          <span className="font-display font-semibold">{t('appNome')}</span>
+        <div className="auth-brand-lockup">
+          <Image
+            src="/brand/laudo-rapido-logo.jpg"
+            alt={t('appNome')}
+            width={180}
+            height={180}
+            priority
+          />
         </div>
         <div className="max-w-md">
           <p className="font-display text-3xl leading-tight tracking-tight">

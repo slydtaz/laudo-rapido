@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
   useCallback,
@@ -329,7 +330,14 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         aria-current={pathname === '/' ? 'page' : undefined}
       >
         <span className="app-brand-mark" aria-hidden="true">
-          <Icon name="file-check" size={19} />
+          <Image
+            src="/brand/laudo-rapido-icon.webp"
+            alt=""
+            width={64}
+            height={64}
+            className="app-brand-logo"
+            priority
+          />
         </span>
         <span className="app-brand-copy">
           <strong>{t('appNome')}</strong>
