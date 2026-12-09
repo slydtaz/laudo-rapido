@@ -17,7 +17,11 @@ export const ERRO_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
 async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   // A sessão guarda `usuarioId` como texto; `usuarios.id` é uuid.
   const [usuario] = await db
-    .select({ email: usuarios.email, empresaId: usuarios.empresaId })
+    .select({
+      email: usuarios.email,
+      empresaId: usuarios.empresaId,
+      statusMembro: usuarios.statusMembro,
+    })
     .from(usuarios)
     .where(sql`${usuarios.id}::text = ${sessao.usuarioId}`)
     .limit(1)
@@ -27,6 +31,7 @@ async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
   if (
     !usuario ||
     usuario.empresaId !== sessao.empresaId ||
+    usuario.statusMembro !== 'ativo' ||
     !emailPermitido(usuario.email)
   ) {
     return null

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
-import { moverVisitaParaPasta, PastaNaoEncontrada } from '@/lib/pastas/service'
+import { moverVisitaParaPasta, PastaNaoEncontrada, SemPermissaoPasta } from '@/lib/pastas/service'
 import { visitaDto } from '@/lib/visita/dto'
 import {
   atualizarVisita,
@@ -52,7 +52,12 @@ export async function PATCH(
       atualizada = await atualizarVisita(id, resultado.acesso.empresaId, dados.data.dados)
     }
     if (dados.data.pastaId !== undefined) {
-      await moverVisitaParaPasta(id, dados.data.pastaId, resultado.acesso.empresaId)
+      await moverVisitaParaPasta(
+        id,
+        dados.data.pastaId,
+        resultado.acesso.empresaId,
+        resultado.acesso.usuarioId,
+      )
       if (atualizada) atualizada.pastaId = dados.data.pastaId
     }
     return Response.json(
@@ -64,6 +69,9 @@ export async function PATCH(
     }
     if (erro instanceof VisitaConcluida) {
       return Response.json({ erro: erro.message }, { status: 409 })
+    }
+    if (erro instanceof SemPermissaoPasta) {
+      return Response.json({ erro: erro.message }, { status: 403 })
     }
     throw erro
   }

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Icon from '@/components/Icon'
 import Skeleton from '@/components/Skeleton'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
@@ -13,9 +13,19 @@ type Perfil = {
   nome: string
   email: string
   empresa: string
+  avatarUrl: string | null
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
+}
+
+function lerDataUrl(arquivo: File): Promise<string> {
+  return new Promise((resolver, rejeitar) => {
+    const leitor = new FileReader()
+    leitor.onload = () => resolver(String(leitor.result))
+    leitor.onerror = () => rejeitar(leitor.error)
+    leitor.readAsDataURL(arquivo)
+  })
 }
 
 export default function PaginaConta() {
@@ -28,6 +38,8 @@ export default function PaginaConta() {
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
+  const [salvandoFoto, setSalvandoFoto] = useState(false)
+  const fotoRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void (async () => {
@@ -56,20 +68,73 @@ export default function PaginaConta() {
         const resposta = await fetch('/api/v1/conta', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome, empresa }),
+          body: JSON.stringify({ nome }),
         })
         if (!resposta.ok) {
           throw new Error(t('contaErro'))
         }
         const nomeSalvo = nome.trim()
-        const empresaSalva = empresa.trim()
         setPerfil((anterior) =>
-          anterior ? { ...anterior, nome: nomeSalvo, empresa: empresaSalva } : anterior,
+          anterior ? { ...anterior, nome: nomeSalvo } : anterior,
         )
         avisar(t('contaSalvo'), 'info')
       },
       aoErro: () => avisar(t('contaErro'), 'erro'),
     })
+  }
+
+  async function alterarFoto(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0]
+    evento.target.value = ''
+    if (!arquivo) return
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type) ||
+      arquivo.size > 2 * 1024 * 1024
+    ) {
+      avisar(t('fotoErro'), 'erro')
+      return
+    }
+
+    setSalvandoFoto(true)
+    try {
+      const dataUrl = await lerDataUrl(arquivo)
+      const resposta = await fetch('/api/v1/conta/avatar', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl }),
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as {
+        avatarUrl?: string
+        erro?: string
+      }
+      if (!resposta.ok || !corpo.avatarUrl) {
+        throw new Error(corpo.erro ?? t('fotoErro'))
+      }
+      setPerfil((anterior) =>
+        anterior ? { ...anterior, avatarUrl: corpo.avatarUrl ?? null } : anterior,
+      )
+      window.dispatchEvent(new Event('laudo:perfil-atualizado'))
+      avisar(t('fotoSalva'), 'info')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : t('fotoErro'), 'erro')
+    } finally {
+      setSalvandoFoto(false)
+    }
+  }
+
+  async function removerFoto() {
+    setSalvandoFoto(true)
+    try {
+      const resposta = await fetch('/api/v1/conta/avatar', { method: 'DELETE' })
+      if (!resposta.ok) throw new Error(t('fotoErro'))
+      setPerfil((anterior) => (anterior ? { ...anterior, avatarUrl: null } : anterior))
+      window.dispatchEvent(new Event('laudo:perfil-atualizado'))
+      avisar(t('fotoSalva'), 'info')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : t('fotoErro'), 'erro')
+    } finally {
+      setSalvandoFoto(false)
+    }
   }
 
   async function alterarSenha(evento: FormEvent<HTMLFormElement>) {
@@ -132,7 +197,11 @@ export default function PaginaConta() {
           <div className="account-main-column">
             <section className="account-profile-card">
               <div className="account-profile-avatar" aria-hidden="true">
-                {perfil.nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join('').toLocaleUpperCase() || 'LR'}
+                {perfil.avatarUrl ? (
+                  <img src={perfil.avatarUrl} alt="" />
+                ) : (
+                  perfil.nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join('').toLocaleUpperCase() || 'LR'
+                )}
               </div>
               <div className="account-profile-main">
                 <p className="account-kicker">{t('contaTitulo')}</p>
@@ -147,6 +216,35 @@ export default function PaginaConta() {
                     {perfil.provedor === 'senha' ? t('contaProvedorSenha') : t('contaProvedorGoogle')}
                   </span>
                 </div>
+                <div className="account-avatar-actions">
+                  <input
+                    ref={fotoRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                    onChange={(evento) => void alterarFoto(evento)}
+                  />
+                  <button
+                    type="button"
+                    className="account-avatar-button"
+                    disabled={salvandoFoto}
+                    onClick={() => fotoRef.current?.click()}
+                  >
+                    <Icon name="camera" size={14} />
+                    {salvandoFoto ? t('carregando') : t('fotoAlterar')}
+                  </button>
+                  {perfil.avatarUrl && (
+                    <button
+                      type="button"
+                      className="account-avatar-button is-secondary"
+                      disabled={salvandoFoto}
+                      onClick={() => void removerFoto()}
+                    >
+                      {t('fotoRemover')}
+                    </button>
+                  )}
+                </div>
+                <p className="account-avatar-help">{t('fotoAjuda')}</p>
               </div>
             </section>
 
@@ -174,10 +272,11 @@ export default function PaginaConta() {
                     id="empresa"
                     className="input"
                     value={empresa}
-                    onChange={(evento) => setEmpresa(evento.target.value)}
-                    required
+                    readOnly
+                    aria-readonly="true"
                     autoComplete="organization"
                   />
+                  <p className="account-field-hint">{t('contaEmpresaSomenteLeitura')}</p>
                 </div>
                 <div className="account-field-full">
                   <label htmlFor="email-conta" className="label">{t('loginEmail')}</label>

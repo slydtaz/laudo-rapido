@@ -8,6 +8,7 @@ import {
   PastaDuplicada,
   PastaInvalida,
   PastaNaoEncontrada,
+  SemPermissaoPasta,
 } from '@/lib/pastas/service'
 
 const criarPastaSchema = z
@@ -32,7 +33,10 @@ function pastaDto(pasta: Awaited<ReturnType<typeof listarPastas>>[number]) {
 export async function GET(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
-  const pastas = await listarPastas(resultado.acesso.empresaId)
+  const pastas = await listarPastas(
+    resultado.acesso.empresaId,
+    resultado.acesso.usuarioId,
+  )
   return Response.json({ pastas: pastas.map(pastaDto) })
 }
 
@@ -68,6 +72,9 @@ export async function POST(req: Request) {
     }
     if (erro instanceof PastaNaoEncontrada) {
       return Response.json({ erro: erro.message }, { status: 404 })
+    }
+    if (erro instanceof SemPermissaoPasta) {
+      return Response.json({ erro: erro.message }, { status: 403 })
     }
     throw erro
   }

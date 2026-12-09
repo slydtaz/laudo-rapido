@@ -29,7 +29,13 @@ type ItemNav = {
   grupo: GrupoNav
 }
 
-type PerfilMenu = { nome: string; empresa: string; email?: string }
+type PerfilMenu = {
+  nome: string
+  empresa: string
+  email?: string
+  avatarUrl?: string | null
+  logoUrl?: string | null
+}
 
 function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(Boolean).slice(0, 2)
@@ -184,6 +190,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
   const t = useT()
   const { preferencias, atualizar } = usePreferencias()
   const [perfil, setPerfil] = useState<PerfilMenu | null>(null)
+  const [perfilVersao, setPerfilVersao] = useState(0)
   const [seletorAberto, setSeletorAberto] = useState(false)
   const [maisAberto, setMaisAberto] = useState(false)
   const botaoMaisRef = useRef<HTMLButtonElement>(null)
@@ -237,12 +244,20 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
           nome: typeof dados.nome === 'string' ? dados.nome : '',
           empresa: typeof dados.empresa === 'string' ? dados.empresa : '',
           email: typeof dados.email === 'string' ? dados.email : '',
+          avatarUrl: typeof dados.avatarUrl === 'string' ? dados.avatarUrl : null,
+          logoUrl: typeof dados.logoUrl === 'string' ? dados.logoUrl : null,
         })
       })
       .catch(() => {
         // A navegação permanece funcional mesmo quando o perfil não puder ser lido.
       })
     return () => controller.abort()
+  }, [perfilVersao])
+
+  useEffect(() => {
+    const atualizar = () => setPerfilVersao((versao) => versao + 1)
+    window.addEventListener('laudo:perfil-atualizado', atualizar)
+    return () => window.removeEventListener('laudo:perfil-atualizado', atualizar)
   }, [])
 
   const fecharFolha = useCallback(() => {
@@ -358,7 +373,9 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
           aria-label={`${t('navOrganizacaoAtiva')}: ${empresaPerfil}`}
           onClick={() => setSeletorAberto((valor) => !valor)}
         >
-          <span className="app-org-avatar" aria-hidden="true">{iniciaisEmpresa}</span>
+          <span className="app-org-avatar" aria-hidden="true">
+            {perfil?.logoUrl ? <img src={perfil.logoUrl} alt="" /> : iniciaisEmpresa}
+          </span>
           <span className="app-org-copy">
             <small>{t('navOrganizacaoAtiva')}</small>
             <strong>{empresaPerfil}</strong>
@@ -369,7 +386,9 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         {seletorAberto && (
           <div className="app-org-menu" role="group" aria-label={t('navOrganizacoes')}>
             <div className="app-org-menu-atual">
-              <span className="app-org-avatar" aria-hidden="true">{iniciaisEmpresa}</span>
+              <span className="app-org-avatar" aria-hidden="true">
+                {perfil?.logoUrl ? <img src={perfil.logoUrl} alt="" /> : iniciaisEmpresa}
+              </span>
               <span>
                 <strong>{empresaPerfil}</strong>
                 <small>{t('navOrganizacaoAtiva')}</small>
@@ -453,7 +472,9 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <Link href="/conta" className="app-sidebar-profile">
-          <span className="app-profile-avatar">{iniciais(nomePerfil)}</span>
+          <span className="app-profile-avatar">
+            {perfil?.avatarUrl ? <img src={perfil.avatarUrl} alt="" /> : iniciais(nomePerfil)}
+          </span>
           <span className="app-profile-copy">
             <strong>{nomePerfil}</strong>
             <small>{perfil?.email || empresaPerfil}</small>

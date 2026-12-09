@@ -4294,3 +4294,106 @@
   object-fit: cover;
   display: block;
 }
+
+/* Fotos de perfil e logo da organização. */
+.app-org-avatar,
+.app-profile-avatar,
+.org-avatar,
+.account-profile-avatar {
+  overflow: hidden;
+}
+
+.app-org-avatar img,
+.app-profile-avatar img,
+.org-avatar img,
+.account-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+
+.account-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.account-avatar-button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-avatar-button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  background: var(--brand-soft);
+}
+
+.account-avatar-button.is-secondary { color: var(--muted); }
+
+.account-avatar-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-avatar-help {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.org-logo-editor {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 12px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.org-avatar-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+}
+
+.org-logo-editor-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.org-logo-editor-copy strong { font-size: 12px; }
+
+.org-logo-editor-copy small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.org-logo-editor-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.org-logo-editor-acoes .product-button {
+  min-height: 38px;
+  font-size: 11px;
+}

@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  atualizarNome,
   criarContaComSenha,
   redefinirSenha,
   reenviarVerificacao,
@@ -70,9 +71,20 @@ describe('conta: registro, verificação e recuperação', () => {
     expect(usuario.senhaHash).toBeTruthy()
     expect(usuario.emailVerificadoEm).toBeNull()
     expect(usuario.nome).toBe('Ana')
+    expect(usuario.papel).toBe('proprietario')
     const [empresa] = await db.select().from(empresas).where(eq(empresas.id, usuario.empresaId))
     expect(empresa.nome).toBe('Climatizar')
     expect(resultado.envio.modo).toBe('demo')
+  })
+
+  it('atualiza o nome do técnico sem alterar o nome da empresa', async () => {
+    const { usuario } = await usuarioComSenha()
+    await atualizarNome(usuario.id, 'Novo Nome')
+
+    const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
+    const [empresa] = await db.select().from(empresas).where(eq(empresas.id, usuario.empresaId))
+    expect(atualizado.nome).toBe('Novo Nome')
+    expect(empresa.nome).toBe('Empresa Base')
   })
 
   it('recusa senha curta e e-mail duplicado sem criar empresa', async () => {

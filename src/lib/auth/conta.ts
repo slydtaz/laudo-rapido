@@ -2,6 +2,7 @@ import { and, eq, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
 import { empresas, sessoes, usuarios } from '../db/schema'
+import { processarAvatar } from '../imagem/avatar'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
@@ -94,6 +95,7 @@ export async function criarContaComSenha(input: {
           email,
           senhaHash,
           nome: input.nome.trim(),
+          papel: 'proprietario',
         })
         .returning({ id: usuarios.id })
       return usuario.id
@@ -218,6 +220,7 @@ export async function vincularOuCriarGoogle(perfil: PerfilGoogle): Promise<Resul
           googleSub: perfil.sub,
           emailVerificadoEm: new Date(),
           senhaHash: null,
+          papel: 'proprietario',
         })
         .returning({ id: usuarios.id })
       return usuario.id
@@ -254,6 +257,8 @@ export type Perfil = {
   nome: string
   email: string
   empresa: string
+  avatarUrl: string | null
+  logoUrl: string | null
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
@@ -265,6 +270,8 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
       nome: usuarios.nome,
       email: usuarios.email,
       empresa: empresas.nome,
+      avatarUrl: usuarios.avatarUrl,
+      logoUrl: empresas.logoUrl,
       verificadoEm: usuarios.emailVerificadoEm,
       senhaHash: usuarios.senhaHash,
       criadoEm: usuarios.criadoEm,
@@ -281,28 +288,32 @@ export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
     nome: linha.nome ?? '',
     email: linha.email,
     empresa: linha.empresa,
+    avatarUrl: linha.avatarUrl,
+    logoUrl: linha.logoUrl,
     verificado: linha.verificadoEm !== null,
     provedor: linha.senhaHash ? 'senha' : 'google',
     criadoEm: (linha.criadoEm ?? new Date()).toISOString(),
   }
 }
 
-/** Atualiza o nome exibido do técnico e da empresa. */
-export async function atualizarNome(
-  usuarioId: string,
-  nome: string,
-  empresaNome: string,
-): Promise<void> {
-  const [usuario] = await db
-    .select({ empresaId: usuarios.empresaId })
-    .from(usuarios)
-    .where(eq(usuarios.id, usuarioId))
-    .limit(1)
-  if (!usuario) {
-    return
-  }
+/** Atualiza o nome exibido do técnico; o nome da empresa é da organização. */
+export async function atualizarNome(usuarioId: string, nome: string): Promise<void> {
   await db.update(usuarios).set({ nome }).where(eq(usuarios.id, usuarioId))
-  await db.update(empresas).set({ nome: empresaNome }).where(eq(empresas.id, usuario.empresaId))
+}
+
+/** Normaliza e salva a foto do perfil; devolve o data URL final. */
+export async function atualizarAvatar(usuarioId: string, dataUrl: string): Promise<string> {
+  const avatarUrl = await processarAvatar(dataUrl)
+  const [atualizado] = await db
+    .update(usuarios)
+    .set({ avatarUrl })
+    .where(eq(usuarios.id, usuarioId))
+    .returning({ avatarUrl: usuarios.avatarUrl })
+  return atualizado?.avatarUrl ?? avatarUrl
+}
+
+export async function removerAvatar(usuarioId: string): Promise<void> {
+  await db.update(usuarios).set({ avatarUrl: null }).where(eq(usuarios.id, usuarioId))
 }
 
 /**

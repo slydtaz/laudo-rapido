@@ -25,6 +25,7 @@ const PERFIL = {
   nome: 'Ana',
   email: 'perfil@exemplo.local',
   empresa: 'Climatizar',
+  avatarUrl: null,
   verificado: true,
   provedor: 'senha',
   criadoEm: '2026-11-20T10:00:00.000Z',
@@ -44,7 +45,7 @@ describe('tela de conta', () => {
     render(comProvedores(createElement(PaginaConta)))
 
     expect(await screen.findByText('perfil@exemplo.local')).toBeTruthy()
-    expect(screen.getByText('Climatizar')).toBeTruthy()
+    expect((screen.getByLabelText('Empresa') as HTMLInputElement).value).toBe('Climatizar')
     expect(screen.getByText(/E-mail verificado/)).toBeTruthy()
     expect(screen.getByLabelText('Nome')).toBeTruthy()
     expect(screen.getByLabelText('Empresa')).toBeTruthy()
@@ -60,7 +61,7 @@ describe('tela de conta', () => {
     )
   })
 
-  it('atualiza o cartão de perfil logo após salvar nome e empresa', async () => {
+  it('atualiza o cartão de perfil logo após salvar o nome', async () => {
     const buscar = vi.fn().mockImplementation((_url: string, opcoes?: RequestInit) =>
       Promise.resolve(Response.json(opcoes?.method === 'PATCH' ? { ok: true } : PERFIL)),
     )
@@ -70,11 +71,10 @@ describe('tela de conta', () => {
     expect(await screen.findByText('Ana')).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Maria' } })
-    fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: 'Climatizar Sul' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
 
     expect(await screen.findByText('Ana Maria')).toBeTruthy()
-    expect(await screen.findByText('Climatizar Sul')).toBeTruthy()
+    expect((screen.getByLabelText('Empresa') as HTMLInputElement).value).toBe('Climatizar')
   })
 
   it('mostra a senha atual depois que uma conta Google cria senha', async () => {

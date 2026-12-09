@@ -20,6 +20,7 @@ export const statusVisita = pgEnum('status_visita', [
 export const empresas = pgTable('empresas', {
   id: uuid('id').primaryKey().defaultRandom(),
   nome: text('nome').notNull(),
+  logoUrl: text('logo_url'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
@@ -33,9 +34,10 @@ export const usuarios = pgTable('usuarios', {
   nome: text('nome'),
   googleSub: text('google_sub').unique(),
   emailVerificadoEm: timestamp('email_verificado_em', { mode: 'date' }),
-  papel: text('papel').notNull().default('membro'),
+  papel: text('papel').notNull().default('colaborador'),
   prioridade: text('prioridade').notNull().default('media'),
   statusMembro: text('status_membro').notNull().default('ativo'),
+  avatarUrl: text('avatar_url'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 

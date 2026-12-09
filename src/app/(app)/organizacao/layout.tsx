@@ -26,6 +26,7 @@ export default async function LayoutOrganizacao({ children }: { children: ReactN
       papel={papel}
       email={perfil.email}
       usuarioNome={perfil.nome || perfil.email}
+      logoUrl={perfil.logoUrl}
     >
       {children}
     </OrganizacaoShell>

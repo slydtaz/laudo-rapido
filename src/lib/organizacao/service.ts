@@ -1,7 +1,8 @@
 import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { usuarios } from '../db/schema'
+import { empresas, usuarios } from '../db/schema'
+import { processarAvatar } from '../imagem/avatar'
 
 export const PAPEIS = ['proprietario', 'admin', 'colaborador', 'leitor'] as const
 export type PapelMembro = (typeof PAPEIS)[number]
@@ -120,6 +121,27 @@ export async function exigirGestor(usuarioId: string, empresaId: string): Promis
   const papel = await papelDoUsuario(usuarioId, empresaId)
   if (papel !== 'proprietario' && papel !== 'admin') throw new SemPermissaoOrganizacao()
   return papel
+}
+
+/** Normaliza e salva a logo da organização; exige proprietário ou administrador. */
+export async function atualizarLogo(
+  empresaId: string,
+  usuarioId: string,
+  dataUrl: string,
+): Promise<string> {
+  await exigirGestor(usuarioId, empresaId)
+  const logoUrl = await processarAvatar(dataUrl)
+  const [atualizada] = await db
+    .update(empresas)
+    .set({ logoUrl })
+    .where(eq(empresas.id, empresaId))
+    .returning({ logoUrl: empresas.logoUrl })
+  return atualizada?.logoUrl ?? logoUrl
+}
+
+export async function removerLogo(empresaId: string, usuarioId: string): Promise<void> {
+  await exigirGestor(usuarioId, empresaId)
+  await db.update(empresas).set({ logoUrl: null }).where(eq(empresas.id, empresaId))
 }
 
 export async function atualizarMembro(

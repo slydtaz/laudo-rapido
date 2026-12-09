@@ -1,7 +1,8 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, or } from 'drizzle-orm'
 
 import { db } from '../db/client'
 import { pastas, visitas, type Pasta } from '../db/schema'
+import { papelDoUsuario, type PapelMembro } from '../organizacao/service'
 
 export const MAX_PROFUNDIDADE_PASTA = 4
 
@@ -47,6 +48,13 @@ export class PastaNaoVazia extends Error {
   }
 }
 
+export class SemPermissaoPasta extends Error {
+  constructor() {
+    super('Você não tem permissão para acessar ou alterar esta pasta.')
+    this.name = 'SemPermissaoPasta'
+  }
+}
+
 export type EscopoPasta = 'pessoal' | 'equipe'
 
 export type CriarPastaInput = {
@@ -71,6 +79,26 @@ function nomeValido(nome: string): string {
     throw new PastaInvalida()
   }
   return limpo
+}
+
+async function atorDaPasta(usuarioId: string, empresaId: string): Promise<PapelMembro> {
+  const papel = await papelDoUsuario(usuarioId, empresaId)
+  if (!papel) throw new SemPermissaoPasta()
+  return papel
+}
+
+function gestorDeEquipe(papel: PapelMembro): boolean {
+  return papel === 'proprietario' || papel === 'admin'
+}
+
+function visivelPara(pasta: Pasta, usuarioId: string): boolean {
+  return pasta.escopo === 'equipe' || pasta.proprietarioId === usuarioId
+}
+
+function editavelPor(pasta: Pasta, usuarioId: string, papel: PapelMembro): boolean {
+  if (papel === 'leitor') return false
+  if (pasta.escopo === 'equipe') return gestorDeEquipe(papel)
+  return pasta.proprietarioId === usuarioId
 }
 
 async function buscarPasta(id: string, empresaId: string): Promise<Pasta> {
@@ -134,11 +162,17 @@ async function ehDescendente(
   return false
 }
 
-export async function listarPastas(empresaId: string): Promise<Pasta[]> {
+export async function listarPastas(empresaId: string, usuarioId: string): Promise<Pasta[]> {
+  await atorDaPasta(usuarioId, empresaId)
   return db
     .select()
     .from(pastas)
-    .where(eq(pastas.empresaId, empresaId))
+    .where(
+      and(
+        eq(pastas.empresaId, empresaId),
+        or(eq(pastas.escopo, 'equipe'), eq(pastas.proprietarioId, usuarioId)),
+      ),
+    )
     .orderBy(pastas.nome)
 }
 
@@ -147,13 +181,23 @@ export async function criarPasta(
   empresaId: string,
   usuarioId: string,
 ): Promise<Pasta> {
+  const papel = await atorDaPasta(usuarioId, empresaId)
+  if (papel === 'leitor') throw new SemPermissaoPasta()
+
   const nome = nomeValido(input.nome)
+  let parent: Pasta | null = null
   let profundidade = 1
   if (input.parentId) {
-    await buscarPasta(input.parentId, empresaId)
+    parent = await buscarPasta(input.parentId, empresaId)
+    if (!visivelPara(parent, usuarioId)) throw new SemPermissaoPasta()
     profundidade = (await profundidadePasta(input.parentId, empresaId)) + 1
     if (profundidade > MAX_PROFUNDIDADE_PASTA) throw new LimiteProfundidade()
   }
+
+  const escopo: EscopoPasta =
+    input.escopo ?? (parent?.escopo === 'equipe' ? 'equipe' : 'pessoal')
+  if (parent && parent.escopo !== escopo) throw new SemPermissaoPasta()
+  if (escopo === 'equipe' && !gestorDeEquipe(papel)) throw new SemPermissaoPasta()
 
   try {
     const [pasta] = await db
@@ -162,8 +206,8 @@ export async function criarPasta(
         empresaId,
         nome,
         parentId: input.parentId ?? null,
-        escopo: input.escopo === 'equipe' ? 'equipe' : 'pessoal',
-        proprietarioId: input.escopo === 'equipe' ? null : usuarioId,
+        escopo,
+        proprietarioId: escopo === 'equipe' ? null : usuarioId,
       })
       .returning()
     return pasta
@@ -177,15 +221,18 @@ export async function renomearPasta(
   id: string,
   nome: string,
   empresaId: string,
+  usuarioId: string,
 ): Promise<Pasta> {
-  await buscarPasta(id, empresaId)
+  const papel = await atorDaPasta(usuarioId, empresaId)
+  const pasta = await buscarPasta(id, empresaId)
+  if (!editavelPor(pasta, usuarioId, papel)) throw new SemPermissaoPasta()
   try {
-    const [pasta] = await db
+    const [atualizada] = await db
       .update(pastas)
       .set({ nome: nomeValido(nome), atualizadoEm: new Date() })
       .where(and(eq(pastas.id, id), eq(pastas.empresaId, empresaId)))
       .returning()
-    return pasta
+    return atualizada
   } catch (erro) {
     if (ehViolacaoUnica(erro)) throw new PastaDuplicada()
     throw erro
@@ -196,11 +243,17 @@ export async function moverPasta(
   id: string,
   novoParentId: string | null,
   empresaId: string,
+  usuarioId: string,
 ): Promise<Pasta> {
-  await buscarPasta(id, empresaId)
+  const papel = await atorDaPasta(usuarioId, empresaId)
+  const pasta = await buscarPasta(id, empresaId)
+  if (!editavelPor(pasta, usuarioId, papel)) throw new SemPermissaoPasta()
+
   if (novoParentId) {
     if (novoParentId === id) throw new CicloPasta()
-    await buscarPasta(novoParentId, empresaId)
+    const parent = await buscarPasta(novoParentId, empresaId)
+    if (!visivelPara(parent, usuarioId)) throw new SemPermissaoPasta()
+    if (parent.escopo !== pasta.escopo) throw new SemPermissaoPasta()
     if (await ehDescendente(novoParentId, id, empresaId)) throw new CicloPasta()
     const novaProfundidade = (await profundidadePasta(novoParentId, empresaId)) + 1
     const altura = await alturaSubarvore(id, empresaId)
@@ -209,16 +262,22 @@ export async function moverPasta(
     }
   }
 
-  const [pasta] = await db
+  const [atualizada] = await db
     .update(pastas)
     .set({ parentId: novoParentId, atualizadoEm: new Date() })
     .where(and(eq(pastas.id, id), eq(pastas.empresaId, empresaId)))
     .returning()
-  return pasta
+  return atualizada
 }
 
-export async function excluirPasta(id: string, empresaId: string): Promise<void> {
-  await buscarPasta(id, empresaId)
+export async function excluirPasta(
+  id: string,
+  empresaId: string,
+  usuarioId: string,
+): Promise<void> {
+  const papel = await atorDaPasta(usuarioId, empresaId)
+  const pasta = await buscarPasta(id, empresaId)
+  if (!editavelPor(pasta, usuarioId, papel)) throw new SemPermissaoPasta()
   const [filho] = await db
     .select({ id: pastas.id })
     .from(pastas)
@@ -238,14 +297,36 @@ export async function moverVisitaParaPasta(
   visitaId: string,
   pastaId: string | null,
   empresaId: string,
+  usuarioId: string,
 ): Promise<void> {
+  const papel = await atorDaPasta(usuarioId, empresaId)
+  if (papel === 'leitor') throw new SemPermissaoPasta()
+
   const [visita] = await db
-    .select({ id: visitas.id })
+    .select({
+      id: visitas.id,
+      criadoPor: visitas.criadoPor,
+      escopo: visitas.escopo,
+      status: visitas.status,
+    })
     .from(visitas)
     .where(and(eq(visitas.id, visitaId), eq(visitas.empresaId, empresaId)))
     .limit(1)
   if (!visita) throw new PastaNaoEncontrada()
-  if (pastaId) await buscarPasta(pastaId, empresaId)
+
+  const podeGerirVisita =
+    papel === 'proprietario' || papel === 'admin' || visita.criadoPor === usuarioId
+  if (!podeGerirVisita) throw new SemPermissaoPasta()
+
+  if (pastaId) {
+    const pasta = await buscarPasta(pastaId, empresaId)
+    if (pasta.escopo === 'pessoal') {
+      if (pasta.proprietarioId !== usuarioId) throw new SemPermissaoPasta()
+    } else if (!gestorDeEquipe(papel)) {
+      throw new SemPermissaoPasta()
+    }
+  }
+
   await db
     .update(visitas)
     .set({ pastaId, atualizadoEm: new Date() })

@@ -21,6 +21,7 @@ type ContextoOrganizacao = {
   papel: PapelOrganizacao
   email: string
   usuarioNome: string
+  logoUrl: string | null
 }
 
 const Contexto = createContext<ContextoOrganizacao | null>(null)
@@ -57,6 +58,7 @@ export default function OrganizacaoShell({
   papel,
   email,
   usuarioNome,
+  logoUrl,
   children,
 }: ContextoOrganizacao & { children: ReactNode }) {
   const pathname = usePathname()
@@ -70,11 +72,13 @@ export default function OrganizacaoShell({
   const naAreaDeConvites = pathname === '/organizacao/convites'
 
   return (
-    <Contexto.Provider value={{ nome, papel, email, usuarioNome }}>
+    <Contexto.Provider value={{ nome, papel, email, usuarioNome, logoUrl }}>
       <main className="product-page org-page">
         <header className="org-header">
           <div className="org-identidade">
-            <span className="org-avatar" aria-hidden="true">{iniciais(nome)}</span>
+            <span className="org-avatar" aria-hidden="true">
+              {logoUrl ? <img src={logoUrl} alt="" /> : iniciais(nome)}
+            </span>
             <div className="org-identidade-copia">
               <p className="product-eyebrow">Organização ativa</p>
               <h1>{nome}</h1>

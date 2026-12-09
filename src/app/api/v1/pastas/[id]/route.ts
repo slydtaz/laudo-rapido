@@ -11,6 +11,7 @@ import {
   PastaNaoEncontrada,
   PastaNaoVazia,
   renomearPasta,
+  SemPermissaoPasta,
 } from '@/lib/pastas/service'
 
 const atualizarPastaSchema = z
@@ -46,12 +47,27 @@ export async function PATCH(
     const { parentId, nome } = dados.data
     let pasta
     if (parentId !== undefined) {
-      pasta = await moverPasta(id, parentId, resultado.acesso.empresaId)
+      pasta = await moverPasta(
+        id,
+        parentId,
+        resultado.acesso.empresaId,
+        resultado.acesso.usuarioId,
+      )
       if (nome !== undefined) {
-        pasta = await renomearPasta(id, nome, resultado.acesso.empresaId)
+        pasta = await renomearPasta(
+          id,
+          nome,
+          resultado.acesso.empresaId,
+          resultado.acesso.usuarioId,
+        )
       }
     } else if (nome !== undefined) {
-      pasta = await renomearPasta(id, nome, resultado.acesso.empresaId)
+      pasta = await renomearPasta(
+        id,
+        nome,
+        resultado.acesso.empresaId,
+        resultado.acesso.usuarioId,
+      )
     } else {
       return Response.json({ erro: 'Dados da pasta inválidos.' }, { status: 400 })
     }
@@ -75,6 +91,9 @@ export async function PATCH(
     if (erro instanceof PastaNaoEncontrada) {
       return Response.json({ erro: erro.message }, { status: 404 })
     }
+    if (erro instanceof SemPermissaoPasta) {
+      return Response.json({ erro: erro.message }, { status: 403 })
+    }
     throw erro
   }
 }
@@ -87,7 +106,7 @@ export async function DELETE(
   if ('resposta' in resultado) return resultado.resposta
   const { id } = await contexto.params
   try {
-    await excluirPasta(id, resultado.acesso.empresaId)
+    await excluirPasta(id, resultado.acesso.empresaId, resultado.acesso.usuarioId)
     return Response.json({ ok: true })
   } catch (erro) {
     if (erro instanceof PastaNaoVazia) {
@@ -95,6 +114,9 @@ export async function DELETE(
     }
     if (erro instanceof PastaNaoEncontrada) {
       return Response.json({ erro: erro.message }, { status: 404 })
+    }
+    if (erro instanceof SemPermissaoPasta) {
+      return Response.json({ erro: erro.message }, { status: 403 })
     }
     throw erro
   }

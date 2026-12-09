@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
@@ -77,6 +78,23 @@ describe('allowlist e helper de acesso', () => {
   it('devolve 403 com ERRO_ACESSO para e-mail não permitido', async () => {
     process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
     const { req } = await reqComSessao('outro@gmail.com')
+    const resultado = await acessoOuErro(req)
+    expect('resposta' in resultado).toBe(true)
+    if ('resposta' in resultado) {
+      expect(resultado.resposta.status).toBe(403)
+      await expect(resultado.resposta.json()).resolves.toEqual(ERRO_ACESSO)
+    }
+  })
+
+  it('nega acesso de membro suspenso mesmo com sessão válida', async () => {
+    process.env.EMAIL_PERMITIDO = 'macedoartur1250@gmail.com'
+    const { req, usuarioId } = await reqComSessao('macedoartur1250@gmail.com')
+    await db
+      .update(usuarios)
+      .set({ statusMembro: 'suspenso' })
+      .where(eq(usuarios.id, usuarioId))
+
+    await expect(exigirAcesso(req)).resolves.toBeNull()
     const resultado = await acessoOuErro(req)
     expect('resposta' in resultado).toBe(true)
     if ('resposta' in resultado) {
