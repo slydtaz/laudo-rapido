@@ -3204,13 +3204,13 @@
   .product-help { font-size: 12px; }
 
   :root[data-theme='claro'] .global-mesh {
-    opacity: .8;
-    filter: saturate(1.35) brightness(.8);
+    opacity: .74;
+    filter: saturate(1.22) brightness(.82);
     mix-blend-mode: multiply;
   }
 
-  [data-gradient='intenso'] .global-mesh { opacity: .94; }
-  [data-gradient='suave'] .global-mesh { opacity: .48; }
+  [data-gradient='intenso'] .global-mesh { opacity: .88; }
+  [data-gradient='suave'] .global-mesh { opacity: .42; }
 
   [data-density='compacta'] .product-card,
   [data-density='compacta'] .product-report-row,
@@ -4731,4 +4731,44 @@
   background: rgb(167 139 250 / 24%);
   box-shadow: inset 0 0 0 1px rgb(196 181 253 / 35%);
   color: #FFFFFF;
+}
+
+/* Refino 60/30/10: menos peso no fundo claro, mais profundidade na marca. */
+.app-sidebar {
+  background:
+    radial-gradient(30rem 22rem at 8% 0%, color-mix(in srgb, var(--brand) 28%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--brand-deep), color-mix(in srgb, var(--brand-deep) 84%, #000));
+  box-shadow: inset -1px 0 rgb(255 255 255 / 6%);
+}
+
+.app-sidebar .app-nav-link.is-active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+
+.app-topbar {
+  border-bottom-color: color-mix(in srgb, var(--line) 76%, var(--brand-soft));
+  background: color-mix(in srgb, var(--surface) 88%, var(--brand-soft));
+}
+
+[data-theme='escuro'] .app-topbar {
+  border-bottom-color: color-mix(in srgb, var(--line) 72%, var(--brand-tint));
+  background: color-mix(in srgb, var(--surface) 84%, var(--brand-deep));
+}
+
+.app-mobile-header,
+.app-mobile-nav {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--brand-deep) 92%, var(--brand)),
+    var(--brand-deep)
+  );
+}
+
+.product-button-primary:hover:not(:disabled),
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    115deg,
+    var(--brand-strong),
+    color-mix(in srgb, var(--brand-strong) 76%, #000)
+  );
 }
