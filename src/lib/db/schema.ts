@@ -21,6 +21,7 @@ export const empresas = pgTable('empresas', {
   id: uuid('id').primaryKey().defaultRandom(),
   nome: text('nome').notNull(),
   logoUrl: text('logo_url'),
+  emailAlertas: text('email_alertas'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
@@ -40,6 +41,29 @@ export const usuarios = pgTable('usuarios', {
   avatarUrl: text('avatar_url'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
+
+export const membrosOrganizacao = pgTable(
+  'membros_organizacao',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    papel: text('papel').notNull().default('colaborador'),
+    prioridade: text('prioridade').notNull().default('media'),
+    statusMembro: text('status_membro').notNull().default('ativo'),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('membros_organizacao_empresa_usuario_unique').on(
+      tabela.empresaId,
+      tabela.usuarioId,
+    ),
+  ],
+)
 
 export const pastas = pgTable('pastas', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -92,6 +116,24 @@ export const visitas = pgTable(
     ),
   ],
 )
+
+/** Snapshot imutável do laudo antes de cada edição/reversão. */
+export const visitasHistorico = pgTable('visitas_historico', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  visitaId: uuid('visita_id')
+    .notNull()
+    .references(() => visitas.id, { onDelete: 'cascade' }),
+  autorId: uuid('autor_id').references(() => usuarios.id, { onDelete: 'set null' }),
+  dados: jsonb('dados')
+    .$type<{ cliente: string; tipo: string; observacoes: string }>()
+    .notNull(),
+  status: statusVisita('status').notNull(),
+  pastaId: uuid('pasta_id').references(() => pastas.id, { onDelete: 'set null' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
 
 export const comentarios = pgTable('comentarios', {
   id: uuid('id').primaryKey().defaultRandom(),

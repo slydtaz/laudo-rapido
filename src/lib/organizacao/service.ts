@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, usuarios } from '../db/schema'
+import { empresas, membrosOrganizacao, usuarios } from '../db/schema'
 import { processarAvatar } from '../imagem/avatar'
 
 export const PAPEIS = ['proprietario', 'admin', 'colaborador', 'leitor'] as const
@@ -88,6 +88,24 @@ function membroDto(linha: {
 }
 
 export async function listarMembros(empresaId: string): Promise<MembroDto[]> {
+  const vinculos = await db
+    .select({
+      id: usuarios.id,
+      nome: usuarios.nome,
+      email: usuarios.email,
+      papel: membrosOrganizacao.papel,
+      prioridade: membrosOrganizacao.prioridade,
+      statusMembro: membrosOrganizacao.statusMembro,
+      criadoEm: membrosOrganizacao.criadoEm,
+    })
+    .from(membrosOrganizacao)
+    .innerJoin(usuarios, eq(usuarios.id, membrosOrganizacao.usuarioId))
+    .where(eq(membrosOrganizacao.empresaId, empresaId))
+    .orderBy(asc(membrosOrganizacao.criadoEm), asc(usuarios.email))
+
+  if (vinculos.length > 0) return vinculos.map(membroDto)
+
+  // Compatibilidade com bases ainda não migradas.
   const linhas = await db
     .select({
       id: usuarios.id,
@@ -108,6 +126,22 @@ export async function papelDoUsuario(
   usuarioId: string,
   empresaId: string,
 ): Promise<PapelMembro | null> {
+  const [vinculo] = await db
+    .select({ papel: membrosOrganizacao.papel, statusMembro: membrosOrganizacao.statusMembro })
+    .from(membrosOrganizacao)
+    .where(
+      and(
+        eq(membrosOrganizacao.usuarioId, usuarioId),
+        eq(membrosOrganizacao.empresaId, empresaId),
+      ),
+    )
+    .limit(1)
+
+  if (vinculo) {
+    return vinculo.statusMembro === 'ativo' ? papelValido(vinculo.papel) : null
+  }
+
+  // Compatibilidade com testes/instalações sem a tabela preenchida.
   const [linha] = await db
     .select({ papel: usuarios.papel, statusMembro: usuarios.statusMembro })
     .from(usuarios)
@@ -151,15 +185,51 @@ export async function atualizarMembro(
   input: { papel?: PapelMembro; prioridade?: PrioridadeMembro; statusMembro?: StatusMembro },
 ): Promise<MembroDto> {
   const atorPapel = await exigirGestor(atorId, empresaId)
-  const [atual] = await db
-    .select()
-    .from(usuarios)
-    .where(and(eq(usuarios.id, id), eq(usuarios.empresaId, empresaId)))
+
+  const [vinculo] = await db
+    .select({
+      id: usuarios.id,
+      nome: usuarios.nome,
+      email: usuarios.email,
+      empresaPrincipal: usuarios.empresaId,
+      papel: membrosOrganizacao.papel,
+      prioridade: membrosOrganizacao.prioridade,
+      statusMembro: membrosOrganizacao.statusMembro,
+      criadoEm: membrosOrganizacao.criadoEm,
+    })
+    .from(membrosOrganizacao)
+    .innerJoin(usuarios, eq(usuarios.id, membrosOrganizacao.usuarioId))
+    .where(
+      and(
+        eq(membrosOrganizacao.empresaId, empresaId),
+        eq(membrosOrganizacao.usuarioId, id),
+      ),
+    )
     .limit(1)
+
+  const [legado] = vinculo
+    ? [undefined]
+    : await db
+        .select({
+          id: usuarios.id,
+          nome: usuarios.nome,
+          email: usuarios.email,
+          empresaPrincipal: usuarios.empresaId,
+          papel: usuarios.papel,
+          prioridade: usuarios.prioridade,
+          statusMembro: usuarios.statusMembro,
+          criadoEm: usuarios.criadoEm,
+        })
+        .from(usuarios)
+        .where(and(eq(usuarios.id, id), eq(usuarios.empresaId, empresaId)))
+        .limit(1)
+
+  const atual = vinculo ?? legado
   if (!atual) throw new MembroNaoEncontrado()
 
   const papelAtual = papelValido(atual.papel)
   const novoPapel = input.papel ?? papelAtual
+  const novaPrioridade = input.prioridade ?? prioridadeValida(atual.prioridade)
   const novoStatus = input.statusMembro ?? statusValido(atual.statusMembro)
 
   if (
@@ -173,24 +243,70 @@ export async function atualizarMembro(
     papelAtual === 'proprietario' &&
     (novoPapel !== 'proprietario' || novoStatus !== 'ativo')
   if (perdePropriedade) {
-    const proprietarios = await db
-      .select({ id: usuarios.id })
-      .from(usuarios)
+    let proprietarios = await db
+      .select({ id: membrosOrganizacao.usuarioId })
+      .from(membrosOrganizacao)
       .where(
         and(
-          eq(usuarios.empresaId, empresaId),
-          eq(usuarios.papel, 'proprietario'),
-          eq(usuarios.statusMembro, 'ativo'),
+          eq(membrosOrganizacao.empresaId, empresaId),
+          eq(membrosOrganizacao.papel, 'proprietario'),
+          eq(membrosOrganizacao.statusMembro, 'ativo'),
         ),
       )
+    if (proprietarios.length === 0) {
+      proprietarios = await db
+        .select({ id: usuarios.id })
+        .from(usuarios)
+        .where(
+          and(
+            eq(usuarios.empresaId, empresaId),
+            eq(usuarios.papel, 'proprietario'),
+            eq(usuarios.statusMembro, 'ativo'),
+          ),
+        )
+    }
     if (proprietarios.length <= 1) throw new UltimoProprietario()
+  }
+
+  if (vinculo) {
+    await db
+      .update(membrosOrganizacao)
+      .set({
+        papel: novoPapel,
+        prioridade: novaPrioridade,
+        statusMembro: novoStatus,
+      })
+      .where(
+        and(
+          eq(membrosOrganizacao.empresaId, empresaId),
+          eq(membrosOrganizacao.usuarioId, id),
+        ),
+      )
+
+    if (vinculo.empresaPrincipal === empresaId) {
+      await db
+        .update(usuarios)
+        .set({
+          papel: novoPapel,
+          prioridade: novaPrioridade,
+          statusMembro: novoStatus,
+        })
+        .where(eq(usuarios.id, id))
+    }
+
+    return membroDto({
+      ...atual,
+      papel: novoPapel,
+      prioridade: novaPrioridade,
+      statusMembro: novoStatus,
+    })
   }
 
   const [atualizado] = await db
     .update(usuarios)
     .set({
       papel: novoPapel,
-      prioridade: input.prioridade ?? prioridadeValida(atual.prioridade),
+      prioridade: novaPrioridade,
       statusMembro: novoStatus,
     })
     .where(and(eq(usuarios.id, id), eq(usuarios.empresaId, empresaId)))

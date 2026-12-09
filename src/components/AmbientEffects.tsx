@@ -4,10 +4,12 @@ import { useEffect } from 'react'
 
 type AmbientBlob = {
   seed: number
-  color: string
+  colorA: [number, number, number]
+  colorB: [number, number, number]
   size: number
   speedX: number
   speedY: number
+  colorSpeed: number
   phase: number
 }
 
@@ -22,19 +24,37 @@ function smoothNoise(seed: number, position: number): number {
   return hash(left) * (1 - eased) + hash(left + 1) * eased
 }
 
+function misturar(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number,
+): string {
+  const canal = (indice: 0 | 1 | 2) => Math.round(a[indice] + (b[indice] - a[indice]) * t)
+  return `${canal(0)}, ${canal(1)}, ${canal(2)}`
+}
+
 export default function AmbientEffects() {
   useEffect(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('.global-mesh')
     const context = canvas?.getContext('2d', { alpha: true })
     if (!canvas || !context) return
 
-    const palette = ['124, 92, 255', '37, 99, 235', '6, 182, 212', '139, 92, 246']
+    const palette: Array<[number, number, number]> = [
+      [124, 92, 255],
+      [139, 92, 246],
+      [147, 51, 234],
+      [168, 85, 247],
+      [109, 40, 217],
+      [91, 33, 182],
+    ]
     const blobs: AmbientBlob[] = palette.map((color, index) => ({
       seed: Math.random() * 1000 + index * 91,
-      color,
-      size: 0.32 + Math.random() * 0.2,
-      speedX: 0.078 + Math.random() * 0.055,
-      speedY: 0.064 + Math.random() * 0.05,
+      colorA: color,
+      colorB: palette[(index + 1 + Math.floor(Math.random() * 3)) % palette.length],
+      size: 0.36 + Math.random() * 0.24,
+      speedX: 0.14 + Math.random() * 0.08,
+      speedY: 0.12 + Math.random() * 0.07,
+      colorSpeed: 0.035 + Math.random() * 0.035,
       phase: Math.random() * 100,
     }))
 
@@ -44,7 +64,7 @@ export default function AmbientEffects() {
     let lastFrame = 0
     let running = false
     let reduced = false
-    const frameInterval = 1000 / 30
+    const frameInterval = 1000 / 40
 
     const resize = () => {
       width = window.innerWidth
@@ -66,11 +86,16 @@ export default function AmbientEffects() {
         const x = width * (0.08 + smoothNoise(blob.seed, drift) * 0.84)
         const y = height * (0.06 + smoothNoise(blob.seed + 37, seconds * blob.speedY + blob.phase * 0.73) * 0.88)
         const radius = Math.max(width, height) * blob.size * (0.78 + smoothNoise(blob.seed + 83, seconds * 0.024 + blob.phase) * 0.48)
+        const cor = misturar(
+          blob.colorA,
+          blob.colorB,
+          smoothNoise(blob.seed + 211, seconds * blob.colorSpeed + blob.phase * 0.41),
+        )
         const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
-        const centerAlpha = index === 2 ? 0.22 : 0.2
-        gradient.addColorStop(0, `rgba(${blob.color}, ${centerAlpha})`)
-        gradient.addColorStop(0.42, `rgba(${blob.color}, 0.105)`)
-        gradient.addColorStop(1, `rgba(${blob.color}, 0)`)
+        const centerAlpha = index === 2 ? 0.3 : 0.26
+        gradient.addColorStop(0, `rgba(${cor}, ${centerAlpha})`)
+        gradient.addColorStop(0.42, `rgba(${cor}, 0.14)`)
+        gradient.addColorStop(1, `rgba(${cor}, 0)`)
         context.fillStyle = gradient
         context.fillRect(0, 0, width, height)
       })
@@ -95,8 +120,9 @@ export default function AmbientEffects() {
       frame = window.requestAnimationFrame(tick)
     }
     const syncMotion = () => {
+      // A preferência do site é a fonte de verdade; o Windows não deve
+      // congelar o gradiente quando o usuário escolheu movimento completo.
       reduced = document.documentElement.dataset.motion === 'reduzido'
-        || window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (reduced) {
         stop()
         draw(performance.now())
@@ -106,10 +132,8 @@ export default function AmbientEffects() {
     }
     const visibility = () => document.hidden ? stop() : start()
 
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const motionObserver = new MutationObserver(syncMotion)
     motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
-    motionQuery.addEventListener('change', syncMotion)
     window.addEventListener('resize', resize, { passive: true })
     document.addEventListener('visibilitychange', visibility)
     resize()
@@ -174,7 +198,6 @@ export default function AmbientEffects() {
     return () => {
       stop()
       motionObserver.disconnect()
-      motionQuery.removeEventListener('change', syncMotion)
       contentObserver.disconnect()
       observer?.disconnect()
       window.removeEventListener('resize', resize)

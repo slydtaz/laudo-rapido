@@ -33,8 +33,24 @@ type PerfilMenu = {
   nome: string
   empresa: string
   email?: string
+  empresaId?: string
   avatarUrl?: string | null
   logoUrl?: string | null
+}
+
+type OrganizacaoMenu = {
+  id: string
+  nome: string
+  logoUrl: string | null
+  papel: 'proprietario' | 'admin' | 'colaborador' | 'leitor'
+  ativo: boolean
+}
+
+const PAPEL_MENU: Record<OrganizacaoMenu['papel'], string> = {
+  proprietario: 'Proprietário',
+  admin: 'Administrador',
+  colaborador: 'Colaborador',
+  leitor: 'Leitor',
 }
 
 function iniciais(nome: string): string {
@@ -191,6 +207,8 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
   const { preferencias, atualizar } = usePreferencias()
   const [perfil, setPerfil] = useState<PerfilMenu | null>(null)
   const [perfilVersao, setPerfilVersao] = useState(0)
+  const [organizacoes, setOrganizacoes] = useState<OrganizacaoMenu[]>([])
+  const [trocando, setTrocando] = useState<string | null>(null)
   const [seletorAberto, setSeletorAberto] = useState(false)
   const [maisAberto, setMaisAberto] = useState(false)
   const botaoMaisRef = useRef<HTMLButtonElement>(null)
@@ -244,6 +262,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
           nome: typeof dados.nome === 'string' ? dados.nome : '',
           empresa: typeof dados.empresa === 'string' ? dados.empresa : '',
           email: typeof dados.email === 'string' ? dados.email : '',
+          empresaId: typeof dados.empresaId === 'string' ? dados.empresaId : undefined,
           avatarUrl: typeof dados.avatarUrl === 'string' ? dados.avatarUrl : null,
           logoUrl: typeof dados.logoUrl === 'string' ? dados.logoUrl : null,
         })
@@ -251,6 +270,21 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
       .catch(() => {
         // A navegação permanece funcional mesmo quando o perfil não puder ser lido.
       })
+    return () => controller.abort()
+  }, [perfilVersao])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/v1/organizacoes', { signal: controller.signal })
+      .then(async (resposta) => {
+        if (!resposta.ok) return null
+        return (await resposta.json()) as { organizacoes?: OrganizacaoMenu[] }
+      })
+      .then((dados) => {
+        if (!dados || controller.signal.aborted) return
+        setOrganizacoes(Array.isArray(dados.organizacoes) ? dados.organizacoes : [])
+      })
+      .catch(() => undefined)
     return () => controller.abort()
   }, [perfilVersao])
 
@@ -336,6 +370,20 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     )
   }
 
+  async function trocarOrganizacao(id: string) {
+    if (trocando) return
+    setTrocando(id)
+    try {
+      const resposta = await fetch(`/api/v1/organizacoes/${id}/ativar`, {
+        method: 'POST',
+      })
+      if (!resposta.ok) throw new Error('troca indisponível')
+      window.location.reload()
+    } catch {
+      setTrocando(null)
+    }
+  }
+
   function marca() {
     return (
       <Link
@@ -385,15 +433,41 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
 
         {seletorAberto && (
           <div className="app-org-menu" role="group" aria-label={t('navOrganizacoes')}>
-            <div className="app-org-menu-atual">
-              <span className="app-org-avatar" aria-hidden="true">
-                {perfil?.logoUrl ? <img src={perfil.logoUrl} alt="" /> : iniciaisEmpresa}
-              </span>
-              <span>
-                <strong>{empresaPerfil}</strong>
-                <small>{t('navOrganizacaoAtiva')}</small>
-              </span>
-              <span className="product-status">Atual</span>
+            <div className="app-org-menu-lista">
+              {organizacoes.length === 0 ? (
+                <div className="app-org-menu-atual">
+                  <span className="app-org-avatar" aria-hidden="true">
+                    {perfil?.logoUrl ? <img src={perfil.logoUrl} alt="" /> : iniciaisEmpresa}
+                  </span>
+                  <span>
+                    <strong>{empresaPerfil}</strong>
+                    <small>{t('navOrganizacaoAtiva')}</small>
+                  </span>
+                  <span className="product-status">Atual</span>
+                </div>
+              ) : (
+                organizacoes.map((org) => (
+                  <button
+                    key={org.id}
+                    type="button"
+                    className={org.ativo ? 'app-org-menu-item is-active' : 'app-org-menu-item'}
+                    aria-current={org.ativo ? 'true' : undefined}
+                    disabled={org.ativo || trocando !== null}
+                    onClick={() => void trocarOrganizacao(org.id)}
+                  >
+                    <span className="app-org-avatar" aria-hidden="true">
+                      {org.logoUrl ? <img src={org.logoUrl} alt="" /> : iniciais(org.nome)}
+                    </span>
+                    <span className="app-org-menu-item-copy">
+                      <strong>{org.nome}</strong>
+                      <small>{PAPEL_MENU[org.papel]}</small>
+                    </span>
+                    <span className="product-status">
+                      {trocando === org.id ? 'Trocando…' : org.ativo ? 'Atual' : 'Abrir'}
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
             <div className="app-org-menu-links">
               <Link href="/organizacoes" onClick={() => setSeletorAberto(false)}>
@@ -406,7 +480,9 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
                 <Icon name="sliders-horizontal" size={16} /> {t('configuracoes')}
               </Link>
             </div>
-            <p className="app-org-menu-nota">{t('navTrocaIndisponivel')}</p>
+            <p className="app-org-menu-nota">
+              A troca recarrega o contexto e isola os dados da organização.
+            </p>
           </div>
         )}
       </div>

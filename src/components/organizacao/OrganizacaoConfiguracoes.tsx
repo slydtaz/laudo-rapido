@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import Icon from '@/components/Icon'
 import { useToast } from '@/components/ToastProvider'
@@ -24,13 +24,15 @@ function lerDataUrl(arquivo: File): Promise<string> {
 }
 
 export default function OrganizacaoConfiguracoes() {
-  const { nome, papel, email, usuarioNome, logoUrl } = useOrganizacao()
+  const { nome, papel, email, usuarioNome, logoUrl, emailAlertas } = useOrganizacao()
   const podeGerir = papel === 'proprietario' || papel === 'admin'
   const t = useT()
   const router = useRouter()
   const { avisar } = useToast()
   const [logo, setLogo] = useState(logoUrl)
   const [salvandoLogo, setSalvandoLogo] = useState(false)
+  const [emailAlerta, setEmailAlerta] = useState(emailAlertas ?? '')
+  const [salvandoAlerta, setSalvandoAlerta] = useState(false)
   const logoRef = useRef<HTMLInputElement>(null)
 
   async function alterarLogo(evento: ChangeEvent<HTMLInputElement>) {
@@ -88,6 +90,30 @@ export default function OrganizacaoConfiguracoes() {
     }
   }
 
+  async function salvarEmailAlertas(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!podeGerir || salvandoAlerta) return
+    setSalvandoAlerta(true)
+    try {
+      const resposta = await fetch('/api/v1/organizacao/alertas', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailAlerta.trim() || null }),
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as {
+        emailAlertas?: string | null
+        erro?: string
+      }
+      if (!resposta.ok) throw new Error(corpo.erro ?? 'Não foi possível salvar o e-mail de alertas.')
+      setEmailAlerta(corpo.emailAlertas ?? '')
+      avisar('E-mail de alertas salvo.', 'info')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível salvar o e-mail de alertas.', 'erro')
+    } finally {
+      setSalvandoAlerta(false)
+    }
+  }
+
   return (
     <>
       <section className="product-card">
@@ -95,13 +121,13 @@ export default function OrganizacaoConfiguracoes() {
           <div>
             <h2>Identidade da organização</h2>
             <p>
-              Dados usados no seletor de organização e nos convites. A logo pode ser alterada por
-              proprietário ou administrador; nome, convites e auditoria entram com o backend de
-              organizações.
+              Dados usados no seletor de organização e nos convites. A logo e o e-mail de alertas
+              podem ser alterados por proprietário ou administrador; nome, convites e auditoria entram
+              com o backend de organizações.
             </p>
           </div>
           <span className="product-status product-status-muted">
-            {podeGerir ? 'Logo editável' : 'Somente leitura'}
+            {podeGerir ? 'Logo e alertas editáveis' : 'Somente leitura'}
           </span>
         </div>
 
@@ -166,6 +192,38 @@ export default function OrganizacaoConfiguracoes() {
             <small>{podeGerir ? 'Pode gerenciar pessoas e convites quando a API existir.' : 'Acesso de consulta e trabalho, sem gestão de pessoas.'}</small>
           </div>
         </dl>
+
+        <form className="org-alertas-form" onSubmit={(evento) => void salvarEmailAlertas(evento)}>
+          <div className="org-alertas-copy">
+            <strong>E-mail de alertas</strong>
+            <small>
+              Endereço que receberá avisos de laudos e outras movimentações da organização.
+              {!podeGerir && ' Somente proprietário ou administrador pode alterar.'}
+            </small>
+          </div>
+          <div className="org-alertas-linha">
+            <label className="org-campo">
+              <span>E-mail que recebe alertas</span>
+              <input
+                type="email"
+                value={emailAlerta}
+                readOnly={!podeGerir}
+                onChange={(evento) => setEmailAlerta(evento.target.value)}
+                maxLength={254}
+                placeholder="alertas@empresa.com"
+              />
+            </label>
+            {podeGerir && (
+              <button
+                type="submit"
+                className="product-button product-button-primary"
+                disabled={salvandoAlerta}
+              >
+                {salvandoAlerta ? 'Salvando…' : 'Salvar e-mail'}
+              </button>
+            )}
+          </div>
+        </form>
 
         <div className="org-config-acoes">
           <Link href="/conta" className="product-button">

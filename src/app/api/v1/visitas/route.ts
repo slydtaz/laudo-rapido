@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
   // RF-08: o tenant vem da sessão; qualquer empresaId no corpo é ignorado.
   try {
-    const visita = await criarVisita(dados.data, acesso.empresaId)
+    const visita = await criarVisita(dados.data, acesso.empresaId, acesso.usuarioId)
     return Response.json({ visita: visitaDto(visita) }, { status: 201 })
   } catch (erro) {
     if (erro instanceof ModeloNaoEncontrado) {

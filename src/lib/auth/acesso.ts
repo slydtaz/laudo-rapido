@@ -1,7 +1,7 @@
-import { sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { usuarios } from '../db/schema'
+import { membrosOrganizacao, usuarios } from '../db/schema'
 import { ERRO_SESSAO } from '../visita/acesso'
 import { emailPermitido } from './allowlist'
 import { lerSessao, type Sessao } from './session'
@@ -26,12 +26,30 @@ async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
     .where(sql`${usuarios.id}::text = ${sessao.usuarioId}`)
     .limit(1)
 
+  if (!usuario) return null
+
+  // O vínculo ativo pode ser de qualquer organização, não só a principal do
+  // cadastro. Sem vínculo explícito, aceita o formato legado (usuário único).
+  const [membro] = await db
+    .select({ statusMembro: membrosOrganizacao.statusMembro })
+    .from(membrosOrganizacao)
+    .where(
+      and(
+        eq(membrosOrganizacao.empresaId, sessao.empresaId),
+        sql`${membrosOrganizacao.usuarioId}::text = ${sessao.usuarioId}`,
+      ),
+    )
+    .limit(1)
+
+  const statusEfetivo =
+    membro?.statusMembro ??
+    (usuario.empresaId === sessao.empresaId ? usuario.statusMembro : null)
+
   // A sessão não é fonte de verdade para o tenant: ele deve continuar
   // correspondendo ao vínculo atual do usuário no banco. Falha fechada.
   if (
-    !usuario ||
-    usuario.empresaId !== sessao.empresaId ||
-    usuario.statusMembro !== 'ativo' ||
+    !statusEfetivo ||
+    statusEfetivo !== 'ativo' ||
     !emailPermitido(usuario.email)
   ) {
     return null
@@ -39,7 +57,7 @@ async function acessoDaSessao(sessao: Sessao): Promise<Acesso | null> {
 
   return {
     usuarioId: sessao.usuarioId,
-    empresaId: usuario.empresaId,
+    empresaId: sessao.empresaId,
     email: usuario.email,
   }
 }

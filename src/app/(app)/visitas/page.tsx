@@ -42,6 +42,14 @@ function textoCampo(valor: unknown): string {
 
 type PastaComNivel = PastaHistorico & { nivel: number }
 
+type VersaoHistorico = {
+  id: string
+  autorNome: string | null
+  dados: Record<string, unknown>
+  status: string
+  criadoEm: string
+}
+
 function ordenarPastas(pastas: PastaHistorico[]): PastaComNivel[] {
   const porPai = new Map<string | null, PastaHistorico[]>()
   for (const pasta of pastas) {
@@ -100,6 +108,10 @@ export default function HistoricoPage() {
   const [carregandoComentarios, setCarregandoComentarios] = useState(false)
   const [novoComentario, setNovoComentario] = useState('')
   const [enviandoComentario, setEnviandoComentario] = useState(false)
+  const [historicoDe, setHistoricoDe] = useState<VisitaHistorico | null>(null)
+  const [versoes, setVersoes] = useState<VersaoHistorico[]>([])
+  const [carregandoHistorico, setCarregandoHistorico] = useState(false)
+  const [revertendo, setRevertendo] = useState<string | null>(null)
 
   const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
   const visiveis = useMemo(() => {
@@ -233,6 +245,45 @@ export default function HistoricoPage() {
       avisar(erro instanceof Error ? erro.message : 'Não foi possível comentar.', 'erro')
     } finally {
       setEnviandoComentario(false)
+    }
+  }
+
+  async function abrirHistorico(visita: VisitaHistorico) {
+    setHistoricoDe(visita)
+    setVersoes([])
+    setCarregandoHistorico(true)
+    try {
+      const resposta = await fetch(`/api/v1/visitas/${visita.id}/historico`)
+      const corpo = (await resposta.json().catch(() => ({}))) as {
+        versoes?: VersaoHistorico[]
+        erro?: string
+      }
+      if (!resposta.ok) throw new Error(corpo.erro ?? 'Não foi possível carregar o histórico.')
+      setVersoes(Array.isArray(corpo.versoes) ? corpo.versoes : [])
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível carregar o histórico.', 'erro')
+    } finally {
+      setCarregandoHistorico(false)
+    }
+  }
+
+  async function reverterVersao(versaoId: string) {
+    if (!historicoDe || revertendo) return
+    setRevertendo(versaoId)
+    try {
+      const resposta = await fetch(
+        `/api/v1/visitas/${historicoDe.id}/historico/${versaoId}/reverter`,
+        { method: 'POST' },
+      )
+      const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
+      if (!resposta.ok) throw new Error(corpo.erro ?? 'Não foi possível reverter o laudo.')
+      recarregar()
+      await abrirHistorico(historicoDe)
+      avisar('Laudo revertido para a versão selecionada.')
+    } catch (erro) {
+      avisar(erro instanceof Error ? erro.message : 'Não foi possível reverter o laudo.', 'erro')
+    } finally {
+      setRevertendo(null)
     }
   }
 
@@ -445,6 +496,10 @@ export default function HistoricoPage() {
                         </td>
                         <td>
                           <div className="history-actions">
+                            <button type="button" onClick={() => void abrirHistorico(visita)} className="history-action-link">
+                              <Icon name="history" size={16} />
+                              <span>Histórico</span>
+                            </button>
                             <button type="button" onClick={() => void abrirComentarios(visita)} className="history-action-link">
                               <Icon name="users" size={16} />
                               <span>Comentários</span>
@@ -535,6 +590,73 @@ export default function HistoricoPage() {
                 {enviandoComentario ? 'Enviando…' : 'Comentar'}
               </button>
             </form>
+          </section>
+        </div>
+      )}
+
+      {historicoDe && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setHistoricoDe(null)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="historico-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="historico-titulo">Histórico do laudo</h2>
+                <p>{textoCampo(historicoDe.dados?.cliente) || 'Laudo'} · cada edição gera uma versão</p>
+              </div>
+              <button type="button" className="product-button" onClick={() => setHistoricoDe(null)}>
+                Fechar
+              </button>
+            </header>
+
+            {historicoDe.status === 'entregue' && (
+              <p className="product-help" role="note" style={{ marginTop: 14 }}>
+                Este laudo está entregue e continua somente leitura. As versões ficam disponíveis para consulta.
+              </p>
+            )}
+
+            <div className="history-version-list" aria-live="polite">
+              {carregandoHistorico ? (
+                <p className="product-help">Carregando versões…</p>
+              ) : versoes.length === 0 ? (
+                <p className="product-help">Nenhuma versão registrada ainda.</p>
+              ) : (
+                versoes.map((versao, indice) => (
+                  <article className="history-version" key={versao.id}>
+                    <header className="history-version-head">
+                      <div>
+                        <strong>{versao.autorNome || 'Autor não identificado'}</strong>
+                        <time dateTime={versao.criadoEm}>
+                          {new Date(versao.criadoEm).toLocaleString('pt-BR')}
+                        </time>
+                      </div>
+                      <span className="history-version-badge">
+                        {indice === 0 ? 'Atual' : rotuloStatus(versao.status, t)}
+                      </span>
+                    </header>
+                    <div className="history-version-data">
+                      <span><strong>Cliente:</strong> {textoCampo(versao.dados?.cliente) || '—'}</span>
+                      <span><strong>Tipo:</strong> {textoCampo(versao.dados?.tipo) || '—'}</span>
+                      <span><strong>Observações:</strong> {textoCampo(versao.dados?.observacoes) || '—'}</span>
+                    </div>
+                    {indice > 0 && (
+                      <button
+                        type="button"
+                        className="product-button"
+                        disabled={historicoDe.status === 'entregue' || revertendo !== null}
+                        onClick={() => void reverterVersao(versao.id)}
+                      >
+                        {revertendo === versao.id ? 'Revertendo…' : 'Reverter para esta versão'}
+                      </button>
+                    )}
+                  </article>
+                ))
+              )}
+            </div>
           </section>
         </div>
       )}

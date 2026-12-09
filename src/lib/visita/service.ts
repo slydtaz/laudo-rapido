@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
 import { modelosVisita, visitas, type Visita } from '../db/schema'
+import { registrarVersao } from './historico'
 import type { CriarVisita } from './dto'
 
 export { criarVisitaSchema } from './dto'
@@ -61,7 +62,11 @@ export async function validarModeloDaEmpresa(
  * Grava uma visita no tenant informado. O token opaco de 24 bytes (base64url)
  * é a credencial do link público de compartilhamento (`/o/:token`).
  */
-export async function criarVisita(input: CriarVisita, empresaId: string): Promise<Visita> {
+export async function criarVisita(
+  input: CriarVisita,
+  empresaId: string,
+  autorId?: string | null,
+): Promise<Visita> {
   await validarModeloDaEmpresa(input.modeloId, empresaId)
 
   const [visita] = await db
@@ -73,10 +78,12 @@ export async function criarVisita(input: CriarVisita, empresaId: string): Promis
       status: 'sincronizada',
       dados: input.dados,
       token: randomBytes(24).toString('base64url'),
+      criadoPor: autorId ?? null,
       capturadoEm: input.capturadoEm,
     })
     .returning()
 
+  await registrarVersao(visita, autorId)
   return visita
 }
 
@@ -90,6 +97,7 @@ export async function atualizarVisita(
   id: string,
   empresaId: string,
   dados: DadosVisitaEditavel,
+  autorId?: string | null,
 ): Promise<Visita> {
   const [visita] = await db
     .select()
@@ -104,5 +112,6 @@ export async function atualizarVisita(
     .set({ dados, atualizadoEm: new Date() })
     .where(and(eq(visitas.id, id), eq(visitas.empresaId, empresaId)))
     .returning()
+  await registrarVersao(atualizada, autorId)
   return atualizada
 }

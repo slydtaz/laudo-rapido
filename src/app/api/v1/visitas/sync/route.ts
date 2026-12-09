@@ -106,7 +106,7 @@ export async function POST(req: Request) {
 
   let sincronizacao: Awaited<ReturnType<typeof sincronizarLote>>
   try {
-    sincronizacao = await sincronizarLote(itens, acesso.empresaId)
+    sincronizacao = await sincronizarLote(itens, acesso.empresaId, acesso.usuarioId)
   } catch (erro) {
     if (erro instanceof ModeloNaoEncontrado) {
       return Response.json({ erro: 'Modelo de visita não encontrado.' }, { status: 404 })

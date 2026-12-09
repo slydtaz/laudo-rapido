@@ -15,7 +15,7 @@ export default async function LayoutOrganizacao({ children }: { children: ReactN
   if (!acesso) redirect('/em-desenvolvimento')
 
   const [perfil, papel] = await Promise.all([
-    lerPerfil(acesso.usuarioId),
+    lerPerfil(acesso.usuarioId, acesso.empresaId),
     papelDoUsuario(acesso.usuarioId, acesso.empresaId),
   ])
   if (!perfil || !papel) redirect('/em-desenvolvimento')
@@ -27,6 +27,7 @@ export default async function LayoutOrganizacao({ children }: { children: ReactN
       email={perfil.email}
       usuarioNome={perfil.nome || perfil.email}
       logoUrl={perfil.logoUrl}
+      emailAlertas={perfil.emailAlertas}
     >
       {children}
     </OrganizacaoShell>

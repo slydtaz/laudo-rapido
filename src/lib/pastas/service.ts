@@ -3,6 +3,7 @@ import { and, eq, inArray, or } from 'drizzle-orm'
 import { db } from '../db/client'
 import { pastas, visitas, type Pasta } from '../db/schema'
 import { papelDoUsuario, type PapelMembro } from '../organizacao/service'
+import { registrarVersao } from '../visita/historico'
 
 export const MAX_PROFUNDIDADE_PASTA = 4
 
@@ -303,12 +304,7 @@ export async function moverVisitaParaPasta(
   if (papel === 'leitor') throw new SemPermissaoPasta()
 
   const [visita] = await db
-    .select({
-      id: visitas.id,
-      criadoPor: visitas.criadoPor,
-      escopo: visitas.escopo,
-      status: visitas.status,
-    })
+    .select()
     .from(visitas)
     .where(and(eq(visitas.id, visitaId), eq(visitas.empresaId, empresaId)))
     .limit(1)
@@ -327,8 +323,10 @@ export async function moverVisitaParaPasta(
     }
   }
 
-  await db
+  const [atualizada] = await db
     .update(visitas)
     .set({ pastaId, atualizadoEm: new Date() })
     .where(and(eq(visitas.id, visitaId), eq(visitas.empresaId, empresaId)))
+    .returning()
+  await registrarVersao(atualizada, usuarioId)
 }

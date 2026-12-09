@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm'
 import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
 import type { VisitaLocal } from '../offline/queue'
+import { registrarVersao } from './historico'
 import { validarModeloDaEmpresa } from './service'
 import {
   normalizarAssinatura,
@@ -31,6 +32,7 @@ export type ResultadoLote = {
 export async function sincronizarLote(
   itens: VisitaLocal[],
   empresaId: string,
+  autorId?: string | null,
 ): Promise<ResultadoLote> {
   let criadas = 0
   let duplicadas = 0
@@ -49,6 +51,7 @@ export async function sincronizarLote(
           status: 'sincronizada',
           dados: item.dados,
           token,
+          criadoPor: autorId ?? null,
           capturadoEm: item.capturadoEm,
         })
         .onConflictDoNothing({ target: [visitas.empresaId, visitas.clientId] })
@@ -64,6 +67,7 @@ export async function sincronizarLote(
       }
 
       await salvarMidia(tx, inseridas[0].id, item)
+      await registrarVersao(inseridas[0], autorId, tx)
       return { criou: true, visitaId: inseridas[0].id, token }
     })
 

@@ -32,6 +32,8 @@ describe('runner de migrações', () => {
       '0009_papeis_canonicos.sql',
       '0010_pastas_privadas.sql',
       '0011_avatares.sql',
+      '0012_historico_visitas.sql',
+      '0013_multiorg_alertas.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)

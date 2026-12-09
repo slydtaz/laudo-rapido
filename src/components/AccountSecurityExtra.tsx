@@ -1,4 +1,7 @@
+'use client'
+
 import Link from 'next/link'
+import AbasAnimadas from '@/components/AbasAnimadas'
 import Icon from '@/components/Icon'
 
 type SecurityScreen = 'authenticator' | 'email' | 'devices' | 'recovery'
@@ -27,18 +30,17 @@ function Header({ title, description }: { title: string; description: string }) 
 
 function SubNavigation({ current }: { current: SecurityScreen }) {
   return (
-    <nav className="account-flow-nav" aria-label="Páginas de segurança" data-active-index={SECURITY_NAV.findIndex((item) => item.screen === current)}>
-      {SECURITY_NAV.map((item) => (
-        <Link
-          key={item.screen}
-          href={item.href}
-          className="account-flow-nav-link"
-          aria-current={current === item.screen ? 'page' : undefined}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
+    <AbasAnimadas
+      className="account-flow-nav"
+      ariaLabel="Páginas de segurança"
+      ativo={current}
+      aoSelecionar={() => undefined}
+      itens={SECURITY_NAV.map((item) => ({
+        id: item.screen,
+        label: item.label,
+        href: item.href,
+      }))}
+    />
   )
 }
 

@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
 
-  const perfil = await lerPerfil(acesso.usuarioId)
+  const perfil = await lerPerfil(acesso.usuarioId, acesso.empresaId)
   if (!perfil) {
     return Response.json({ erro: 'Conta não encontrada.' }, { status: 404 })
   }

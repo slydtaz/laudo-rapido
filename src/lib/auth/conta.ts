@@ -1,7 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, sessoes, usuarios } from '../db/schema'
+import { empresas, membrosOrganizacao, sessoes, usuarios } from '../db/schema'
 import { processarAvatar } from '../imagem/avatar'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
@@ -98,6 +98,13 @@ export async function criarContaComSenha(input: {
           papel: 'proprietario',
         })
         .returning({ id: usuarios.id })
+      await tx.insert(membrosOrganizacao).values({
+        empresaId: empresa.id,
+        usuarioId: usuario.id,
+        papel: 'proprietario',
+        prioridade: 'alta',
+        statusMembro: 'ativo',
+      })
       return usuario.id
     })
   } catch (erro) {
@@ -223,6 +230,13 @@ export async function vincularOuCriarGoogle(perfil: PerfilGoogle): Promise<Resul
           papel: 'proprietario',
         })
         .returning({ id: usuarios.id })
+      await tx.insert(membrosOrganizacao).values({
+        empresaId: empresa.id,
+        usuarioId: usuario.id,
+        papel: 'proprietario',
+        prioridade: 'alta',
+        statusMembro: 'ativo',
+      })
       return usuario.id
     })
     return { ok: true, usuarioId }
@@ -256,43 +270,59 @@ export async function vincularOuCriarGoogle(perfil: PerfilGoogle): Promise<Resul
 export type Perfil = {
   nome: string
   email: string
+  empresaId: string
   empresa: string
   avatarUrl: string | null
   logoUrl: string | null
+  emailAlertas: string | null
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
 }
 
-export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
-  const [linha] = await db
+export async function lerPerfil(
+  usuarioId: string,
+  empresaId?: string,
+): Promise<Perfil | null> {
+  const [usuario] = await db
     .select({
       nome: usuarios.nome,
       email: usuarios.email,
-      empresa: empresas.nome,
+      empresaId: usuarios.empresaId,
       avatarUrl: usuarios.avatarUrl,
-      logoUrl: empresas.logoUrl,
       verificadoEm: usuarios.emailVerificadoEm,
       senhaHash: usuarios.senhaHash,
       criadoEm: usuarios.criadoEm,
     })
     .from(usuarios)
-    .innerJoin(empresas, eq(usuarios.empresaId, empresas.id))
     .where(eq(usuarios.id, usuarioId))
     .limit(1)
 
-  if (!linha) {
-    return null
-  }
+  if (!usuario) return null
+
+  const [empresa] = await db
+    .select({
+      nome: empresas.nome,
+      logoUrl: empresas.logoUrl,
+      emailAlertas: empresas.emailAlertas,
+    })
+    .from(empresas)
+    .where(eq(empresas.id, empresaId ?? usuario.empresaId))
+    .limit(1)
+
+  if (!empresa) return null
+
   return {
-    nome: linha.nome ?? '',
-    email: linha.email,
-    empresa: linha.empresa,
-    avatarUrl: linha.avatarUrl,
-    logoUrl: linha.logoUrl,
-    verificado: linha.verificadoEm !== null,
-    provedor: linha.senhaHash ? 'senha' : 'google',
-    criadoEm: (linha.criadoEm ?? new Date()).toISOString(),
+    nome: usuario.nome ?? '',
+    email: usuario.email,
+    empresaId: empresaId ?? usuario.empresaId,
+    empresa: empresa.nome,
+    avatarUrl: usuario.avatarUrl,
+    logoUrl: empresa.logoUrl,
+    emailAlertas: empresa.emailAlertas,
+    verificado: usuario.verificadoEm !== null,
+    provedor: usuario.senhaHash ? 'senha' : 'google',
+    criadoEm: (usuario.criadoEm ?? new Date()).toISOString(),
   }
 }
 

@@ -49,7 +49,12 @@ export async function PATCH(
   try {
     let atualizada
     if (dados.data.dados) {
-      atualizada = await atualizarVisita(id, resultado.acesso.empresaId, dados.data.dados)
+      atualizada = await atualizarVisita(
+        id,
+        resultado.acesso.empresaId,
+        dados.data.dados,
+        resultado.acesso.usuarioId,
+      )
     }
     if (dados.data.pastaId !== undefined) {
       await moverVisitaParaPasta(
