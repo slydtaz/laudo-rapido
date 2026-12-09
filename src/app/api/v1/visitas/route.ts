@@ -1,7 +1,7 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { visitaDto } from '@/lib/visita/dto'
 import { listarVisitasComAcesso } from '@/lib/visita/acesso'
-import { criarVisita, criarVisitaSchema, ModeloNaoEncontrado, SemPermissaoCriarVisita } from '@/lib/visita/service'
+import { criarVisita, criarVisitaSchema, ModeloNaoEncontrado, SemPermissaoCriarVisita, VisitaNaoEncontrada } from '@/lib/visita/service'
 
 export async function GET(req: Request) {
   const resultado = await acessoOuErro(req)
@@ -39,6 +39,9 @@ export async function POST(req: Request) {
     }
     if (erro instanceof SemPermissaoCriarVisita) {
       return Response.json({ erro: erro.message }, { status: 403 })
+    }
+    if (erro instanceof VisitaNaoEncontrada) {
+      return Response.json({ erro: erro.message }, { status: 404 })
     }
     throw erro
   }

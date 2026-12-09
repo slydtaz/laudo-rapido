@@ -118,6 +118,11 @@ export async function criarVisita(
       )
       .limit(1)
     if (!existente) throw new VisitaNaoEncontrada()
+    // Não devolve o token de um laudo de outro autor só porque o clientId
+    // foi reaproveitado.
+    if (existente.criadoPor && autorId && existente.criadoPor !== autorId) {
+      throw new VisitaNaoEncontrada()
+    }
     return existente
   }
 
