@@ -21,7 +21,7 @@ describe('despacho do outbox de e-mails', () => {
     await enfileirarEmail({
       destinatario: 'a@example.local',
       assunto: 'Convite',
-      corpo: 'Corpo',
+      corpo: 'Acesse https://app.example/convite/abc',
       tipo: 'convite',
     })
     const fetchMock = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }))
@@ -31,6 +31,11 @@ describe('despacho do outbox de e-mails', () => {
 
     expect(resultado).toEqual({ enviados: 1, falhas: 0, ignorado: false })
     expect(fetchMock).toHaveBeenCalledOnce()
+    const envio = JSON.parse(
+      (fetchMock.mock.calls[0][1] as RequestInit).body as string,
+    ) as { para: string; link: string }
+    expect(envio.para).toBe('a@example.local')
+    expect(envio.link).toBe('https://app.example/convite/abc')
     const [linha] = await db.select().from(emailsOutbox)
     expect(linha.status).toBe('enviado')
     expect(linha.enviadoEm).not.toBeNull()

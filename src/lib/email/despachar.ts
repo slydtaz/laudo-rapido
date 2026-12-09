@@ -6,6 +6,10 @@ export type ResultadoDespacho = {
   ignorado: boolean
 }
 
+function primeiroLink(texto: string): string {
+  return texto.match(/https?:\/\/[^\s]+/)?.[0] ?? ''
+}
+
 /**
  * Consome o outbox e entrega os e-mails ao webhook configurado. Sem
  * `EMAIL_WEBHOOK_URL` o lote é ignorado (os registros continuam pendentes).
@@ -29,6 +33,7 @@ export async function despacharPendentes(limite = 20): Promise<ResultadoDespacho
           assunto: email.assunto,
           corpo: email.corpo,
           texto: email.corpo,
+          link: primeiroLink(email.corpo),
           tipo: email.tipo,
         }),
       })
