@@ -73,6 +73,9 @@ describe('acabamento visual global', () => {
     expect(css).toContain('--accent: #C4B5FD;')
     expect(css).toContain('--brand: #7C3AED;')
     expect(css).toContain('--brand: #A78BFA;')
+    expect(css).toContain('--action: #1E40AF;')
+    expect(css).toContain('--action: #2563EB;')
+    expect(css).toContain('background: linear-gradient(115deg, var(--action), var(--action-strong));')
     expect(css).toContain('--danger: #BD4053;')
   })
 

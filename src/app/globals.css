@@ -18,6 +18,9 @@
   --deep-muted: #CFC3E8;
   --deep-line: rgba(255, 255, 255, .16);
   --on-brand: #FFFFFF;
+  --action: #1E40AF;
+  --action-strong: #1E3A8A;
+  --on-action: #FFFFFF;
   --accent: #8B5CF6;
   --accent-soft: rgba(139, 92, 246, .12);
   --on-accent: #1B1526;
@@ -48,6 +51,9 @@
   --deep-muted: #B8AEC9;
   --deep-line: rgba(196, 181, 253, .2);
   --on-brand: #171326;
+  --action: #2563EB;
+  --action-strong: #1D4ED8;
+  --on-action: #FFFFFF;
   --accent: #C4B5FD;
   --accent-soft: rgba(196, 181, 253, .14);
   --on-accent: #171326;
@@ -4771,4 +4777,63 @@
     var(--brand-strong),
     color-mix(in srgb, var(--brand-strong) 76%, #000)
   );
+}
+
+/* Ação primária em azul-marinho; o roxo fica na marca e nas superfícies. */
+.product-button-primary:not(:disabled),
+.btn-primary:not(:disabled),
+.app-sidebar-cta {
+  border-color: transparent;
+  background: linear-gradient(115deg, var(--action), var(--action-strong));
+  color: var(--on-action);
+  animation: action-neon-pulse 2.8s ease-in-out infinite;
+}
+
+.product-button-primary:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.app-sidebar-cta:hover {
+  background: linear-gradient(
+    115deg,
+    var(--action-strong),
+    color-mix(in srgb, var(--action-strong) 78%, #000)
+  );
+  color: var(--on-action);
+}
+
+.product-button-primary:not(:disabled)::before,
+.btn-primary:not(:disabled)::before {
+  background: conic-gradient(
+    from var(--product-neon-angle),
+    transparent 0deg 48deg,
+    color-mix(in srgb, var(--action) 72%, transparent) 82deg,
+    #FFFFFF 112deg,
+    color-mix(in srgb, var(--action-strong) 94%, white) 154deg,
+    color-mix(in srgb, var(--action) 78%, transparent) 205deg,
+    transparent 258deg 360deg
+  );
+}
+
+@keyframes action-neon-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--action) 28%, transparent),
+      0 0 13px -5px color-mix(in srgb, var(--action) 50%, transparent),
+      0 0 27px -15px color-mix(in srgb, var(--action-strong) 60%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--action) 46%, transparent),
+      0 0 21px -3px color-mix(in srgb, var(--action) 68%, transparent),
+      0 0 38px -10px color-mix(in srgb, var(--action-strong) 74%, transparent);
+  }
+}
+
+[data-motion='reduzido'] .app-sidebar-cta {
+  animation: none !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--action) 30%, transparent) !important;
+}
+
+[data-motion='reduzido'] .product-button-primary,
+[data-motion='reduzido'] .btn-primary {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--action) 30%, transparent) !important;
 }
