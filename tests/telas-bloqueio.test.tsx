@@ -25,6 +25,8 @@ describe('telas de bloqueio', () => {
     const { container } = render(comProvedores(createElement(PaginaEmDesenvolvimento)))
 
     expect(screen.getByText('Aplicativo em desenvolvimento')).toBeTruthy()
+    expect(screen.getByText('Acesso restrito')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Verificar novamente/ })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /entrar|login/i })).toBeNull()
     expect(container.querySelector('input, textarea, select, [contenteditable]')).toBeNull()
   })
