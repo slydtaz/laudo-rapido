@@ -69,8 +69,10 @@ describe('acabamento visual global', () => {
 
   it('remove amarelo da paleta e mantém contraste nos tokens de aviso', () => {
     expect(css).not.toMatch(/#(?:E6A94F|A86A16)/i)
-    expect(css).toContain('--accent: #06738C;')
-    expect(css).toContain('--accent: #35C5E2;')
+    expect(css).toContain('--accent: #8B5CF6;')
+    expect(css).toContain('--accent: #C4B5FD;')
+    expect(css).toContain('--brand: #7C3AED;')
+    expect(css).toContain('--brand: #A78BFA;')
     expect(css).toContain('--danger: #BD4053;')
   })
 

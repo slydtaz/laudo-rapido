@@ -40,11 +40,11 @@ export default function AmbientEffects() {
     if (!canvas || !context) return
 
     const palette: Array<[number, number, number]> = [
-      [124, 92, 255],
-      [139, 92, 246],
-      [147, 51, 234],
-      [168, 85, 247],
+      [124, 58, 237],
       [109, 40, 217],
+      [139, 92, 246],
+      [167, 139, 250],
+      [76, 29, 149],
       [91, 33, 182],
     ]
     const blobs: AmbientBlob[] = palette.map((color, index) => ({

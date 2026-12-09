@@ -2,43 +2,55 @@
 
 /* Tokens de tema. O script em layout.tsx define data-theme antes da pintura. */
 :root {
-  --bg: #F5F6F8;
+  --bg: #F7F4FB;
   --surface: #FFFFFF;
-  --surface-2: #F0F1F6;
-  --fg: #171923;
-  --muted: #626879;
-  --line: #E6E8EF;
-  --brand: #7664E8;
-  --brand-strong: #6856D6;
-  --brand-soft: rgba(118, 100, 232, .12);
+  --surface-2: #ECE6F5;
+  --fg: #1B1526;
+  --muted: #5F5770;
+  --line: #E5DDF2;
+  --brand: #7C3AED;
+  --brand-strong: #6D28D9;
+  --brand-soft: rgba(124, 58, 237, .12);
+  --brand-deep: #2E1065;
+  --brand-mid: #4C1D95;
+  --brand-tint: #D8CCF0;
+  --on-deep: #F5F2FA;
+  --deep-muted: #CFC3E8;
+  --deep-line: rgba(255, 255, 255, .16);
   --on-brand: #FFFFFF;
-  --accent: #06738C;
-  --accent-soft: rgba(6, 115, 140, .12);
-  --on-accent: #062B35;
+  --accent: #8B5CF6;
+  --accent-soft: rgba(139, 92, 246, .12);
+  --on-accent: #1B1526;
   --success: #238A62;
   --success-soft: rgba(57, 185, 130, .13);
   --danger: #BD4053;
   --danger-soft: rgba(229, 108, 120, .13);
-  --shadow: 0 1px 2px rgb(23 25 35 / 5%), 0 12px 32px -18px rgb(23 25 35 / 20%);
-  --shadow-lift: 0 2px 4px rgb(23 25 35 / 7%), 0 20px 44px -20px rgb(23 25 35 / 26%);
+  --shadow: 0 1px 2px rgb(27 21 38 / 5%), 0 12px 32px -18px rgb(46 16 101 / 20%);
+  --shadow-lift: 0 2px 4px rgb(27 21 38 / 7%), 0 20px 44px -20px rgb(46 16 101 / 26%);
   --escala-texto: 1;
   color-scheme: light;
 }
 
 [data-theme='escuro'] {
-  --bg: #0B0C10;
-  --surface: #13151C;
-  --surface-2: #1A1D27;
-  --fg: #F4F5F8;
-  --muted: #A0A5B3;
-  --line: rgba(145, 150, 170, .16);
-  --brand: #9B8CFF;
-  --brand-strong: #7664E8;
-  --brand-soft: rgba(155, 140, 255, .13);
+  --bg: #0D0814;
+  --surface: #151020;
+  --surface-2: #1E172B;
+  --fg: #F5F2FA;
+  --muted: #B8AEC9;
+  --line: #312344;
+  --brand: #A78BFA;
+  --brand-strong: #C4B5FD;
+  --brand-soft: rgba(167, 139, 250, .14);
+  --brand-deep: #24143D;
+  --brand-mid: #2E1B4D;
+  --brand-tint: #4C1D95;
+  --on-deep: #F5F2FA;
+  --deep-muted: #B8AEC9;
+  --deep-line: rgba(196, 181, 253, .2);
   --on-brand: #171326;
-  --accent: #35C5E2;
-  --accent-soft: rgba(53, 197, 226, .14);
-  --on-accent: #062B35;
+  --accent: #C4B5FD;
+  --accent-soft: rgba(196, 181, 253, .14);
+  --on-accent: #171326;
   --success: #39B982;
   --success-soft: rgba(57, 185, 130, .13);
   --danger: #E56C78;
@@ -4616,4 +4628,107 @@
     flex-direction: column;
   }
   .org-alertas-linha .product-button { width: 100%; }
+}
+
+/* Paleta 60/30/10: sidebar e header mobile carregam a marca ametista;
+   o conteúdo permanece no neutro claro/escuro e o acento fica nas ações. */
+.app-sidebar {
+  border-right-color: var(--deep-line);
+  background:
+    radial-gradient(30rem 22rem at 8% 0%, color-mix(in srgb, var(--brand) 34%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--brand-deep), color-mix(in srgb, var(--brand-deep) 78%, #000));
+  color: var(--on-deep);
+}
+
+.app-sidebar .app-brand,
+.app-sidebar .app-brand-copy strong,
+.app-sidebar .app-nav-link,
+.app-sidebar .app-org-trigger,
+.app-sidebar .app-sidebar-profile,
+.app-sidebar .app-org-copy strong { color: var(--on-deep); }
+
+.app-sidebar .app-brand-copy small,
+.app-sidebar .app-sidebar-label,
+.app-sidebar .app-org-copy small,
+.app-sidebar .app-profile-copy small { color: var(--deep-muted); }
+
+.app-sidebar .app-nav-link { color: var(--deep-muted); }
+
+.app-sidebar .app-nav-link:hover:not(.is-active) {
+  border-color: var(--deep-line);
+  background: rgb(255 255 255 / 8%);
+  color: #FFFFFF;
+}
+
+.app-sidebar .app-nav-link.is-active {
+  border-color: rgb(196 181 253 / 35%);
+  background: linear-gradient(100deg, rgb(167 139 250 / 30%), rgb(167 139 250 / 12%));
+  color: #FFFFFF;
+}
+
+.app-sidebar .app-sidebar-nav .app-nav-link::after { background: var(--brand-tint); }
+
+.app-sidebar .app-sidebar-profile {
+  border-color: var(--deep-line);
+  background: rgb(255 255 255 / 6%);
+}
+
+.app-sidebar .app-sidebar-profile:hover {
+  border-color: rgb(196 181 253 / 42%);
+  background: rgb(255 255 255 / 10%);
+}
+
+.app-sidebar .app-profile-avatar {
+  background: rgb(255 255 255 / 14%);
+  color: #FFFFFF;
+}
+
+.app-sidebar .app-org-trigger {
+  border-color: var(--deep-line);
+  background: rgb(255 255 255 / 7%);
+  color: var(--on-deep);
+}
+
+.app-sidebar .app-org-trigger:hover,
+.app-sidebar .app-org-trigger[aria-expanded='true'] {
+  border-color: rgb(196 181 253 / 42%);
+  background: rgb(255 255 255 / 12%);
+}
+
+.app-sidebar .app-org-trigger > svg { color: var(--deep-muted); }
+
+.app-mobile-header,
+.app-mobile-nav {
+  border-bottom-color: var(--deep-line);
+  background: color-mix(in srgb, var(--brand-deep) 94%, transparent);
+  color: var(--on-deep);
+}
+
+.app-mobile-header .app-brand,
+.app-mobile-header .app-brand-copy strong { color: var(--on-deep); }
+.app-mobile-header .app-brand-copy small { color: var(--deep-muted); }
+
+.app-mobile-header .app-control-button {
+  border-color: var(--deep-line);
+  background: rgb(255 255 255 / 8%);
+  color: var(--on-deep);
+}
+
+.app-mobile-header .app-control-button:hover { background: rgb(255 255 255 / 14%); }
+
+.app-mobile-header .app-org-trigger {
+  border-color: var(--deep-line);
+  background: rgb(255 255 255 / 8%);
+  color: var(--on-deep);
+}
+
+.app-mobile-header .app-org-copy small,
+.app-mobile-header .app-org-trigger > svg { color: var(--deep-muted); }
+
+.app-mobile-nav .app-nav-link { color: var(--deep-muted); }
+
+.app-mobile-nav .app-nav-link.is-active {
+  background: rgb(167 139 250 / 24%);
+  box-shadow: inset 0 0 0 1px rgb(196 181 253 / 35%);
+  color: #FFFFFF;
 }
