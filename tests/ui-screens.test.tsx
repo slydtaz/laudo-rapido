@@ -58,7 +58,7 @@ describe('telas principais', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /Técnico/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Registrar nova visita' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Histórico de laudos/ })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /Histórico de laudos/ }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('link', { name: /Configurações/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Planos/ })).toBeNull()
     expect(screen.queryByText('Acesso rápido')).toBeNull()

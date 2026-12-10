@@ -25,6 +25,7 @@ type GrupoNav = 'trabalho' | 'organizacao' | 'conta'
 type ItemNav = {
   href: string
   rotulo: string
+  rotuloCurto?: string
   icone: IconName
   grupo: GrupoNav
 }
@@ -219,7 +220,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { href: '/', rotulo: t('navInicio'), icone: 'layout-dashboard', grupo: 'trabalho' },
     { href: '/laudos', rotulo: t('laudos'), icone: 'file-text', grupo: 'trabalho' },
     { href: '/modelos', rotulo: t('navModelos'), icone: 'blocks', grupo: 'trabalho' },
-    { href: '/compartilhados', rotulo: t('navCompartilhados'), icone: 'external-link', grupo: 'trabalho' },
+    { href: '/compartilhados', rotulo: t('navCompartilhados'), rotuloCurto: t('navCompartilhadosCurto'), icone: 'external-link', grupo: 'trabalho' },
     { href: '/organizacao', rotulo: t('navVisaoGeral'), icone: 'layout-dashboard', grupo: 'organizacao' },
     { href: '/organizacao/pessoas', rotulo: t('navPessoas'), icone: 'users', grupo: 'organizacao' },
     { href: '/organizacao/convites', rotulo: t('navConvites'), icone: 'user-plus', grupo: 'organizacao' },
@@ -354,7 +355,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { id: 'conta', rotulo: t('navConta') },
   ]
 
-  function linkNav(item: ItemNav, mobile = false) {
+  function linkNav(item: ItemNav, mobile = false, curto = false) {
     const ativo = rotaAtiva === item.href
     return (
       <Link
@@ -362,11 +363,12 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         href={item.href}
         className={ativo ? 'app-nav-link is-active' : 'app-nav-link'}
         aria-current={ativo ? 'page' : undefined}
+        aria-label={item.rotulo}
         title={item.rotulo}
         onClick={() => mobile && setMaisAberto(false)}
       >
         <Icon name={item.icone} size={17} />
-        <span>{item.rotulo}</span>
+        <span>{curto ? item.rotuloCurto ?? item.rotulo : item.rotulo}</span>
       </Link>
     )
   }
@@ -566,7 +568,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
       </header>
 
       <nav className="app-mobile-nav" aria-label={t('appNome')}>
-        {itens.filter((item) => rotasPrimarias.includes(item.href)).map((item) => linkNav(item, true))}
+        {itens.filter((item) => rotasPrimarias.includes(item.href)).map((item) => linkNav(item, true, true))}
         <button
           ref={botaoMaisRef}
           type="button"

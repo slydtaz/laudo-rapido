@@ -106,6 +106,8 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
               autoComplete="email"
               className="input"
               placeholder={t('loginEmailPlaceholder')}
+              aria-invalid={Boolean(erro)}
+              aria-describedby={erro ? 'login-erro' : undefined}
             />
           </div>
 
@@ -128,6 +130,8 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
                 autoComplete="current-password"
                 className="input"
                 placeholder={t('loginSenhaPlaceholder')}
+                aria-invalid={Boolean(erro)}
+                aria-describedby={erro ? 'login-erro' : undefined}
               />
               <button
                 type="button"
@@ -142,7 +146,7 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
           </div>
 
           {erro && (
-            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p id="login-erro" role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
               {erro}
             </p>
           )}

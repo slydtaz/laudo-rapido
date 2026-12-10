@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Icon, { type IconName } from '@/components/Icon'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import Skeleton from '@/components/Skeleton'
 import { useToast } from '@/components/ToastProvider'
@@ -112,6 +112,77 @@ export default function HistoricoPage() {
   const [versoes, setVersoes] = useState<VersaoHistorico[]>([])
   const [carregandoHistorico, setCarregandoHistorico] = useState(false)
   const [revertendo, setRevertendo] = useState<string | null>(null)
+
+  const dialogoAberto = Boolean(comentariosDe || historicoDe || editando || modalPasta)
+
+  const fecharDialogo = useCallback(() => {
+    if (comentariosDe) {
+      setComentariosDe(null)
+      return
+    }
+    if (historicoDe) {
+      setHistoricoDe(null)
+      return
+    }
+    if (editando) {
+      setEditando(null)
+      return
+    }
+    if (modalPasta) setModalPasta(false)
+  }, [comentariosDe, historicoDe, editando, modalPasta])
+
+  useEffect(() => {
+    if (!dialogoAberto) return
+    const anterior = document.activeElement as HTMLElement | null
+    const dialogo = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')
+    if (!dialogo) return
+
+    const focaveis = () =>
+      Array.from(
+        dialogo.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(
+        (elemento) =>
+          !elemento.hasAttribute('disabled') && elemento.getClientRects().length > 0,
+      )
+
+    const primeiro =
+      dialogo.querySelector<HTMLElement>('input, textarea, select') ?? focaveis()[0]
+    primeiro?.focus()
+
+    const overflowAnterior = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') {
+        evento.preventDefault()
+        fecharDialogo()
+        return
+      }
+      if (evento.key !== 'Tab') return
+
+      const itens = focaveis()
+      if (itens.length === 0) return
+      const atual = document.activeElement as HTMLElement
+      const indice = itens.indexOf(atual)
+
+      if (evento.shiftKey && indice <= 0) {
+        evento.preventDefault()
+        itens[itens.length - 1]?.focus()
+      } else if (!evento.shiftKey && indice === itens.length - 1) {
+        evento.preventDefault()
+        itens[0]?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', aoTeclar)
+    return () => {
+      document.removeEventListener('keydown', aoTeclar)
+      document.body.style.overflow = overflowAnterior
+      anterior?.focus?.()
+    }
+  }, [dialogoAberto, fecharDialogo])
 
   const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
   const visiveis = useMemo(() => {

@@ -190,6 +190,40 @@ export default function HomePage() {
         )}
       </section>
 
+      <section className="home-quick-section" aria-labelledby="home-quick-title">
+        <div className="home-section-heading">
+          <div>
+            <h2 id="home-quick-title">{t('homeAtalhos')}</h2>
+            <p>{t('homeAtalhosDica')}</p>
+          </div>
+        </div>
+        <div className="home-quick-grid">
+          <Link href="/visitas/nova" className="home-quick-card">
+            <span className="home-quick-icon"><Icon name="plus" size={18} /></span>
+            <span className="home-quick-copy">
+              <strong>{t('homeAcao')}</strong>
+              <small>{t('homeAtalhoNovaDica')}</small>
+            </span>
+            <Icon name="arrow-right" size={16} className="home-quick-arrow" />
+          </Link>
+          <Link href="/visitas" className="home-quick-card">
+            <span className="home-quick-icon"><Icon name="history" size={18} /></span>
+            <span className="home-quick-copy">
+              <strong>{t('historicoHome')}</strong>
+              <small>{t('homeAtalhoLaudosDica')}</small>
+            </span>
+            <Icon name="arrow-right" size={16} className="home-quick-arrow" />
+          </Link>
+          <Link href="/organizacao" className="home-quick-card">
+            <span className="home-quick-icon"><Icon name="users" size={18} /></span>
+            <span className="home-quick-copy">
+              <strong>{t('navVisaoGeral')}</strong>
+              <small>{t('homeAtalhoOrganizacaoDica')}</small>
+            </span>
+            <Icon name="arrow-right" size={16} className="home-quick-arrow" />
+          </Link>
+        </div>
+      </section>
     </main>
   )
 }
