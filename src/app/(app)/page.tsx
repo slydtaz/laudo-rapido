@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Icon, { type IconName } from '@/components/Icon'
 import { useEffect, useMemo, useState } from 'react'
 
+import AnuncioPlanoGratuito from '@/components/AnuncioPlanoGratuito'
 import Skeleton from '@/components/Skeleton'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import type { Idioma } from '@/lib/config/preferencias'
@@ -224,6 +225,8 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+
+      <AnuncioPlanoGratuito posicao="inicio" formato="faixa" />
     </main>
   )
 }

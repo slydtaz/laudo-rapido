@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -365,6 +366,87 @@ export const propostas = pgTable('propostas', {
   atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
 })
 
+/**
+ * Plano comercial da organização. Uma linha por empresa; ausência de linha
+ * significa plano Gratuito. O plano efetivo é sempre resolvido no servidor.
+ */
+export const planosEmpresa = pgTable('planos_empresa', {
+  empresaId: uuid('empresa_id')
+    .primaryKey()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  planoId: text('plano_id', { enum: ['gratuito', 'pro', 'equipe', 'empresas'] })
+    .notNull()
+    .default('gratuito'),
+  status: text('status', {
+    enum: ['ativa', 'trial', 'inadimplente', 'cancelada'],
+  })
+    .notNull()
+    .default('ativa'),
+  origem: text('origem', { enum: ['manual', 'gateway'] })
+    .notNull()
+    .default('manual'),
+  assentos: integer('assentos'),
+  precoCentavos: integer('preco_centavos'),
+  moeda: text('moeda').notNull().default('BRL'),
+  trialAte: timestamp('trial_ate', { mode: 'date' }),
+  periodoFim: timestamp('periodo_fim', { mode: 'date' }),
+  gatewayClienteId: text('gateway_cliente_id'),
+  gatewayAssinaturaId: text('gateway_assinatura_id'),
+  observacao: text('observacao'),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Anúncio próprio (first-party) do plano Gratuito. Conteúdo estruturado, sem
+ * HTML livre: o componente React é a única camada de renderização.
+ */
+export const anuncios = pgTable('anuncios', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  titulo: text('titulo').notNull(),
+  corpo: text('corpo').notNull(),
+  rotulo: text('rotulo'),
+  ctaLabel: text('cta_label').notNull().default('Saiba mais'),
+  ctaUrl: text('cta_url').notNull(),
+  imagemUrl: text('imagem_url'),
+  formato: text('formato', { enum: ['faixa', 'card'] })
+    .notNull()
+    .default('faixa'),
+  posicao: text('posicao', { enum: ['inicio', 'historico'] })
+    .notNull()
+    .default('inicio'),
+  ativo: boolean('ativo').notNull().default(true),
+  prioridade: integer('prioridade').notNull().default(0),
+  inicioEm: timestamp('inicio_em', { mode: 'date' }),
+  fimEm: timestamp('fim_em', { mode: 'date' }),
+  impressoes: integer('impressoes').notNull().default(0),
+  cliques: integer('cliques').notNull().default(0),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Eventos de anúncio sem IP ou dado pessoal: só o suficiente para medir
+ * impressões/cliques e auditar a contagem.
+ */
+export const anuncioEventos = pgTable(
+  'anuncio_eventos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    anuncioId: uuid('anuncio_id')
+      .notNull()
+      .references(() => anuncios.id, { onDelete: 'cascade' }),
+    empresaId: uuid('empresa_id').references(() => empresas.id, {
+      onDelete: 'set null',
+    }),
+    tipo: text('tipo', { enum: ['impressao', 'clique'] }).notNull(),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    index('anuncio_eventos_anuncio_idx').on(tabela.anuncioId, tabela.tipo),
+    index('anuncio_eventos_empresa_idx').on(tabela.empresaId),
+  ],
+)
+
 export type Empresa = typeof empresas.$inferSelect
 export type Usuario = typeof usuarios.$inferSelect
 export type Pasta = typeof pastas.$inferSelect
@@ -375,3 +457,6 @@ export type Foto = typeof fotos.$inferSelect
 export type Assinatura = typeof assinaturas.$inferSelect
 export type SessaoRegistro = typeof sessoes.$inferSelect
 export type TokenAuth = typeof tokensAuth.$inferSelect
+export type PlanoEmpresa = typeof planosEmpresa.$inferSelect
+export type Anuncio = typeof anuncios.$inferSelect
+export type AnuncioEvento = typeof anuncioEventos.$inferSelect

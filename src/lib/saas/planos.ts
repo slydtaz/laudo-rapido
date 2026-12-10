@@ -119,3 +119,78 @@ export function textoPlano(
 ): string {
   return textoPlanoPermitido(sobreposicao?.[campo], traduzir(plano[campo]))
 }
+
+export type RecursoPlano =
+  | 'anuncios'
+  | 'sso'
+  | 'api'
+  | 'auditoriaExportavel'
+  | 'marcaPropria'
+
+export type EntitlementsPlano = {
+  /** O plano exibe anúncios próprios. */
+  anuncios: boolean
+  sso: boolean
+  api: boolean
+  auditoriaExportavel: boolean
+  marcaPropria: boolean
+  suporte: 'comunidade' | 'email' | 'prioritario' | 'dedicado'
+  retencaoAuditoriaDias: number | null
+}
+
+/**
+ * Fonte de verdade dos recursos por plano. O servidor resolve o plano efetivo;
+ * o cliente nunca decide sozinho se tem direito a um recurso pago.
+ *
+ * Enterprise ainda não entrega SSO/API/marca própria nesta versão: os campos
+ * ficam definidos para quando o contrato corporativo for implementado, e a
+ * vitrine continua "sob consulta" (sem prometer entrega imediata).
+ */
+export const PLANO_RECURSOS: Record<IdPlano, EntitlementsPlano> = {
+  gratuito: {
+    anuncios: true,
+    sso: false,
+    api: false,
+    auditoriaExportavel: false,
+    marcaPropria: false,
+    suporte: 'comunidade',
+    retencaoAuditoriaDias: 7,
+  },
+  pro: {
+    anuncios: false,
+    sso: false,
+    api: false,
+    auditoriaExportavel: false,
+    marcaPropria: false,
+    suporte: 'email',
+    retencaoAuditoriaDias: 30,
+  },
+  equipe: {
+    anuncios: false,
+    sso: false,
+    api: false,
+    auditoriaExportavel: true,
+    marcaPropria: false,
+    suporte: 'prioritario',
+    retencaoAuditoriaDias: 90,
+  },
+  empresas: {
+    anuncios: false,
+    sso: true,
+    api: true,
+    auditoriaExportavel: true,
+    marcaPropria: true,
+    suporte: 'dedicado',
+    retencaoAuditoriaDias: 365,
+  },
+}
+
+export const PLANO_PADRAO: IdPlano = 'gratuito'
+
+export function planoExibeAnuncios(plano: IdPlano): boolean {
+  return PLANO_RECURSOS[plano].anuncios
+}
+
+export function planoInclui(plano: IdPlano, recurso: RecursoPlano): boolean {
+  return PLANO_RECURSOS[plano][recurso]
+}

@@ -33,20 +33,59 @@ function misturar(
   return `${canal(0)}, ${canal(1)}, ${canal(2)}`
 }
 
+/** Cores do fundo procedural por paleta; acompanham data-paleta. */
+const PALETAS_AMBIENTE: Record<string, Array<[number, number, number]>> = {
+  ametista: [
+    [124, 58, 237],
+    [109, 40, 217],
+    [139, 92, 246],
+    [167, 139, 250],
+    [76, 29, 149],
+    [91, 33, 182],
+  ],
+  oceano: [
+    [14, 116, 144],
+    [8, 145, 178],
+    [6, 182, 212],
+    [103, 232, 249],
+    [3, 105, 161],
+    [21, 94, 117],
+  ],
+  floresta: [
+    [21, 128, 61],
+    [22, 163, 74],
+    [34, 197, 94],
+    [134, 239, 172],
+    [4, 120, 87],
+    [20, 83, 45],
+  ],
+  ambar: [
+    [180, 83, 9],
+    [217, 119, 6],
+    [245, 158, 11],
+    [252, 211, 77],
+    [154, 52, 18],
+    [120, 53, 15],
+  ],
+  grafite: [
+    [71, 85, 105],
+    [100, 116, 139],
+    [148, 163, 184],
+    [203, 213, 225],
+    [30, 41, 59],
+    [51, 65, 85],
+  ],
+}
+
 export default function AmbientEffects() {
   useEffect(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('.global-mesh')
     const context = canvas?.getContext('2d', { alpha: true })
     if (!canvas || !context) return
 
-    const palette: Array<[number, number, number]> = [
-      [124, 58, 237],
-      [109, 40, 217],
-      [139, 92, 246],
-      [167, 139, 250],
-      [76, 29, 149],
-      [91, 33, 182],
-    ]
+    const palette =
+      PALETAS_AMBIENTE[document.documentElement.dataset.paleta ?? 'ametista'] ??
+      PALETAS_AMBIENTE.ametista
     const blobs: AmbientBlob[] = palette.map((color, index) => ({
       seed: Math.random() * 1000 + index * 91,
       colorA: color,
@@ -130,14 +169,26 @@ export default function AmbientEffects() {
         start()
       }
     }
+    const syncPalette = () => {
+      const nome = document.documentElement.dataset.paleta ?? 'ametista'
+      const proxima = PALETAS_AMBIENTE[nome] ?? PALETAS_AMBIENTE.ametista
+      blobs.forEach((blob, index) => {
+        blob.colorA = proxima[index % proxima.length]
+        blob.colorB = proxima[(index + 1 + Math.floor(Math.random() * 3)) % proxima.length]
+      })
+      if (reduced) draw(performance.now())
+    }
     const visibility = () => document.hidden ? stop() : start()
 
     const motionObserver = new MutationObserver(syncMotion)
     motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
+    const paletteObserver = new MutationObserver(syncPalette)
+    paletteObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-paleta'] })
     window.addEventListener('resize', resize, { passive: true })
     document.addEventListener('visibilitychange', visibility)
     resize()
     syncMotion()
+    syncPalette()
 
     // Revela os blocos em sequência ao entrarem na área visível, sem reservar
     // espaço, alterar alturas ou esconder conteúdo antes da hidratação.
@@ -198,6 +249,7 @@ export default function AmbientEffects() {
     return () => {
       stop()
       motionObserver.disconnect()
+      paletteObserver.disconnect()
       contentObserver.disconnect()
       observer?.disconnect()
       window.removeEventListener('resize', resize)

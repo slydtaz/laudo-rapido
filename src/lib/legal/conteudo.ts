@@ -10,7 +10,7 @@ export type DocumentoLegal = {
   secoes: SecaoLegal[]
 }
 
-const VIGENCIA = '30/11/2026'
+const VIGENCIA = '10/12/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 const CONTATO = 'macedoartur1250@gmail.com'
 const CONTROLADOR = 'Artur Fernandes Macêdo Vinhas'
@@ -217,14 +217,15 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Analytics e rastreadores',
         paragrafos: [
-          'Não há analytics, anúncios, pixels, perfilamento ou rastreadores de terceiros.',
-          'Por isso, não exibimos banner de consentimento nesta versão.',
+          'O plano Gratuito exibe anúncios próprios do LaudoRápido, entregues pelo nosso domínio, sem cookies publicitários, pixels, perfilamento ou rastreadores de terceiros. Não há analytics de terceiros.',
+          'Planos pagos não exibem anúncios. A detecção de bloqueador usa um elemento temporário na página, sem cookie e sem identificar o usuário.',
+          'Se adotarmos uma rede de anúncios de terceiros, passaremos a exigir consentimento prévio e informaremos os operadores e as finalidades.',
         ],
       },
       {
         titulo: 'Regra para uso futuro',
         paragrafos: [
-          'Se entrar qualquer cookie não essencial, passaremos a exigir opt-in granular, botão de rejeitar tudo e forma simples de retirar o consentimento, conforme orientação da ANPD.',
+          'Se entrar qualquer cookie não essencial, rede de anúncios de terceiros, pixel ou rastreador, passaremos a exigir opt-in granular, botão de rejeitar tudo e forma simples de retirar o consentimento, conforme orienta a ANPD.',
         ],
       },
       {

@@ -67,6 +67,20 @@ describe('configurações e planos', () => {
     expect(container.querySelectorAll('form')).toHaveLength(1)
   })
 
+  it('persiste a paleta de cores escolhida', async () => {
+    render(comProvedores(createElement(ConfiguracoesPage)))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Oceano' }))
+
+    await waitFor(() => {
+      const salvo = JSON.parse(
+        window.localStorage.getItem(CHAVE_PREFERENCIAS) ?? '{}',
+      )
+      expect(salvo.paleta).toBe('oceano')
+      expect(document.documentElement.dataset.paleta).toBe('oceano')
+    })
+  })
+
   it('mostra quatro planos sem formulário de pagamento', () => {
     const { container } = render(comProvedores(createElement(PlanosPage)))
 

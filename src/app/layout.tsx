@@ -30,6 +30,8 @@ var p=JSON.parse(localStorage.getItem('laudo-rapido:preferencias:v1')||'{}');
 var t=p.tema||'sistema';var e=window.matchMedia('(prefers-color-scheme: dark)').matches;
 var r=document.documentElement;
 r.dataset.theme=(t==='escuro'||(t==='sistema'&&e))?'escuro':'claro';
+var pal=['ametista','oceano','floresta','ambar','grafite'];
+r.dataset.paleta=pal.indexOf(p.paleta)>=0?p.paleta:'ametista';
 var m=p.movimento||(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'reduzido':'completo');
 r.dataset.motion=m==='reduzido'?'reduzido':'completo';
 r.dataset.texto=(p.tamanhoTexto==='grande'||p.tamanhoTexto==='extra')?p.tamanhoTexto:'normal';

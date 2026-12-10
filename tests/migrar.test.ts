@@ -39,6 +39,7 @@ describe('runner de migrações', () => {
       '0016_codigo_verificacao.sql',
       '0017_codigo_tentativas.sql',
       '0018_propostas.sql',
+      '0019_saas_planos_anuncios.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)

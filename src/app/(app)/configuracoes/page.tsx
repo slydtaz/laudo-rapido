@@ -19,7 +19,7 @@ import {
 } from '@/lib/saas/planos'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-type Opcao<T extends string> = { valor: T; rotulo: string }
+type Opcao<T extends string> = { valor: T; rotulo: string; cor?: string }
 type CampoPlano = 'nome' | 'dica' | 'itens'
 type IdPlanoConfig = PlanoConfig['id']
 type Edicoes = {
@@ -60,6 +60,13 @@ function Grupo<T extends string>({
                 : 'btn btn-soft min-h-11'
             }
           >
+            {opcao.cor && (
+              <span
+                className="settings-theme-dot"
+                style={{ backgroundColor: opcao.cor }}
+                aria-hidden="true"
+              />
+            )}
             {opcao.rotulo}
           </button>
         ))}
@@ -309,6 +316,19 @@ export default function ConfiguracoesPage() {
                   { valor: 'claro', rotulo: t('configTemaClaro') },
                   { valor: 'escuro', rotulo: t('configTemaEscuro') },
                   { valor: 'sistema', rotulo: t('configTemaSistema') },
+                ]}
+              />
+              <Grupo
+                titulo={t('configPaleta')}
+                dica={t('configPaletaDica')}
+                valor={preferencias.paleta}
+                aoEscolher={(paleta) => mudar({ paleta })}
+                opcoes={[
+                  { valor: 'ametista', rotulo: t('paletaAmetista'), cor: '#7C3AED' },
+                  { valor: 'oceano', rotulo: t('paletaOceano'), cor: '#0E7490' },
+                  { valor: 'floresta', rotulo: t('paletaFloresta'), cor: '#15803D' },
+                  { valor: 'ambar', rotulo: t('paletaAmbar'), cor: '#B45309' },
+                  { valor: 'grafite', rotulo: t('paletaGrafite'), cor: '#64748B' },
                 ]}
               />
               <Grupo

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Icon, { type IconName } from '@/components/Icon'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 
+import AnuncioPlanoGratuito from '@/components/AnuncioPlanoGratuito'
 import Skeleton from '@/components/Skeleton'
 import { useToast } from '@/components/ToastProvider'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
@@ -604,6 +605,8 @@ export default function HistoricoPage() {
           </>
         )}
       </section>
+
+      <AnuncioPlanoGratuito posicao="historico" formato="card" />
 
       {comentariosDe && (
         <div

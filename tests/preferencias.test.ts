@@ -40,11 +40,12 @@ describe('preferências locais', () => {
     })
   })
 
-  it('aplica tema, movimento, tamanho e idioma no documento', () => {
+  it('aplica tema, paleta, movimento, tamanho e idioma no documento', () => {
     aplicarPreferencias(
       {
         ...PREFERENCIAS_PADRAO,
         tema: 'escuro',
+        paleta: 'floresta',
         movimento: 'reduzido',
         tamanhoTexto: 'grande',
         idioma: 'fr',
@@ -52,9 +53,20 @@ describe('preferências locais', () => {
       true,
     )
     expect(document.documentElement.dataset.theme).toBe('escuro')
+    expect(document.documentElement.dataset.paleta).toBe('floresta')
     expect(document.documentElement.dataset.motion).toBe('reduzido')
     expect(document.documentElement.dataset.texto).toBe('grande')
     expect(document.documentElement.lang).toBe('fr')
+  })
+
+  it('usa ametista como padrão e descarta paleta inválida', () => {
+    expect(lerPreferencias().paleta).toBe('ametista')
+
+    localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify({ paleta: 'ambar' }))
+    expect(lerPreferencias().paleta).toBe('ambar')
+
+    localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify({ paleta: 'neon' }))
+    expect(lerPreferencias().paleta).toBe('ametista')
   })
 
   it('resolve o tema sistema pela preferência do sistema operacional', () => {
@@ -67,6 +79,7 @@ describe('preferências locais', () => {
   it('salva e lê de volta', () => {
     const preferencias = {
       tema: 'escuro' as const,
+      paleta: 'oceano' as const,
       idioma: 'de' as const,
       movimento: 'reduzido' as const,
       autoSync: false,

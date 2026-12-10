@@ -43,6 +43,28 @@ function comPastasVazias(
     if (String(url).includes('/api/v1/pastas')) {
       return Promise.resolve(Response.json({ pastas: [] }))
     }
+    if (String(url).includes('/api/v1/plano')) {
+      return Promise.resolve(
+        Response.json({
+          plano: {
+            id: 'gratuito',
+            status: 'ativa',
+            recursos: {
+              anuncios: false,
+              sso: false,
+              api: false,
+              auditoriaExportavel: false,
+              marcaPropria: false,
+              suporte: 'comunidade',
+              retencaoAuditoriaDias: 7,
+            },
+            assentos: null,
+            periodoFim: null,
+          },
+          anuncios: {},
+        }),
+      )
+    }
     return buscar(url, init)
   })
 }

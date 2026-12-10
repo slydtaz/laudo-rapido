@@ -4,6 +4,10 @@ export const CHAVE_PREFERENCIAS = 'laudo-rapido:preferencias:v1'
 export const TEMAS = ['claro', 'escuro', 'sistema'] as const
 export type Tema = (typeof TEMAS)[number]
 
+/** Paleta de cor independente do modo claro/escuro. */
+export const PALETAS = ['ametista', 'oceano', 'floresta', 'ambar', 'grafite'] as const
+export type Paleta = (typeof PALETAS)[number]
+
 export const IDIOMAS = [
   { codigo: 'ptBR', tag: 'pt-BR', nome: 'Português (Brasil)' },
   { codigo: 'en', tag: 'en', nome: 'English' },
@@ -27,6 +31,7 @@ export type Gradiente = (typeof GRADIENTES)[number]
 
 export type Preferencias = {
   tema: Tema
+  paleta: Paleta
   idioma: Idioma
   movimento: Movimento
   autoSync: boolean
@@ -37,6 +42,7 @@ export type Preferencias = {
 
 export const PREFERENCIAS_PADRAO: Preferencias = {
   tema: 'sistema',
+  paleta: 'ametista',
   idioma: 'ptBR',
   movimento: 'completo',
   autoSync: true,
@@ -80,6 +86,7 @@ export function lerPreferencias(): Preferencias {
     const objeto = dados as Record<string, unknown>
     return {
       tema: umDe(objeto.tema, TEMAS, padrao.tema),
+      paleta: umDe(objeto.paleta, PALETAS, padrao.paleta),
       idioma: umDe(objeto.idioma, CODIGOS_IDIOMA, padrao.idioma),
       movimento: umDe(objeto.movimento, MOVIMENTOS, padrao.movimento),
       autoSync: typeof objeto.autoSync === 'boolean' ? objeto.autoSync : padrao.autoSync,
@@ -113,6 +120,7 @@ export function aplicarPreferencias(
   if (typeof document === 'undefined') return
   const raiz = document.documentElement
   raiz.dataset.theme = resolverTema(preferencias.tema, prefereEscuro)
+  raiz.dataset.paleta = preferencias.paleta
   raiz.dataset.motion = preferencias.movimento
   raiz.dataset.texto = preferencias.tamanhoTexto
   raiz.dataset.density = preferencias.densidade
