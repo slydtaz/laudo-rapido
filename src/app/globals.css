@@ -2764,7 +2764,7 @@
     align-items:center;
     gap:clamp(7px,2vw,17px);
     min-width:0;
-    overflow:hidden;
+    overflow:visible;
     padding:13px 15px;
     border:1px solid var(--line);
     border-radius:13px;
@@ -2773,6 +2773,7 @@
   .account-flow-stepper span {
     display:inline-flex;
     min-width:0;
+    flex:0 0 auto;
     align-items:center;
     gap:7px;
     color:var(--muted);
@@ -2798,8 +2799,9 @@
     color:var(--brand-strong);
   }
   .account-flow-stepper i {
-    width:100%;
-    min-width:8px;
+    flex: 1 1 12px;
+    width: auto;
+    min-width: 12px;
     height:1px;
     background:var(--line);
   }
@@ -5660,7 +5662,7 @@ body:has(.db-banner) .toast-stack {
 }
 
 .app-sidebar {
-  overflow-y: auto;
+  overflow: visible;
   overscroll-behavior: contain;
 }
 
@@ -5673,6 +5675,16 @@ body:has(.db-banner) .toast-stack {
 .org-campo select:not(:focus),
 .org-campo textarea:not(:focus) {
   border-color: var(--line-strong);
+}
+
+@media (max-width: 640px) {
+  .account-flow-stepper {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .account-flow-stepper i {
+    display: none;
+  }
 }
 
 @media (max-width: 400px) {

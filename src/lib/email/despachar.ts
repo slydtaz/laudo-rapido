@@ -41,7 +41,7 @@ export async function despacharPendentes(limite = 20): Promise<ResultadoDespacho
           link: primeiroLink(email.corpo),
           tipo: email.tipo,
         }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(5_000),
       })
       if (!resposta.ok) throw new Error(`Webhook respondeu ${resposta.status}.`)
       await marcarEmailEnviado(email.id)

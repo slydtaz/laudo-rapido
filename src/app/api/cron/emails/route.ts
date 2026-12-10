@@ -17,6 +17,6 @@ export async function GET(req: Request) {
     )
   }
 
-  const resultado = await despacharPendentes(50)
+  const resultado = await despacharPendentes(10)
   return Response.json(resultado)
 }
