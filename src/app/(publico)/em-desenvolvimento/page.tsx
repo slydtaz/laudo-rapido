@@ -1,8 +1,7 @@
 'use client'
 
-import Image from 'next/image'
-
 import Icon from '@/components/Icon'
+import MarcaLaudo from '@/components/MarcaLaudo'
 import { useT } from '@/lib/i18n/useT'
 
 export default function PaginaEmDesenvolvimento() {
@@ -19,13 +18,7 @@ export default function PaginaEmDesenvolvimento() {
       <section className="dev-shell" aria-labelledby="dev-title">
         <header className="dev-brand">
           <span className="dev-brand-mark" aria-hidden="true">
-            <Image
-              src="/brand/laudo-rapido-icon.webp"
-              alt=""
-              width={52}
-              height={52}
-              priority
-            />
+            <MarcaLaudo />
           </span>
           <span className="dev-brand-copy">
             <strong>{t('appNome')}</strong>

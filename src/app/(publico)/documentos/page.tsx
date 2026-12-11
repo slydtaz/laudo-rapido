@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useCallback, useEffect, useState } from 'react'
 
 import Icon from '@/components/Icon'
+import MarcaLaudo from '@/components/MarcaLaudo'
 import NavegacaoDocumentosLegais, { type DocumentoLegalId } from '@/components/NavegacaoDocumentosLegais'
 import { DOCUMENTOS } from '@/lib/legal/conteudo'
 import { useT } from '@/lib/i18n/useT'
@@ -42,7 +42,7 @@ export default function DocumentosLegaisPage() {
       <header className="legal-app-header">
         <div className="legal-app-brand">
           <span className="legal-app-brand-mark">
-            <Image src="/brand/laudo-rapido-icon.webp" alt="" width={34} height={34} />
+            <MarcaLaudo />
           </span>
           <span>{t('appNome')}</span>
         </div>

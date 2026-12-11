@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
   useCallback,
@@ -14,6 +13,7 @@ import {
 } from 'react'
 
 import Icon, { type IconName } from '@/components/Icon'
+import MarcaLaudo from '@/components/MarcaLaudo'
 import NotificacoesMenu from '@/components/NotificacoesMenu'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/preferencias'
@@ -227,9 +227,10 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { href: '/organizacao/propostas', rotulo: t('navPropostas'), icone: 'file-check', grupo: 'organizacao' },
     { href: '/organizacao/atividade', rotulo: t('navAtividade'), icone: 'clock-3', grupo: 'organizacao' },
     { href: '/organizacao/papeis', rotulo: t('navPapeis'), icone: 'shield-check', grupo: 'organizacao' },
-    { href: '/organizacao/configuracoes', rotulo: t('configuracoes'), icone: 'sliders-horizontal', grupo: 'organizacao' },
+    { href: '/organizacao/configuracoes', rotulo: t('navAjustesOrganizacao'), icone: 'sliders-horizontal', grupo: 'organizacao' },
     { href: '/conta', rotulo: t('contaTitulo'), icone: 'user-round', grupo: 'conta' },
     { href: '/conta/seguranca', rotulo: t('navSeguranca'), icone: 'shield-check', grupo: 'conta' },
+    { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'settings', grupo: 'conta' },
     { href: '/planos', rotulo: t('planos'), icone: 'layers-3', grupo: 'conta' },
   ], [t])
 
@@ -396,14 +397,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
         aria-current={pathname === '/' ? 'page' : undefined}
       >
         <span className="app-brand-mark" aria-hidden="true">
-          <Image
-            src="/brand/laudo-rapido-icon.webp"
-            alt=""
-            width={64}
-            height={64}
-            className="app-brand-logo"
-            priority
-          />
+          <MarcaLaudo />
         </span>
         <span className="app-brand-copy">
           <strong>{t('appNome')}</strong>

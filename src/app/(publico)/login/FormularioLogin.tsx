@@ -1,12 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
 import Icon from '@/components/Icon'
+import MarcaLaudo from '@/components/MarcaLaudo'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
@@ -65,14 +65,8 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
       <section
         className="auth-brand-panel hidden overflow-hidden rounded-2xl p-10 lg:flex lg:flex-col lg:justify-between"
       >
-        <div className="auth-brand-lockup">
-          <Image
-            src="/brand/laudo-rapido-logo.jpg"
-            alt={t('appNome')}
-            width={180}
-            height={180}
-            priority
-          />
+        <div className="auth-brand-lockup" aria-hidden="true">
+          <MarcaLaudo />
         </div>
         <div className="max-w-md">
           <p className="font-display text-3xl leading-tight tracking-tight">
