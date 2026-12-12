@@ -32,7 +32,12 @@ function extrairCookie(cabecalho: string | null, nome: string): string | null {
       continue
     }
     if (parte.slice(0, separador).trim() === nome) {
-      return decodeURIComponent(parte.slice(separador + 1).trim())
+      try {
+        return decodeURIComponent(parte.slice(separador + 1).trim())
+      } catch {
+        // Cookie malformado é tratado como ausente; nunca derruba a rota.
+        return null
+      }
     }
   }
   return null

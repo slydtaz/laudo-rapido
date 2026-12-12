@@ -35,6 +35,7 @@ import { POST as postAssinar } from '../src/app/api/v1/visitas/[id]/assinar/rout
 import { POST as postFotos } from '../src/app/api/v1/visitas/[id]/fotos/route'
 import { POST as postRegistro } from '../src/app/api/v1/auth/registro/route'
 import PaginaRegistro from '../src/app/registro/page'
+import RegistroRestrito from '../src/app/registro/RegistroRestrito'
 import { ERRO_ACESSO } from '../src/lib/auth/acesso'
 import { hashSenha } from '../src/lib/auth/password'
 import { COOKIE_SESSAO, criarSessao } from '../src/lib/auth/session'
@@ -206,6 +207,7 @@ beforeEach(async () => {
       clientId: '99999999-9999-4999-8999-999999999999',
       dados: { cliente: 'Padaria Central', tipo: 'HVAC', observacoes: 'Serviço concluído' },
       token: 'token-de-teste',
+      criadoPor: usuarioPermitido.id,
       capturadoEm: new Date('2026-11-19T10:00:00Z'),
     })
     .returning()
@@ -248,14 +250,16 @@ describe('gate de allowlist nas APIs de dados', () => {
 })
 
 describe('gate server-side da página /registro', () => {
-  it('redireciona sessão de outro e-mail para a tela neutra', async () => {
+  it('mostra a explicação de convite para sessão de outro e-mail', async () => {
     mocks.headers.mockResolvedValue(new Headers({ cookie: `${COOKIE_SESSAO}=${ctx.tokenNegado}` }))
-    await expect(PaginaRegistro()).rejects.toThrow('REDIRECT:/em-desenvolvimento')
+    const pagina = await PaginaRegistro()
+    expect(pagina.type).toBe(RegistroRestrito)
   })
 
-  it('redireciona requisição sem sessão para a tela neutra', async () => {
+  it('mostra a explicação de convite sem sessão', async () => {
     mocks.headers.mockResolvedValue(new Headers())
-    await expect(PaginaRegistro()).rejects.toThrow('REDIRECT:/em-desenvolvimento')
+    const pagina = await PaginaRegistro()
+    expect(pagina.type).toBe(RegistroRestrito)
   })
 
   it('entrega o formulário ao e-mail permitido', async () => {

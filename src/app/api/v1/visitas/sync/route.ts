@@ -10,7 +10,7 @@ import {
   validarTamanhoAssinatura,
   validarTamanhoFoto,
 } from '@/lib/storage/client'
-import { criarVisitaSchema, ModeloNaoEncontrado } from '@/lib/visita/service'
+import { criarVisitaSchema, ModeloNaoEncontrado, SemPermissaoCriarVisita } from '@/lib/visita/service'
 import { sincronizarLote } from '@/lib/visita/sync'
 
 const itemMultipartSchema = criarVisitaSchema.extend({
@@ -104,12 +104,22 @@ export async function POST(req: Request) {
     return Response.json({ erro: 'Lote de visitas inválido.' }, { status: 400 })
   }
 
+  if (itens.length === 0 || itens.length > 20) {
+    return Response.json(
+      { erro: 'Envie de 1 a 20 visitas por lote.' },
+      { status: 400 },
+    )
+  }
+
   let sincronizacao: Awaited<ReturnType<typeof sincronizarLote>>
   try {
-    sincronizacao = await sincronizarLote(itens, acesso.empresaId)
+    sincronizacao = await sincronizarLote(itens, acesso.empresaId, acesso.usuarioId)
   } catch (erro) {
     if (erro instanceof ModeloNaoEncontrado) {
       return Response.json({ erro: 'Modelo de visita não encontrado.' }, { status: 404 })
+    }
+    if (erro instanceof SemPermissaoCriarVisita) {
+      return Response.json({ erro: erro.message }, { status: 403 })
     }
     if (erro instanceof TamanhoMidiaExcedido) {
       return Response.json({ erro: erro.message }, { status: 413 })

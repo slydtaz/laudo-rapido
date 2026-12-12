@@ -123,15 +123,23 @@ describe('telas de registro e recuperação', () => {
   it('a caixa demo guarda links emitidos e a rota some em produção', async () => {
     process.env.NODE_ENV = 'test'
     const email = `caixa-${Date.now()}@exemplo.local`
-    await enviarLink({ tipo: 'redefinir_senha', token: 'tok-caixa', email })
+    await enviarLink({ tipo: 'redefinir_senha', token: 'tok-caixa', codigo: '123456', email })
     expect(listarLinksDemo().some((link) => link.email === email && link.token === 'tok-caixa')).toBe(true)
 
-    const resposta = await listaDemoLinks()
+    const resposta = await listaDemoLinks(
+      new Request('http://localhost/api/v1/auth/demo-links'),
+    )
     expect(resposta.status).toBe(200)
     const corpo = (await resposta.json()) as { links: Array<{ email: string; link: string }> }
     expect(corpo.links.some((link) => link.email === email)).toBe(true)
 
     process.env.NODE_ENV = 'production'
-    expect((await listaDemoLinks()).status).toBe(404)
+    expect(
+      (
+        await listaDemoLinks(
+          new Request('http://localhost/api/v1/auth/demo-links'),
+        )
+      ).status,
+    ).toBe(404)
   })
 })

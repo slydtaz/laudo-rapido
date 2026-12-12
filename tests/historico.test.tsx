@@ -35,6 +35,40 @@ function comProvedores(conteudo: React.ReactNode) {
   )
 }
 
+/** Mantém o mock de visitas isolado do fetch de pastas que a página também faz. */
+function comPastasVazias(
+  buscar: (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
+) {
+  return vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+    if (String(url).includes('/api/v1/pastas')) {
+      return Promise.resolve(Response.json({ pastas: [] }))
+    }
+    if (String(url).includes('/api/v1/plano')) {
+      return Promise.resolve(
+        Response.json({
+          plano: {
+            id: 'gratuito',
+            status: 'ativa',
+            recursos: {
+              anuncios: false,
+              sso: false,
+              api: false,
+              auditoriaExportavel: false,
+              marcaPropria: false,
+              suporte: 'comunidade',
+              retencaoAuditoriaDias: 7,
+            },
+            assentos: null,
+            periodoFim: null,
+          },
+          anuncios: {},
+        }),
+      )
+    }
+    return buscar(url, init)
+  })
+}
+
 function definirEstadoNavegador(visivel: boolean, online: boolean) {
   Object.defineProperty(document, 'visibilityState', {
     configurable: true,
@@ -64,10 +98,14 @@ describe('histórico de laudos', () => {
 
     render(comProvedores(createElement(HistoricoPage)))
 
-    expect(screen.getByRole('status', { name: 'Carregando…' })).toBeTruthy()
+    expect(screen.getAllByRole('status', { name: 'Carregando…' }).length).toBeGreaterThan(0)
     expect(await screen.findByText('Padaria Central')).toBeTruthy()
     expect(screen.getByText('Hotel Aurora')).toBeTruthy()
     expect(screen.getByText('2 laudos')).toBeTruthy()
+    const metricValues = screen.getAllByText(/^[0-9]+$/).map((no) => no.textContent)
+    expect(metricValues).toContain('2')
+    expect(metricValues).toContain('1')
+    expect(metricValues).toContain('0')
     await waitFor(() => expect(screen.queryByRole('status', { name: 'Carregando…' })).toBeNull())
   })
 
@@ -88,7 +126,7 @@ describe('histórico de laudos', () => {
 
   it('oferece nova tentativa quando a API falha', async () => {
     const buscar = vi.fn().mockRejectedValueOnce(new Error('sem rede'))
-    vi.stubGlobal('fetch', buscar)
+    vi.stubGlobal('fetch', comPastasVazias(buscar))
 
     render(comProvedores(createElement(HistoricoPage)))
     expect(await screen.findByText('Não foi possível carregar o histórico. Verifique sua conexão.')).toBeTruthy()
@@ -118,7 +156,7 @@ describe('histórico de laudos', () => {
       .fn()
       .mockResolvedValueOnce(Response.json({ visitas: VISITAS }))
       .mockResolvedValueOnce(Response.json({ visitas: VISITAS }))
-    vi.stubGlobal('fetch', buscar)
+    vi.stubGlobal('fetch', comPastasVazias(buscar))
 
     render(comProvedores(createElement(HistoricoPage)))
     expect(await screen.findByText('Padaria Central')).toBeTruthy()
@@ -140,7 +178,7 @@ describe('histórico de laudos', () => {
   it('não consulta a API a cada 30 s com a aba oculta ou sem rede', async () => {
     usarRelogioDoIntervalo()
     const buscar = vi.fn().mockResolvedValue(Response.json({ visitas: VISITAS }))
-    vi.stubGlobal('fetch', buscar)
+    vi.stubGlobal('fetch', comPastasVazias(buscar))
 
     definirEstadoNavegador(false, true)
     render(comProvedores(createElement(HistoricoPage)))
@@ -170,7 +208,7 @@ describe('histórico de laudos', () => {
       .fn()
       .mockResolvedValueOnce(Response.json({ visitas: VISITAS }))
       .mockReturnValueOnce(segundaRequisicao)
-    vi.stubGlobal('fetch', buscar)
+    vi.stubGlobal('fetch', comPastasVazias(buscar))
 
     render(comProvedores(createElement(HistoricoPage)))
     expect(await screen.findByText('Padaria Central')).toBeTruthy()
@@ -209,7 +247,7 @@ describe('histórico de laudos', () => {
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
       .mockResolvedValueOnce(Response.json({ visitas: VISITAS }))
-    vi.stubGlobal('fetch', buscar)
+    vi.stubGlobal('fetch', comPastasVazias(buscar))
 
     render(comProvedores(createElement(HistoricoPage)))
     expect(await screen.findByText(mensagemErro)).toBeTruthy()

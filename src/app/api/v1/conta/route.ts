@@ -5,7 +5,6 @@ import { atualizarNome, lerPerfil } from '@/lib/auth/conta'
 
 const esquema = z.object({
   nome: z.string().trim().min(1),
-  empresa: z.string().trim().min(1),
 })
 
 export async function GET(req: Request) {
@@ -13,7 +12,7 @@ export async function GET(req: Request) {
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
 
-  const perfil = await lerPerfil(acesso.usuarioId)
+  const perfil = await lerPerfil(acesso.usuarioId, acesso.empresaId)
   if (!perfil) {
     return Response.json({ erro: 'Conta não encontrada.' }, { status: 404 })
   }
@@ -33,9 +32,9 @@ export async function PATCH(req: Request) {
   }
   const dados = esquema.safeParse(corpo)
   if (!dados.success) {
-    return Response.json({ erro: 'Informe nome e empresa.' }, { status: 400 })
+    return Response.json({ erro: 'Informe o nome.' }, { status: 400 })
   }
 
-  await atualizarNome(acesso.usuarioId, dados.data.nome, dados.data.empresa)
+  await atualizarNome(acesso.usuarioId, dados.data.nome)
   return Response.json({ ok: true })
 }

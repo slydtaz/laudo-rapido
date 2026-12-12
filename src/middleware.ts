@@ -10,11 +10,16 @@ import { NextResponse, type NextRequest } from 'next/server'
 export const ROTAS_PUBLICAS = [
   '/login',
   '/em-desenvolvimento',
+  '/manutencao',
   '/offline',
   '/esqueci-senha',
   '/redefinir-senha',
   '/verificar-email',
+  '/convite',
   '/api/health',
+  '/api/cron',
+  '/api/v1/convites',
+  '/api/v1/auth/demo-links',
   '/api/v1/auth/login',
   '/api/v1/auth/verificar',
   '/api/v1/auth/verificar/reenviar',
@@ -28,8 +33,8 @@ export const ROTAS_PUBLICAS = [
   '/cookies',
 ]
 
-/** Espelha ERRO_ACESSO sem importar módulos de banco para o runtime do Edge. */
-const ERRO_SEM_ACESSO = { erro: 'Aplicativo em desenvolvimento.' }
+/** Espelha ERRO_SESSAO sem importar módulos de banco para o runtime do Edge. */
+const ERRO_SESSAO_API = { erro: 'Sessão inválida ou expirada.' }
 
 /**
  * Checagem leve, segura no Edge runtime: apenas a presença do cookie `sessao`.
@@ -47,11 +52,13 @@ export function middleware(req: NextRequest) {
 
   // API não deve ser redirecionada para uma página: o cliente espera JSON.
   if (pathname.startsWith('/api/')) {
-    return NextResponse.json(ERRO_SEM_ACESSO, { status: 403 })
+    return NextResponse.json(ERRO_SESSAO_API, { status: 401 })
   }
 
+  // Visitantes sem sessão começam pelo login. A tela de desenvolvimento
+  // continua acessível quando solicitada diretamente.
   const url = req.nextUrl.clone()
-  url.pathname = '/em-desenvolvimento'
+  url.pathname = '/login'
   url.search = ''
   return NextResponse.redirect(url)
 }

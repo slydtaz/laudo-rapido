@@ -1,11 +1,11 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { assinaturas, empresas, fotos, visitas } from '@/lib/db/schema'
 import { gerarPdf } from '@/lib/pdf/laudo'
 import { prepararMidiaPdf } from '@/lib/pdf/preparar-midia'
-import { visitaDoTenant } from '@/lib/visita/acesso'
+import { visitaComAcesso } from '@/lib/visita/acesso'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const resultado = await acessoOuErro(req)
@@ -13,11 +13,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { acesso } = resultado
 
   const { id } = await params
-  if (!(await visitaDoTenant(id, acesso.empresaId))) {
+  if (!(await visitaComAcesso(id, acesso.empresaId, acesso.usuarioId, 'ler'))) {
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
   }
 
-  const [visita] = await db.select().from(visitas).where(eq(visitas.id, id)).limit(1)
+  const [visita] = await db
+    .select()
+    .from(visitas)
+    .where(and(eq(visitas.id, id), eq(visitas.empresaId, acesso.empresaId)))
+    .limit(1)
   if (!visita) {
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
   }

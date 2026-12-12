@@ -4,10 +4,11 @@ import { z } from 'zod'
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { modelosVisita } from '@/lib/db/schema'
+import { papelDoUsuario } from '@/lib/organizacao/service'
 
 const criarModeloSchema = z.object({
-  nome: z.string().min(1),
-  campos: z.array(z.record(z.string(), z.unknown())),
+  nome: z.string().trim().min(1).max(120),
+  campos: z.array(z.record(z.string(), z.unknown())).max(50),
 })
 
 export async function GET(req: Request) {
@@ -26,6 +27,14 @@ export async function POST(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
+
+  const papel = await papelDoUsuario(acesso.usuarioId, acesso.empresaId)
+  if (!papel || papel === 'leitor') {
+    return Response.json(
+      { erro: 'Seu papel atual não permite criar modelos.' },
+      { status: 403 },
+    )
+  }
 
   let corpo: unknown
   try {

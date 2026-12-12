@@ -9,7 +9,7 @@ import { POST as esqueci } from '../src/app/api/v1/auth/senha/esqueci/route'
 import { POST as redefinir } from '../src/app/api/v1/auth/senha/redefinir/route'
 import { hashSenha, verificarSenha } from '../src/lib/auth/password'
 import { criarSessao } from '../src/lib/auth/session'
-import { criarToken } from '../src/lib/auth/tokens'
+import { criarToken, criarTokenComCooldown } from '../src/lib/auth/tokens'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, usuarios } from '../src/lib/db/schema'
 
@@ -86,8 +86,9 @@ describe('rotas de registro, verificação e recuperação', () => {
     expect(status).toBe(201)
     expect(cookie).toBeNull()
     const json = await corpo
-    expect(json).toMatchObject({ ok: true, token: expect.any(String) })
-    expect(json.link).toBe(`/verificar-email?token=${json.token}`)
+    expect(json).toMatchObject({ ok: true, token: expect.any(String), codigo: expect.any(String) })
+    expect(json.link).toBe(`http://localhost:3000/verificar-email?token=${json.token}`)
+    expect(json.codigo).toMatch(/^\d{6}$/)
     const [usuario] = await db.select().from(usuarios).where(eq(usuarios.email, 'ana@exemplo.com'))
     expect(usuario.emailVerificadoEm).toBeNull()
   })
@@ -112,6 +113,24 @@ describe('rotas de registro, verificação e recuperação', () => {
     await expect(verificar(post({ token })).then((r) => r.status)).resolves.toBe(200)
     await expect(verificar(post({ token })).then((r) => r.status)).resolves.toBe(400)
     await expect(verificar(post({ token: 'errado' })).then((r) => r.status)).resolves.toBe(400)
+  })
+
+  it('verifica o e-mail por código de 6 dígitos e recusa reuso', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { id, email } = await usuarioExistente()
+    const emitido = await criarTokenComCooldown(id, 'verificar_email')
+    expect(emitido).not.toBeNull()
+
+    await expect(
+      verificar(post({ email, codigo: emitido!.codigo }, undefined, '203.0.113.61')).then(
+        (r) => r.status,
+      ),
+    ).resolves.toBe(200)
+    await expect(
+      verificar(post({ email, codigo: emitido!.codigo }, undefined, '203.0.113.62')).then(
+        (r) => r.status,
+      ),
+    ).resolves.toBe(400)
   })
 
   it('responde 202 idêntico no reenvio, independente do e-mail', async () => {
@@ -178,6 +197,26 @@ describe('rotas de registro, verificação e recuperação', () => {
     expect(await verificarSenha('senha-nova-123', atualizado.senhaHash!)).toBe(true)
     await expect(
       redefinir(post({ token, senha: 'outra-senha-123' })).then((r) => r.status),
+    ).resolves.toBe(400)
+  })
+
+  it('redefine a senha por código e recusa reuso', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const { id, email } = await usuarioExistente()
+    const emitido = await criarTokenComCooldown(id, 'redefinir_senha')
+    expect(emitido).not.toBeNull()
+
+    await expect(
+      redefinir(
+        post({ email, codigo: emitido!.codigo, senha: 'senha-nova-123' }, undefined, '203.0.113.63'),
+      ).then((r) => r.status),
+    ).resolves.toBe(200)
+    const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, id))
+    expect(await verificarSenha('senha-nova-123', atualizado.senhaHash!)).toBe(true)
+    await expect(
+      redefinir(
+        post({ email, codigo: emitido!.codigo, senha: 'outra-senha-123' }, undefined, '203.0.113.64'),
+      ).then((r) => r.status),
     ).resolves.toBe(400)
   })
 })

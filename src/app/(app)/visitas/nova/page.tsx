@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import AssinaturaCanvas from '@/components/AssinaturaCanvas'
@@ -255,191 +256,288 @@ export default function NovaVisitaPage() {
   }
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
+    <main className="new-visit-page">
+      <header className="new-visit-heading">
+        <div>
           <p className="eyebrow">{t('homeEyebrow')}</p>
           <h1>{t('visitaTitulo')}</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted">{t('visitaSubtitulo')}</p>
+          <p className="new-visit-subtitle">{t('visitaSubtitulo')}</p>
         </div>
-        <Link href="/" className="btn btn-ghost">
-          {t('voltarInicio')}
-        </Link>
+        <div className="new-visit-heading-actions">
+          <span className="new-visit-local-badge">
+            <span aria-hidden="true" />
+            {t('visitaCapturaPronta')}
+          </span>
+          <Link href="/visitas" className="btn btn-ghost new-visit-history-link">
+            {t('historicoTitulo')}
+          </Link>
+        </div>
       </header>
 
-      <form onSubmit={salvar} className="card space-y-6 p-5 sm:p-8">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label htmlFor="cliente" className="label">
-              {t('visitaCliente')}
-            </label>
-            <input
-              id="cliente"
-              value={cliente}
-              onChange={(event) => setRascunho((atual) => ({ ...atual, cliente: event.target.value }))}
-              required
-              className="input"
-              placeholder={t('visitaClientePlaceholder')}
-            />
+      <div className="new-visit-layout">
+        <form onSubmit={salvar} className="new-visit-form-panel">
+          <div className="new-visit-section-heading">
+            <div>
+              <p className="new-visit-section-kicker">01 / 03</p>
+              <h2>{t('visitaTitulo')}</h2>
+            </div>
+            <span>{t('visitaCamposObrigatorios')}</span>
           </div>
 
-          <div>
-            <label htmlFor="tipo" className="label">
-              {t('visitaTipo')}
-            </label>
-            <input
-              id="tipo"
-              value={tipo}
-              onChange={(event) => setRascunho((atual) => ({ ...atual, tipo: event.target.value }))}
-              className="input"
-              placeholder={t('visitaTipoPlaceholder')}
-            />
+          <div className="new-visit-fields">
+            <div className="new-visit-field new-visit-field-wide">
+              <label htmlFor="cliente" className="label">
+                {t('visitaCliente')}
+                <span aria-hidden="true"> *</span>
+              </label>
+              <input
+                id="cliente"
+                value={cliente}
+                onChange={(event) => setRascunho((atual) => ({ ...atual, cliente: event.target.value }))}
+                required
+                className="input"
+                placeholder={t('visitaClientePlaceholder')}
+                autoComplete="organization"
+              />
+            </div>
+
+            <div className="new-visit-field">
+              <label htmlFor="tipo" className="label">
+                {t('visitaTipo')}
+                <span aria-hidden="true"> *</span>
+              </label>
+              <input
+                id="tipo"
+                value={tipo}
+                onChange={(event) => setRascunho((atual) => ({ ...atual, tipo: event.target.value }))}
+                required={!modeloId}
+                className="input"
+                placeholder={t('visitaTipoPlaceholder')}
+              />
+            </div>
+
+            <div className="new-visit-field">
+              <label htmlFor="modelo" className="label">
+                {t('visitaModelo')}
+              </label>
+              <select
+                id="modelo"
+                value={modeloId}
+                onChange={(event) => setRascunho((atual) => ({ ...atual, modeloId: event.target.value }))}
+                className="select"
+              >
+                <option value="">{t('visitaSemModelo')}</option>
+                {modelos.map((modelo) => (
+                  <option key={modelo.id} value={modelo.id}>
+                    {modelo.nome}
+                  </option>
+                ))}
+              </select>
+              <p className="new-visit-field-hint">{t('visitaModeloDica')}</p>
+            </div>
+
+            <div className="new-visit-field new-visit-field-wide">
+              <label htmlFor="observacoes" className="label">
+                {t('visitaObservacoes')}
+              </label>
+              <textarea
+                id="observacoes"
+                value={observacoes}
+                onChange={(event) => setRascunho((atual) => ({ ...atual, observacoes: event.target.value }))}
+                maxLength={2000}
+                rows={4}
+                className="textarea"
+              />
+              <p className="new-visit-field-hint">
+                {observacoes.length}/2000 {t('visitaCaracteres')}
+              </p>
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="modelo" className="label">
-              {t('visitaModelo')}
-            </label>
-            <select
-              id="modelo"
-              value={modeloId}
-              onChange={(event) => setRascunho((atual) => ({ ...atual, modeloId: event.target.value }))}
-              className="select"
-            >
-              <option value="">{t('visitaSemModelo')}</option>
-              {modelos.map((modelo) => (
-                <option key={modelo.id} value={modelo.id}>
-                  {modelo.nome}
-                </option>
-              ))}
-            </select>
-            <p className="mt-2 text-xs leading-relaxed text-muted">{t('visitaModeloDica')}</p>
-          </div>
+          <div className="new-visit-divider" />
 
-          <div className="sm:col-span-2">
-            <label htmlFor="observacoes" className="label">
-              {t('visitaObservacoes')}
-            </label>
-            <textarea
-              id="observacoes"
-              value={observacoes}
-              onChange={(event) => setRascunho((atual) => ({ ...atual, observacoes: event.target.value }))}
-              maxLength={2000}
-              rows={4}
-              className="textarea"
-            />
-            <p className="mt-2 text-xs text-muted">
-              {observacoes.length}/2000 {t('visitaCaracteres')}
+          <section className="new-visit-evidence" aria-labelledby="new-visit-photos-title">
+            <div className="new-visit-section-heading">
+              <div>
+                <p className="new-visit-section-kicker">02 / 03</p>
+                <h2 id="new-visit-photos-title">{t('visitaFotos')}</h2>
+              </div>
+              <span>{fotos.length} {t('visitaFotos')}</span>
+            </div>
+            <div className="new-visit-upload">
+              <span className="new-visit-upload-icon" aria-hidden="true">
+                <Icon name="upload" size={18} />
+              </span>
+              <div className="new-visit-upload-copy">
+                <strong>{t('visitaFotos')}</strong>
+                <p>{t('visitaFotosDica')}</p>
+              </div>
+              <label htmlFor="fotos" className="btn btn-soft new-visit-upload-button">
+                {t('visitaSelecionarFotos')}
+              </label>
+              <input
+                id="fotos"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                multiple
+                onChange={aoSelecionarFotos}
+                className="new-visit-file-input"
+              />
+            </div>
+            {fotos.length > 0 && (
+              <ul className="new-visit-photo-list" aria-label={t('visitaFotos')}>
+                {fotos.map((foto, indice) => (
+                  <li key={`${foto.nome}-${indice}`} className="new-visit-photo-item">
+                    <span className="new-visit-photo-mark" aria-hidden="true">
+                      <Icon name="image" size={18} />
+                    </span>
+                    <span className="new-visit-photo-name">{foto.nome}</span>
+                    <small>{(foto.blob.size / 1024).toFixed(0)} KB</small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="new-visit-divider" />
+
+          <section className="new-visit-signature" aria-labelledby="new-visit-signature-title">
+            <div className="new-visit-section-heading">
+              <div>
+                <p className="new-visit-section-kicker">03 / 03</p>
+                <h2 id="new-visit-signature-title">{t('visitaAssinatura')}</h2>
+              </div>
+              <span>{t('visitaAssinaturaDica')}</span>
+            </div>
+            <div className="new-visit-signature-canvas">
+              <AssinaturaCanvas
+                key={assinaturaChave}
+                onAssinatura={(blob) => setRascunho((atual) => ({ ...atual, assinatura: blob }))}
+              />
+            </div>
+          </section>
+
+          {erro && (
+            <p role="alert" className="new-visit-alert is-error">
+              {erro}
             </p>
-          </div>
-        </div>
-
-        <div className="divider" />
-
-        <div className="space-y-3">
-          <label htmlFor="fotos" className="label">
-            {t('visitaFotos')}
-          </label>
-          <div className="rounded-xl border border-dashed border-line bg-surface-2 px-4 py-5">
-            <input
-              id="fotos"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              multiple
-              onChange={aoSelecionarFotos}
-              className="block min-h-11 w-full py-2 text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-2 file:text-sm file:font-semibold file:text-on-brand"
-            />
-          </div>
-          <p className="text-xs leading-relaxed text-muted">{t('visitaFotosDica')}</p>
-          {fotos.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {fotos.map((foto, indice) => (
-                <li key={`${foto.nome}-${indice}`} className="chip chip-brand max-w-full">
-                  <span className="truncate">{foto.nome}</span>
-                  <span className="opacity-70">{(foto.blob.size / 1024).toFixed(0)} KB</span>
-                </li>
-              ))}
-            </ul>
           )}
-        </div>
-
-        <div className="divider" />
-
-        <AssinaturaCanvas
-          key={assinaturaChave}
-          onAssinatura={(blob) => setRascunho((atual) => ({ ...atual, assinatura: blob }))}
-        />
-
-        {erro && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-            {erro}
-          </p>
-        )}
-        {mensagem && (
-          <p role="status" className="rounded-xl bg-success-soft px-4 py-3 text-sm text-success">
-            {mensagem}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn btn-primary">
-            {t('visitaSalvar')}
-          </button>
-          {!empresaId && <p className="text-xs text-muted">{t('visitaAguarde')}</p>}
-        </div>
-      </form>
-
-      <section className="card space-y-4 p-5 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2>{t('autoSync')}</h2>
-            <p className="mt-1 text-sm text-muted">
-              {t('visitaPendentes', { n: pendentes })}
+          {mensagem && (
+            <p role="status" className="new-visit-alert is-success">
+              {mensagem}
             </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void sincronizar()}
-            disabled={!empresaId}
-            className="btn btn-soft"
-          >
-            {t('visitaSincronizar')}
-          </button>
-        </div>
+          )}
 
-        {resultado && (
-          <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
-            {t('visitaUltimoEnvio', {
-              enviadas: resultado.enviadas,
-              falhas: resultado.falhas,
-              tamanho: resultado.errosTamanho,
-            })}
-          </p>
-        )}
-
-        {empresaId && entregas.length > 0 && (
-          <div className="space-y-3">
-            <div className="divider" />
-            <h3>{t('visitaLinks')}</h3>
-            <ul className="space-y-2">
-              {entregas.map((entrega) => (
-                <li
-                  key={entrega.clientId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-4 py-3 text-sm"
-                >
-                  <a href={`/o/${entrega.token}`} className="link truncate">
-                    /o/{entrega.token}
-                  </a>
-                  <button type="button" onClick={() => void copiarLink(entrega)} className="btn btn-ghost">
-                    {t('visitaCopiar')}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <div className="new-visit-form-footer">
+            <p>{!empresaId ? t('visitaAguarde') : t('visitaSalvar')}</p>
+            <button type="submit" className="btn btn-primary new-visit-save-button" disabled={!empresaId}>
+              {t('visitaSalvar')}
+              <Icon name="arrow-right" size={16} />
+            </button>
           </div>
-        )}
-      </section>
+        </form>
+
+        <aside className="new-visit-context">
+          <section className="new-visit-context-card">
+            <div className="new-visit-context-heading">
+              <div>
+                <h2>{t('autoSync')}</h2>
+                <p>{t('visitaPendentes', { n: pendentes })}</p>
+              </div>
+              <span className="new-visit-context-icon" aria-hidden="true">
+                <Icon name="refresh-cw" size={18} />
+              </span>
+            </div>
+
+            <div className="new-visit-queue-row">
+              <span>{t('visitaFilaPendentes')}</span>
+              <strong>{new Intl.NumberFormat().format(pendentes)}</strong>
+            </div>
+            <div className="new-visit-queue-row">
+              <span>{t('visitaFilaEntregues')}</span>
+              <strong>{new Intl.NumberFormat().format(entregas.length)}</strong>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void sincronizar()}
+              disabled={!empresaId}
+              className="btn btn-soft new-visit-sync-button"
+            >
+              {t('visitaSincronizar')}
+            </button>
+
+            {resultado && (
+              <p className="new-visit-sync-result" role="status">
+                {t('visitaUltimoEnvio', {
+                  enviadas: resultado.enviadas,
+                  falhas: resultado.falhas,
+                  tamanho: resultado.errosTamanho,
+                })}
+              </p>
+            )}
+          </section>
+
+          <section className="new-visit-context-card">
+            <div className="new-visit-context-heading">
+              <div>
+                <p className="new-visit-section-kicker">{t('visitaTitulo')}</p>
+                <h2>{t('visitaPreviewTitulo')}</h2>
+              </div>
+              <span className="new-visit-preview-status">{t('visitaPreviewRascunho')}</span>
+            </div>
+            <div className="new-visit-preview">
+              <span>{t('visitaCliente')}</span>
+              <strong>{cliente.trim() || '—'}</strong>
+              <span>{t('visitaTipo')}</span>
+              <strong>{tipo.trim() || modelos.find((modelo) => modelo.id === modeloId)?.nome || '—'}</strong>
+              <span>{t('visitaObservacoes')}</span>
+              <p>{observacoes.trim() || '—'}</p>
+            </div>
+            <p className="new-visit-preview-footnote">{t('visitaPreviewDica')}</p>
+          </section>
+
+          <section className="new-visit-offline-tip">
+            <span aria-hidden="true">
+              <Icon name="check-circle" size={18} />
+            </span>
+            <div>
+              <strong>{t('visitaOfflineTitulo')}</strong>
+              <p>{t('visitaOfflineDescricao')}</p>
+            </div>
+          </section>
+
+          {empresaId && entregas.length > 0 && (
+            <section className="new-visit-context-card">
+              <div className="new-visit-context-heading">
+                <div>
+                  <h2>{t('visitaLinks')}</h2>
+                  <p>{entregas.length} {t('visitaLinks')}</p>
+                </div>
+              </div>
+              <ul className="new-visit-deliveries">
+                {entregas.map((entrega) => (
+                  <li key={entrega.clientId}>
+                    <a href={`/o/${entrega.token}`} className="new-visit-delivery-link">
+                      <span className="new-visit-delivery-mark"><Icon name="external-link" size={13} /></span>
+                      <span>{`/o/${entrega.token}`}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void copiarLink(entrega)}
+                      className="new-visit-copy-button"
+                      aria-label={t('visitaCopiar')}
+                    >
+                      {t('visitaCopiar')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
     </main>
   )
 }

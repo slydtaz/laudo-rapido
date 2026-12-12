@@ -1,11 +1,13 @@
 'use client'
 
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 
 import { useConfiguracao } from '@/components/ProvedorConfiguracao'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
+import InstalarApp from '@/components/InstalarApp'
 import { useToast } from '@/components/ToastProvider'
 import { IDIOMAS, type Preferencias } from '@/lib/config/preferencias'
 import { configuracaoPadrao, type PlanoConfig } from '@/lib/configuracao/modelo'
@@ -18,7 +20,12 @@ import {
 } from '@/lib/saas/planos'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-type Opcao<T extends string> = { valor: T; rotulo: string }
+type Opcao<T extends string> = {
+  valor: T
+  rotulo: string
+  cor?: string
+  corEscura?: string
+}
 type CampoPlano = 'nome' | 'dica' | 'itens'
 type IdPlanoConfig = PlanoConfig['id']
 type Edicoes = {
@@ -59,6 +66,17 @@ function Grupo<T extends string>({
                 : 'btn btn-soft min-h-11'
             }
           >
+            {opcao.cor && (
+              <span
+                className="settings-theme-dot"
+                style={{
+                  background: opcao.corEscura
+                    ? `linear-gradient(135deg, ${opcao.cor} 0 50%, ${opcao.corEscura} 50% 100%)`
+                    : opcao.cor,
+                }}
+                aria-hidden="true"
+              />
+            )}
             {opcao.rotulo}
           </button>
         ))}
@@ -276,134 +294,179 @@ export default function ConfiguracoesPage() {
   }
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
+    <main className="settings-page">
+      <header className="settings-page-heading">
+        <div>
           <p className="eyebrow">{t('appNome')}</p>
           <h1>{t('configTitulo')}</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted">
-            {t('configSubtitulo')}
-          </p>
+          <p>{t('configSubtitulo')}</p>
         </div>
-        <Link href="/" className="btn btn-ghost">
-          {t('voltarInicio')}
-        </Link>
       </header>
 
-      <form
-        onSubmit={(evento) => evento.preventDefault()}
-        className="card reveal space-y-8 p-5 sm:p-8"
-      >
-        <Secao titulo={t('tema')}>
-          <Grupo
-            titulo={t('tema')}
-            valor={preferencias.tema}
-            aoEscolher={(tema) => mudar({ tema })}
-            opcoes={[
-              { valor: 'claro', rotulo: t('configTemaClaro') },
-              { valor: 'escuro', rotulo: t('configTemaEscuro') },
-              { valor: 'sistema', rotulo: t('configTemaSistema') },
-            ]}
-          />
-          <Grupo
-            titulo={t('tamanhoTexto')}
-            valor={preferencias.tamanhoTexto}
-            aoEscolher={(tamanhoTexto) => mudar({ tamanhoTexto })}
-            opcoes={[
-              { valor: 'normal', rotulo: t('configTextoNormal') },
-              { valor: 'grande', rotulo: t('configTextoGrande') },
-              { valor: 'extra', rotulo: t('configTextoExtra') },
-            ]}
-          />
-        </Secao>
-
-        <div className="divider" />
-
-        <Secao titulo={t('idioma')}>
-          <label htmlFor="idioma" className="label">
-            {t('idioma')}
-          </label>
-          <select
-            id="idioma"
-            className="select"
-            value={preferencias.idioma}
-            onChange={(evento) => {
-              const idioma = evento.target.value as Preferencias['idioma']
-              mudar({ idioma })
-            }}
+      <div className="settings-layout">
+        <div className="settings-main-column">
+          <form
+            onSubmit={(evento) => evento.preventDefault()}
+            className="settings-preferences-card"
           >
-            {IDIOMAS.map((idioma) => (
-              <option key={idioma.codigo} value={idioma.codigo}>
-                {idioma.nome}
-              </option>
-            ))}
-          </select>
-        </Secao>
+            <div className="settings-section-heading">
+              <div>
+                <h2>{t('configPersonalizacaoTitulo')}</h2>
+                <p>{t('configPersonalizacaoDica')}</p>
+              </div>
+              <span>{t('configPreferenciasDispositivo')}</span>
+            </div>
 
-        <div className="divider" />
+            <Secao titulo={t('tema')}>
+              <Grupo
+                titulo={t('tema')}
+                valor={preferencias.tema}
+                aoEscolher={(tema) => mudar({ tema })}
+                opcoes={[
+                  { valor: 'claro', rotulo: t('configTemaClaro') },
+                  { valor: 'escuro', rotulo: t('configTemaEscuro') },
+                  { valor: 'sistema', rotulo: t('configTemaSistema') },
+                ]}
+              />
+              <Grupo
+                titulo={t('configPaleta')}
+                dica={t('configPaletaDica')}
+                valor={preferencias.paleta}
+                aoEscolher={(paleta) => mudar({ paleta })}
+                opcoes={[
+                  { valor: 'ametista', rotulo: t('paletaAmetista'), cor: '#7C3AED', corEscura: '#A78BFA' },
+                  { valor: 'oceano', rotulo: t('paletaOceano'), cor: '#0E7490', corEscura: '#67E8F9' },
+                  { valor: 'floresta', rotulo: t('paletaFloresta'), cor: '#15803D', corEscura: '#86EFAC' },
+                  { valor: 'ambar', rotulo: t('paletaAmbar'), cor: '#B45309', corEscura: '#FCD34D' },
+                  { valor: 'grafite', rotulo: t('paletaGrafite'), cor: '#475569', corEscura: '#CBD5E1' },
+                  { valor: 'rubi', rotulo: t('paletaRubi'), cor: '#BE123C', corEscura: '#FDA4AF' },
+                  { valor: 'rose', rotulo: t('paletaRose'), cor: '#BE185D', corEscura: '#F9A8D4' },
+                  { valor: 'oliva', rotulo: t('paletaOliva'), cor: '#4D7C0F', corEscura: '#BEF264' },
+                ]}
+              />
+              <Grupo
+                titulo={t('tamanhoTexto')}
+                valor={preferencias.tamanhoTexto}
+                aoEscolher={(tamanhoTexto) => mudar({ tamanhoTexto })}
+                opcoes={[
+                  { valor: 'normal', rotulo: t('configTextoNormal') },
+                  { valor: 'grande', rotulo: t('configTextoGrande') },
+                  { valor: 'extra', rotulo: t('configTextoExtra') },
+                ]}
+              />
+              <Grupo
+                titulo={t('configDensidade')}
+                valor={preferencias.densidade}
+                aoEscolher={(densidade) => mudar({ densidade: densidade as Preferencias['densidade'] })}
+                opcoes={[
+                  { valor: 'confortavel', rotulo: t('configDensidadeConfortavel') },
+                  { valor: 'compacta', rotulo: t('configDensidadeCompacta') },
+                ]}
+              />
+              <Grupo
+                titulo={t('configGradiente')}
+                valor={preferencias.gradiente}
+                aoEscolher={(gradiente) => mudar({ gradiente: gradiente as Preferencias['gradiente'] })}
+                opcoes={[
+                  { valor: 'normal', rotulo: t('configGradienteNormal') },
+                  { valor: 'intenso', rotulo: t('configGradienteIntenso') },
+                  { valor: 'suave', rotulo: t('configGradienteSuave') },
+                ]}
+              />
+            </Secao>
 
-        <Secao titulo={t('movimento')}>
-          <Grupo
-            titulo={t('movimento')}
-            valor={preferencias.movimento}
-            aoEscolher={(movimento) => mudar({ movimento })}
-            opcoes={[
-              { valor: 'completo', rotulo: t('configMovimentoCompleto') },
-              { valor: 'reduzido', rotulo: t('configMovimentoReduzido') },
-            ]}
-          />
+            <div className="divider" />
 
-          <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-4">
-            <input
-              id="autoSync"
-              type="checkbox"
-              checked={preferencias.autoSync}
-              onChange={(evento) => mudar({ autoSync: evento.target.checked })}
-              className="size-11 shrink-0 accent-[var(--brand)]"
-            />
-            <div className="space-y-1">
-              <label htmlFor="autoSync" className="font-medium">
-                {t('autoSync')}
-              </label>
-              <p className="text-xs leading-relaxed text-muted">
-                {t('configAutoSyncDica')}
+            <Secao titulo={t('idioma')}>
+              <label htmlFor="idioma" className="label">{t('idioma')}</label>
+              <select
+                id="idioma"
+                className="select"
+                value={preferencias.idioma}
+                onChange={(evento) => mudar({ idioma: evento.target.value as Preferencias['idioma'] })}
+              >
+                {IDIOMAS.map((idioma) => (
+                  <option key={idioma.codigo} value={idioma.codigo}>{idioma.nome}</option>
+                ))}
+              </select>
+            </Secao>
+
+            <div className="divider" />
+
+            <Secao titulo={t('movimento')}>
+              <Grupo
+                titulo={t('movimento')}
+                valor={preferencias.movimento}
+                aoEscolher={(movimento) => mudar({ movimento })}
+                opcoes={[
+                  { valor: 'completo', rotulo: t('configMovimentoCompleto') },
+                  { valor: 'reduzido', rotulo: t('configMovimentoReduzido') },
+                ]}
+              />
+              <p className="settings-motion-note">
+                <Icon name="sparkles" size={15} />
+                <span>{t('efeitosPrioridade')}</span>
               </p>
+              <div className="settings-auto-sync">
+                <input
+                  id="autoSync"
+                  type="checkbox"
+                  checked={preferencias.autoSync}
+                  onChange={(evento) => mudar({ autoSync: evento.target.checked })}
+                />
+                <div>
+                  <label htmlFor="autoSync">{t('autoSync')}</label>
+                  <p>{t('configAutoSyncDica')}</p>
+                </div>
+              </div>
+            </Secao>
+          </form>
+
+        </div>
+
+        <aside className="settings-side-column">
+          <InstalarApp />
+
+          <section className="settings-side-card settings-preview-card">
+            <div className="settings-side-heading">
+              <div>
+                <p className="settings-kicker">{t('configPreview')}</p>
+                <h2>{t('configPreviewTitulo')}</h2>
+              </div>
+              <span className="settings-preview-status">{t('configPreferenciaAtiva')}</span>
             </div>
-          </div>
-        </Secao>
-      </form>
-
-      <EditorConteudo />
-
-      <section className="card reveal space-y-4 p-5 sm:p-8" aria-label={t('configSessao')}>
-        <Secao titulo={t('configSessao')}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="max-w-md text-sm leading-relaxed text-muted">
-              {t('configSairDica')}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link href="/conta" className="link inline-flex min-h-11 items-center">
-                {t('contaLinkConfig')}
-              </Link>
-              <button type="button" onClick={sair} className="btn btn-soft min-h-11">
-                {t('configSair')}
-              </button>
+            <div className="settings-live-preview" data-theme={preferencias.tema} data-text-size={preferencias.tamanhoTexto}>
+              <div className="settings-preview-windowbar">
+                <span />
+                <span />
+                <span />
+                <small>{t('appNome')}</small>
+              </div>
+              <div className="settings-preview-content">
+                <p>{t('homeEyebrow')}</p>
+                <h3>{t('homeTitulo')}</h3>
+                <span>{t('homeSubtitulo')}</span>
+                <b>{t('homeAcao')}</b>
+              </div>
             </div>
-          </div>
-        </Secao>
-      </section>
+            <p className="settings-side-hint">{t('configPreviewDica')}</p>
+          </section>
 
-      <section className="card reveal space-y-3 p-5 sm:p-8">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-brand-strong">
-          {t('configPrivacidadeTitulo')}
-        </h2>
-        <p className="text-sm leading-relaxed text-muted">
-          {t('configPrivacidadeTexto')}{' '}
-          <Link href="/privacidade" className="link">
-            {t('legalRodapePrivacidade')}
-          </Link>
-        </p>
-      </section>
+          <section className="settings-side-card">
+            <div className="settings-side-heading">
+              <div>
+                <h2>{t('configSessao')}</h2>
+                <p>{t('configSairDica')}</p>
+              </div>
+            </div>
+            <div className="settings-session-actions">
+              <Link href="/conta" className="account-side-link">{t('contaLinkConfig')} <Icon name="arrow-right" size={14} /></Link>
+              <button type="button" onClick={sair} className="btn btn-soft min-h-11">{t('configSair')}</button>
+            </div>
+          </section>
+
+        </aside>
+      </div>
     </main>
   )
 }

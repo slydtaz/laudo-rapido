@@ -1,11 +1,14 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   criarToken,
   criarTokenComCooldown,
+  codigoAtivo,
+  consumirCodigo,
   consumirToken,
   gerarToken,
+  hashCodigo,
   hashToken,
   podeEmitirToken,
 } from '../src/lib/auth/tokens'
@@ -61,6 +64,62 @@ describe('tokens de uso único', () => {
     await expect(consumirToken(token, 'verificar_email')).resolves.toBeNull()
     await expect(consumirToken(token, 'redefinir_senha')).resolves.toBe(usuarioId)
     await expect(consumirToken(token, 'redefinir_senha')).resolves.toBeNull()
+  })
+
+  it('emite código de 6 dígitos e consome pelo e-mail correto', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const usuarioId = await usuarioDeTeste()
+    const [usuario] = await db.select().from(usuarios).where(eq(usuarios.id, usuarioId))
+
+    const emitido = await criarTokenComCooldown(usuarioId, 'verificar_email')
+    expect(emitido).not.toBeNull()
+    expect(emitido?.codigo).toMatch(/^\d{6}$/)
+
+    await expect(
+      codigoAtivo(usuario.email, emitido!.codigo, 'verificar_email'),
+    ).resolves.toBe(true)
+    await expect(
+      consumirCodigo(usuario.email, emitido!.codigo, 'redefinir_senha'),
+    ).resolves.toBeNull()
+    await expect(
+      consumirCodigo('outro@exemplo.local', emitido!.codigo, 'verificar_email'),
+    ).resolves.toBeNull()
+    await expect(
+      consumirCodigo(usuario.email, emitido!.codigo, 'verificar_email'),
+    ).resolves.toBe(usuarioId)
+    await expect(
+      consumirCodigo(usuario.email, emitido!.codigo, 'verificar_email'),
+    ).resolves.toBeNull()
+  })
+
+  it('usa HMAC no código, expira em 15 minutos e invalida após 5 erros', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const usuarioId = await usuarioDeTeste()
+    const [usuario] = await db.select().from(usuarios).where(eq(usuarios.id, usuarioId))
+
+    expect(hashCodigo('123456')).not.toBe(hashToken('123456'))
+
+    const emitido = await criarTokenComCooldown(usuarioId, 'verificar_email')
+    expect(emitido).not.toBeNull()
+
+    const errado = emitido!.codigo === '000000' ? '111111' : '000000'
+    for (let tentativa = 0; tentativa < 5; tentativa += 1) {
+      await expect(
+        consumirCodigo(usuario.email, errado, 'verificar_email'),
+      ).resolves.toBeNull()
+    }
+    await expect(
+      consumirCodigo(usuario.email, emitido!.codigo, 'verificar_email'),
+    ).resolves.toBeNull()
+
+    const segundo = await criarTokenComCooldown(usuarioId, 'redefinir_senha')
+    expect(segundo).not.toBeNull()
+    await db.execute(
+      sql`update tokens_auth set codigo_expira_em = now() - interval '1 minute' where codigo_hash = ${hashCodigo(segundo!.codigo)}`,
+    )
+    await expect(
+      consumirCodigo(usuario.email, segundo!.codigo, 'redefinir_senha'),
+    ).resolves.toBeNull()
   })
 
   it('recusa token expirado', async () => {

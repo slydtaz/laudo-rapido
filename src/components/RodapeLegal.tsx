@@ -11,13 +11,13 @@ export default function RodapeLegal() {
   return (
     <footer className="border-t border-line px-5 py-6 text-center text-xs leading-relaxed text-muted">
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        <Link href="/privacidade" className="link inline-flex min-h-11 items-center">
+        <Link href="/documentos?doc=privacidade" className="link inline-flex min-h-11 items-center">
           {t('legalRodapePrivacidade')}
         </Link>
-        <Link href="/termos" className="link inline-flex min-h-11 items-center">
+        <Link href="/documentos?doc=termos" className="link inline-flex min-h-11 items-center">
           {t('legalRodapeTermos')}
         </Link>
-        <Link href="/cookies" className="link inline-flex min-h-11 items-center">
+        <Link href="/documentos?doc=cookies" className="link inline-flex min-h-11 items-center">
           {t('legalRodapeCookies')}
         </Link>
       </div>

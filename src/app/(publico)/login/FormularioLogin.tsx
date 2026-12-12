@@ -5,65 +5,68 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
 import BotaoGoogle from '@/components/BotaoGoogle'
+import Icon from '@/components/Icon'
+import MarcaLaudo from '@/components/MarcaLaudo'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-export default function FormularioLogin() {
+export default function FormularioLogin({ destino = '/' }: { destino?: string }) {
   const router = useRouter()
   const t = useT()
   const { avisar } = useToast()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
   async function entrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    if (enviando) return
+    setEnviando(true)
     avisar(t('carregando'), 'info')
 
-    await executarOtimista({
-      aplicar: () => {
-        setErro('')
-        return erro
-      },
-      executar: async () => {
-        const resposta = await fetch('/api/v1/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, senha }),
-        })
-        if (!resposta.ok) {
-          const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
-          throw new Error(corpo.erro ?? t('loginErroCredenciais'))
-        }
-      },
-      desfazer: (erroAnterior) => setErro(erroAnterior),
-      aoSucesso: () => {
-        router.push('/')
-        router.refresh()
-      },
-      aoErro: (falha) => {
-        const mensagem = falha instanceof Error ? falha.message : t('loginErroServidor')
-        setErro(mensagem)
-        avisar(mensagem, 'erro')
-      },
-    })
+    try {
+      await executarOtimista({
+        aplicar: () => {
+          setErro('')
+          return erro
+        },
+        executar: async () => {
+          const resposta = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, senha }),
+          })
+          if (!resposta.ok) {
+            const corpo = (await resposta.json().catch(() => ({}))) as { erro?: string }
+            throw new Error(corpo.erro ?? t('loginErroCredenciais'))
+          }
+        },
+        desfazer: (erroAnterior) => setErro(erroAnterior),
+        aoSucesso: () => {
+          router.push(destino)
+          router.refresh()
+        },
+        aoErro: (falha) => {
+          const mensagem = falha instanceof Error ? falha.message : t('loginErroServidor')
+          setErro(mensagem)
+          avisar(mensagem, 'erro')
+        },
+      })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
-    <main className="grid items-stretch gap-6 lg:min-h-[80dvh] lg:grid-cols-[1fr_minmax(0,28rem)]">
+    <main className="auth-page auth-page-login">
       <section
-        className="relative hidden overflow-hidden rounded-2xl p-10 text-on-brand lg:flex lg:flex-col lg:justify-between"
-        style={{ background: 'var(--brand)' }}
+        className="auth-brand-panel hidden overflow-hidden rounded-2xl p-10 lg:flex lg:flex-col lg:justify-between"
       >
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid size-11 place-items-center rounded-xl bg-on-brand/15 font-display text-sm font-bold"
-          >
-            LR
-          </span>
-          <span className="font-display font-semibold">{t('appNome')}</span>
+        <div className="auth-brand-lockup" aria-hidden="true">
+          <MarcaLaudo />
         </div>
         <div className="max-w-md">
           <p className="font-display text-3xl leading-tight tracking-tight">
@@ -74,7 +77,7 @@ export default function FormularioLogin() {
         <p className="text-xs opacity-70">{t('planosAviso')}</p>
       </section>
 
-      <section className="card reveal p-6 sm:p-8">
+      <section className="card reveal auth-card p-6 sm:p-8">
         <h1>{t('loginTitulo')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t('loginSubtitulo')}</p>
 
@@ -96,34 +99,67 @@ export default function FormularioLogin() {
               required
               autoComplete="email"
               className="input"
+              placeholder={t('loginEmailPlaceholder')}
+              aria-invalid={Boolean(erro)}
+              aria-describedby={erro ? 'login-erro' : undefined}
             />
           </div>
 
           <div>
-            <label htmlFor="senha" className="label">
-              {t('loginSenha')}
-            </label>
-            <input
-              id="senha"
-              type="password"
-              value={senha}
-              onChange={(evento) => setSenha(evento.target.value)}
-              required
-              autoComplete="current-password"
-              className="input"
-            />
+            <div className="auth-field-heading">
+              <label htmlFor="senha" className="label">
+                {t('loginSenha')}
+              </label>
+              <Link href="/esqueci-senha" className="auth-inline-link">
+                {t('esqueciTitulo')}
+              </Link>
+            </div>
+            <div className="auth-password-control">
+              <input
+                id="senha"
+                type={mostrarSenha ? 'text' : 'password'}
+                value={senha}
+                onChange={(evento) => setSenha(evento.target.value)}
+                required
+                autoComplete="current-password"
+                className="input"
+                placeholder={t('loginSenhaPlaceholder')}
+                aria-invalid={Boolean(erro)}
+                aria-describedby={erro ? 'login-erro' : undefined}
+              />
+              <button
+                type="button"
+                className="auth-password-toggle"
+                onClick={() => setMostrarSenha((atual) => !atual)}
+                aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                aria-pressed={mostrarSenha}
+              >
+                <Icon name={mostrarSenha ? 'eye-off' : 'eye'} size={17} />
+              </button>
+            </div>
           </div>
 
           {erro && (
-            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p id="login-erro" role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
               {erro}
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary w-full">
-            {t('loginBotao')}
+          <button type="submit" className="btn btn-primary w-full" disabled={enviando} aria-busy={enviando}>
+            {enviando ? <><Icon name="loader-circle" size={16} className="auth-loading-icon" /> {t('carregando')}</> : t('loginBotao')}
           </button>
         </form>
+
+        <p className="auth-register-cta">
+          Ainda não tem acesso? <Link href="/registro" className="auth-inline-link">Criar conta</Link>
+        </p>
+
+        <p className="auth-register-cta">
+          Recebeu um código de convite?{' '}
+          <Link href="/convite/codigo" className="auth-inline-link">Usar código</Link>
+        </p>
+
+        <p className="auth-access-note">O cadastro está disponível apenas por convite durante o acesso antecipado.</p>
 
         <div className="divider my-6" />
         <div className="space-y-3">
@@ -138,11 +174,11 @@ export default function FormularioLogin() {
 
         <p className="mt-6 text-xs leading-relaxed text-muted">
           {t('loginAvisoLegal')}{' '}
-          <Link href="/privacidade" className="link">
+          <Link href="/documentos?doc=privacidade" className="link">
             {t('legalRodapePrivacidade')}
           </Link>
           {' · '}
-          <Link href="/termos" className="link">
+          <Link href="/documentos?doc=termos" className="link">
             {t('legalRodapeTermos')}
           </Link>
         </p>

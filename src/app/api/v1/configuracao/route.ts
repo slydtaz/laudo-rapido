@@ -1,6 +1,7 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { configuracaoSchema } from '@/lib/configuracao/modelo'
 import { lerConfiguracao, salvarConfiguracao } from '@/lib/configuracao/servico'
+import { exigirGestor, SemPermissaoOrganizacao } from '@/lib/organizacao/service'
 
 const CABECALHOS = { 'Cache-Control': 'no-store' }
 
@@ -14,6 +15,15 @@ export async function GET(req: Request) {
 export async function PUT(req: Request) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
+
+  try {
+    await exigirGestor(resultado.acesso.usuarioId, resultado.acesso.empresaId)
+  } catch (erro) {
+    if (erro instanceof SemPermissaoOrganizacao) {
+      return Response.json({ erro: erro.message }, { status: 403 })
+    }
+    throw erro
+  }
 
   let corpo: unknown
   try {

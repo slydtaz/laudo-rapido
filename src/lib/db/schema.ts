@@ -1,4 +1,6 @@
 import {
+  boolean,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -20,6 +22,8 @@ export const statusVisita = pgEnum('status_visita', [
 export const empresas = pgTable('empresas', {
   id: uuid('id').primaryKey().defaultRandom(),
   nome: text('nome').notNull(),
+  logoUrl: text('logo_url'),
+  emailAlertas: text('email_alertas'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
@@ -33,7 +37,49 @@ export const usuarios = pgTable('usuarios', {
   nome: text('nome'),
   googleSub: text('google_sub').unique(),
   emailVerificadoEm: timestamp('email_verificado_em', { mode: 'date' }),
+  papel: text('papel').notNull().default('colaborador'),
+  prioridade: text('prioridade').notNull().default('media'),
+  statusMembro: text('status_membro').notNull().default('ativo'),
+  avatarUrl: text('avatar_url'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+export const membrosOrganizacao = pgTable(
+  'membros_organizacao',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    papel: text('papel').notNull().default('colaborador'),
+    prioridade: text('prioridade').notNull().default('media'),
+    statusMembro: text('status_membro').notNull().default('ativo'),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('membros_organizacao_empresa_usuario_unique').on(
+      tabela.empresaId,
+      tabela.usuarioId,
+    ),
+  ],
+)
+
+export const pastas = pgTable('pastas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  nome: text('nome').notNull(),
+  parentId: uuid('parent_id'),
+  escopo: text('escopo').notNull().default('pessoal'),
+  proprietarioId: uuid('proprietario_id').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
 })
 
 export const modelosVisita = pgTable('modelos_visita', {
@@ -57,8 +103,12 @@ export const visitas = pgTable(
     status: statusVisita('status').notNull().default('rascunho'),
     dados: jsonb('dados').$type<Record<string, unknown>>().notNull(),
     token: text('token').unique(),
+    pastaId: uuid('pasta_id').references(() => pastas.id, { onDelete: 'set null' }),
+    escopo: text('escopo').notNull().default('pessoal'),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, { onDelete: 'set null' }),
     capturadoEm: timestamp('capturado_em', { mode: 'date' }).notNull(),
     criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
   },
   (tabela) => [
     // Garante idempotência do envio offline por empresa.
@@ -68,6 +118,66 @@ export const visitas = pgTable(
     ),
   ],
 )
+
+/** Snapshot imutável do laudo antes de cada edição/reversão. */
+export const visitasHistorico = pgTable('visitas_historico', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  visitaId: uuid('visita_id')
+    .notNull()
+    .references(() => visitas.id, { onDelete: 'cascade' }),
+  autorId: uuid('autor_id').references(() => usuarios.id, { onDelete: 'set null' }),
+  dados: jsonb('dados')
+    .$type<{ cliente: string; tipo: string; observacoes: string }>()
+    .notNull(),
+  status: statusVisita('status').notNull(),
+  pastaId: uuid('pasta_id').references(() => pastas.id, { onDelete: 'set null' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+/** Concessões explícitas por laudo, além do autor e do tenant. */
+export const visitaPermissoes = pgTable(
+  'visita_permissoes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    visitaId: uuid('visita_id')
+      .notNull()
+      .references(() => visitas.id, { onDelete: 'cascade' }),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    nivel: text('nivel').notNull().default('leitura'),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('visita_permissoes_visita_usuario_unique').on(
+      tabela.visitaId,
+      tabela.usuarioId,
+    ),
+  ],
+)
+
+export const comentarios = pgTable('comentarios', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  visitaId: uuid('visita_id')
+    .notNull()
+    .references(() => visitas.id, { onDelete: 'cascade' }),
+  autorId: uuid('autor_id')
+    .notNull()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  corpo: text('corpo').notNull(),
+  clientId: text('client_id'),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
 
 export const fotos = pgTable('fotos', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -101,16 +211,23 @@ export const sessoes = pgTable('sessoes', {
 })
 
 /** Tokens de e-mail: só o hash é persistido e cada um é usado uma vez. */
-export const tokensAuth = pgTable('tokens_auth', {
-  id: text('id').primaryKey(),
-  usuarioId: uuid('usuario_id')
-    .notNull()
-    .references(() => usuarios.id, { onDelete: 'cascade' }),
-  tipo: text('tipo', { enum: ['verificar_email', 'redefinir_senha'] }).notNull(),
-  expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
-  usadoEm: timestamp('usado_em', { mode: 'date' }),
-  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
-})
+export const tokensAuth = pgTable(
+  'tokens_auth',
+  {
+    id: text('id').primaryKey(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    tipo: text('tipo', { enum: ['verificar_email', 'redefinir_senha'] }).notNull(),
+    codigoHash: text('codigo_hash'),
+    codigoExpiraEm: timestamp('codigo_expira_em', { mode: 'date' }),
+    tentativasCodigo: integer('tentativas_codigo').notNull().default(0),
+    expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
+    usadoEm: timestamp('usado_em', { mode: 'date' }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [index('tokens_auth_codigo_hash_idx').on(tabela.codigoHash)],
+)
 
 /**
  * Tentativas por chave opaca (IP + e-mail) dentro de uma janela curta.
@@ -129,11 +246,218 @@ export const configuracaoApp = pgTable('configuracao_app', {
   atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
 })
 
+/**
+ * Convites de organização. O token bruto só existe na resposta da criação;
+ * o banco guarda o hash SHA-256. Convites por e-mail exigem que a conta
+ * autenticada use o mesmo e-mail; links e códigos são de uso controlado.
+ */
+export const convites = pgTable(
+  'convites',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    email: text('email'),
+    papel: text('papel').notNull().default('colaborador'),
+    canal: text('canal', { enum: ['email', 'link', 'codigo'] })
+      .notNull()
+      .default('email'),
+    tokenHash: text('token_hash').notNull(),
+    codigoHash: text('codigo_hash'),
+    mensagem: text('mensagem'),
+    status: text('status', {
+      enum: ['pendente', 'aceito', 'revogado', 'expirado'],
+    })
+      .notNull()
+      .default('pendente'),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, {
+      onDelete: 'set null',
+    }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+    expiraEm: timestamp('expira_em', { mode: 'date' }).notNull(),
+    aceitoEm: timestamp('aceito_em', { mode: 'date' }),
+    aceitoPor: uuid('aceito_por').references(() => usuarios.id, {
+      onDelete: 'set null',
+    }),
+  },
+  (tabela) => [
+    uniqueIndex('convites_token_hash_unique').on(tabela.tokenHash),
+    uniqueIndex('convites_codigo_hash_unique').on(tabela.codigoHash),
+  ],
+)
+
+/**
+ * Trilha de atividade da organização. É append-only pela aplicação; eventos
+ * carregam o ator e um resumo legível, sem dados sensíveis no metadata.
+ */
+export const eventosOrganizacao = pgTable('eventos_organizacao', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  tipo: text('tipo').notNull(),
+  atorId: uuid('ator_id').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  entidadeId: uuid('entidade_id'),
+  titulo: text('titulo').notNull(),
+  detalhe: text('detalhe'),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>(),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Caixa de saída de e-mails transacionais. O provedor externo consome os
+ * registros pendentes; a aplicação nunca bloqueia a requisição no envio.
+ */
+export const emailsOutbox = pgTable('emails_outbox', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id').references(() => empresas.id, {
+    onDelete: 'cascade',
+  }),
+  destinatario: text('destinatario').notNull(),
+  assunto: text('assunto').notNull(),
+  corpo: text('corpo').notNull(),
+  tipo: text('tipo').notNull(),
+  status: text('status', { enum: ['pendente', 'enviado', 'falhou'] })
+    .notNull()
+    .default('pendente'),
+  tentativas: integer('tentativas').notNull().default(0),
+  ultimoErro: text('ultimo_erro'),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  enviadoEm: timestamp('enviado_em', { mode: 'date' }),
+})
+
+/**
+ * Propostas de mudança no estilo pull request: quem não tem permissão de
+ * edição direta propõe a criação/alteração de um laudo, e um gestor aprova
+ * ou rejeita. A aprovação aplica a mudança na mesma transação.
+ */
+export const propostas = pgTable('propostas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  empresaId: uuid('empresa_id')
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  tipo: text('tipo', { enum: ['criar_laudo', 'editar_laudo'] }).notNull(),
+  visitaId: uuid('visita_id').references(() => visitas.id, {
+    onDelete: 'cascade',
+  }),
+  pastaId: uuid('pasta_id').references(() => pastas.id, {
+    onDelete: 'set null',
+  }),
+  autorId: uuid('autor_id').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  dados: jsonb('dados')
+    .$type<{ cliente: string; tipo: string; observacoes: string }>()
+    .notNull(),
+  status: text('status', {
+    enum: ['pendente', 'aprovada', 'rejeitada', 'cancelada'],
+  })
+    .notNull()
+    .default('pendente'),
+  observacao: text('observacao'),
+  motivoRejeicao: text('motivo_rejeicao'),
+  revisadoPor: uuid('revisado_por').references(() => usuarios.id, {
+    onDelete: 'set null',
+  }),
+  revisadoEm: timestamp('revisado_em', { mode: 'date' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Plano comercial da organização. Uma linha por empresa; ausência de linha
+ * significa plano Gratuito. O plano efetivo é sempre resolvido no servidor.
+ */
+export const planosEmpresa = pgTable('planos_empresa', {
+  empresaId: uuid('empresa_id')
+    .primaryKey()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  planoId: text('plano_id', { enum: ['gratuito', 'pro', 'equipe', 'empresas'] })
+    .notNull()
+    .default('gratuito'),
+  status: text('status', {
+    enum: ['ativa', 'trial', 'inadimplente', 'cancelada'],
+  })
+    .notNull()
+    .default('ativa'),
+  origem: text('origem', { enum: ['manual', 'gateway'] })
+    .notNull()
+    .default('manual'),
+  assentos: integer('assentos'),
+  precoCentavos: integer('preco_centavos'),
+  moeda: text('moeda').notNull().default('BRL'),
+  trialAte: timestamp('trial_ate', { mode: 'date' }),
+  periodoFim: timestamp('periodo_fim', { mode: 'date' }),
+  gatewayClienteId: text('gateway_cliente_id'),
+  gatewayAssinaturaId: text('gateway_assinatura_id'),
+  observacao: text('observacao'),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Anúncio próprio (first-party) do plano Gratuito. Conteúdo estruturado, sem
+ * HTML livre: o componente React é a única camada de renderização.
+ */
+export const anuncios = pgTable('anuncios', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  titulo: text('titulo').notNull(),
+  corpo: text('corpo').notNull(),
+  rotulo: text('rotulo'),
+  ctaLabel: text('cta_label').notNull().default('Saiba mais'),
+  ctaUrl: text('cta_url').notNull(),
+  imagemUrl: text('imagem_url'),
+  formato: text('formato', { enum: ['faixa', 'card'] })
+    .notNull()
+    .default('faixa'),
+  posicao: text('posicao', { enum: ['inicio', 'historico'] })
+    .notNull()
+    .default('inicio'),
+  ativo: boolean('ativo').notNull().default(true),
+  prioridade: integer('prioridade').notNull().default(0),
+  inicioEm: timestamp('inicio_em', { mode: 'date' }),
+  fimEm: timestamp('fim_em', { mode: 'date' }),
+  impressoes: integer('impressoes').notNull().default(0),
+  cliques: integer('cliques').notNull().default(0),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+})
+
+/**
+ * Eventos de anúncio sem IP ou dado pessoal: só o suficiente para medir
+ * impressões/cliques e auditar a contagem.
+ */
+export const anuncioEventos = pgTable(
+  'anuncio_eventos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    anuncioId: uuid('anuncio_id')
+      .notNull()
+      .references(() => anuncios.id, { onDelete: 'cascade' }),
+    empresaId: uuid('empresa_id').references(() => empresas.id, {
+      onDelete: 'set null',
+    }),
+    tipo: text('tipo', { enum: ['impressao', 'clique'] }).notNull(),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    index('anuncio_eventos_anuncio_idx').on(tabela.anuncioId, tabela.tipo),
+    index('anuncio_eventos_empresa_idx').on(tabela.empresaId),
+  ],
+)
+
 export type Empresa = typeof empresas.$inferSelect
 export type Usuario = typeof usuarios.$inferSelect
+export type Pasta = typeof pastas.$inferSelect
 export type ModeloVisita = typeof modelosVisita.$inferSelect
 export type Visita = typeof visitas.$inferSelect
+export type Comentario = typeof comentarios.$inferSelect
 export type Foto = typeof fotos.$inferSelect
 export type Assinatura = typeof assinaturas.$inferSelect
 export type SessaoRegistro = typeof sessoes.$inferSelect
 export type TokenAuth = typeof tokensAuth.$inferSelect
+export type PlanoEmpresa = typeof planosEmpresa.$inferSelect
+export type Anuncio = typeof anuncios.$inferSelect
+export type AnuncioEvento = typeof anuncioEventos.$inferSelect

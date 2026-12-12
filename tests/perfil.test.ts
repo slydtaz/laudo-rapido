@@ -64,20 +64,24 @@ describe('perfil e troca de senha', () => {
       nome: 'Nome Antigo',
       email: 'perfil@exemplo.local',
       empresa: 'Empresa Antiga',
+      empresaId: usuario.empresaId,
+      avatarUrl: null,
+      logoUrl: null,
+      emailAlertas: null,
       verificado: true,
       provedor: 'senha',
       criadoEm: expect.any(String),
     })
   })
 
-  it('atualiza nome e empresa', async () => {
+  it('atualiza o nome sem alterar o nome da empresa', async () => {
     const { usuario } = await base()
     await atualizarNome(usuario.id, 'Nome Novo', 'Empresa Nova')
 
     const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
     const [empresa] = await db.select().from(empresas).where(eq(empresas.id, usuario.empresaId))
     expect(atualizado.nome).toBe('Nome Novo')
-    expect(empresa.nome).toBe('Empresa Nova')
+    expect(empresa.nome).toBe('Empresa Antiga')
   })
 
   it('exige a senha atual correta para conta com senha', async () => {

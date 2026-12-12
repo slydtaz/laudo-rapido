@@ -2,15 +2,18 @@ import { eq, sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  atualizarNome,
   criarContaComSenha,
   redefinirSenha,
+  redefinirSenhaPorCodigo,
   reenviarVerificacao,
   solicitarRedefinicao,
   verificarEmail,
+  verificarEmailPorCodigo,
 } from '../src/lib/auth/conta'
 import { listarLinksDemo } from '../src/lib/auth/email'
 import { hashSenha, verificarSenha } from '../src/lib/auth/password'
-import { consumirToken, criarToken } from '../src/lib/auth/tokens'
+import { consumirToken, criarToken, criarTokenComCooldown } from '../src/lib/auth/tokens'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
 import { empresas, sessoes, tokensAuth, usuarios } from '../src/lib/db/schema'
 
@@ -70,9 +73,20 @@ describe('conta: registro, verificação e recuperação', () => {
     expect(usuario.senhaHash).toBeTruthy()
     expect(usuario.emailVerificadoEm).toBeNull()
     expect(usuario.nome).toBe('Ana')
+    expect(usuario.papel).toBe('proprietario')
     const [empresa] = await db.select().from(empresas).where(eq(empresas.id, usuario.empresaId))
     expect(empresa.nome).toBe('Climatizar')
     expect(resultado.envio.modo).toBe('demo')
+  })
+
+  it('atualiza o nome do técnico sem alterar o nome da empresa', async () => {
+    const { usuario } = await usuarioComSenha()
+    await atualizarNome(usuario.id, 'Novo Nome')
+
+    const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
+    const [empresa] = await db.select().from(empresas).where(eq(empresas.id, usuario.empresaId))
+    expect(atualizado.nome).toBe('Novo Nome')
+    expect(empresa.nome).toBe('Empresa Base')
   })
 
   it('recusa senha curta e e-mail duplicado sem criar empresa', async () => {
@@ -110,6 +124,22 @@ describe('conta: registro, verificação e recuperação', () => {
     })
   })
 
+  it('verifica o e-mail pelo código de 6 dígitos', async () => {
+    const { usuario } = await usuarioComSenha('codigo@exemplo.local')
+    const emitido = await criarTokenComCooldown(usuario.id, 'verificar_email')
+    expect(emitido).not.toBeNull()
+    expect(emitido?.codigo).toMatch(/^\d{6}$/)
+
+    await expect(
+      verificarEmailPorCodigo('codigo@exemplo.local', emitido!.codigo),
+    ).resolves.toEqual({ ok: true })
+    const [verificado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
+    expect(verificado.emailVerificadoEm).toBeInstanceOf(Date)
+    await expect(
+      verificarEmailPorCodigo('codigo@exemplo.local', emitido!.codigo),
+    ).resolves.toEqual({ ok: false, erro: 'Código inválido ou expirado.' })
+  })
+
   it('redefine a senha, consome o token e encerra as sessões', async () => {
     const { usuario } = await usuarioComSenha()
     const token = await criarToken(usuario.id, 'redefinir_senha')
@@ -131,15 +161,39 @@ describe('conta: registro, verificação e recuperação', () => {
     })
   })
 
+  it('redefine a senha pelo código e encerra as sessões', async () => {
+    const { usuario } = await usuarioComSenha('reset-codigo@exemplo.local')
+    const emitido = await criarTokenComCooldown(usuario.id, 'redefinir_senha')
+    expect(emitido).not.toBeNull()
+    await db.insert(sessoes).values({
+      id: 'sessao-codigo',
+      usuarioId: usuario.id,
+      empresaId: usuario.empresaId,
+      expiraEm: new Date(Date.now() + 60_000),
+    })
+
+    await expect(
+      redefinirSenhaPorCodigo('reset-codigo@exemplo.local', emitido!.codigo, 'senha-nova-123'),
+    ).resolves.toEqual({ ok: true })
+    const [atualizado] = await db.select().from(usuarios).where(eq(usuarios.id, usuario.id))
+    expect(await verificarSenha('senha-nova-123', atualizado.senhaHash!)).toBe(true)
+    expect(await db.select().from(sessoes)).toHaveLength(0)
+    await expect(
+      redefinirSenhaPorCodigo('reset-codigo@exemplo.local', emitido!.codigo, 'outra-senha-123'),
+    ).resolves.toEqual({ ok: false, erro: 'Código inválido ou expirado.' })
+  })
+
   it('o reenvio usa o e-mail normalizado da conta no link emitido', async () => {
     await usuarioComSenha('reenviar@exemplo.local')
 
     const envio = await reenviarVerificacao('  REENVIAR@exemplo.local  ')
     expect(envio).not.toBeNull()
-    if (!envio) return
+    if (!envio || envio.modo !== 'demo') return
+    expect(envio.codigo).toMatch(/^\d{6}$/)
     const link = listarLinksDemo().find((item) => item.token === envio.token)
     expect(link?.tipo).toBe('verificar_email')
     expect(link?.email).toBe('reenviar@exemplo.local')
+    expect(link?.codigo).toBe(envio.codigo)
   })
 
   it('não emite token para e-mail inexistente', async () => {

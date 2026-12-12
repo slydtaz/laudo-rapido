@@ -5,7 +5,11 @@ import { and, eq } from 'drizzle-orm'
 import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
 import type { VisitaLocal } from '../offline/queue'
-import { validarModeloDaEmpresa } from './service'
+import { registrarEvento } from '../organizacao/eventos'
+import { papelDoUsuario } from '../organizacao/service'
+import { enfileirarAlertaLaudo } from './alertas'
+import { registrarVersao } from './historico'
+import { SemPermissaoCriarVisita, validarModeloDaEmpresa } from './service'
 import {
   normalizarAssinatura,
   salvarAssinatura,
@@ -31,7 +35,13 @@ export type ResultadoLote = {
 export async function sincronizarLote(
   itens: VisitaLocal[],
   empresaId: string,
+  autorId?: string | null,
 ): Promise<ResultadoLote> {
+  if (autorId) {
+    const papel = await papelDoUsuario(autorId, empresaId)
+    if (!papel || papel === 'leitor') throw new SemPermissaoCriarVisita()
+  }
+
   let criadas = 0
   let duplicadas = 0
   const entregas: EntregaSync[] = []
@@ -49,6 +59,7 @@ export async function sincronizarLote(
           status: 'sincronizada',
           dados: item.dados,
           token,
+          criadoPor: autorId ?? null,
           capturadoEm: item.capturadoEm,
         })
         .onConflictDoNothing({ target: [visitas.empresaId, visitas.clientId] })
@@ -56,14 +67,31 @@ export async function sincronizarLote(
 
       if (inseridas.length === 0) {
         const [existente] = await tx
-          .select({ id: visitas.id, token: visitas.token })
+          .select({ id: visitas.id, token: visitas.token, criadoPor: visitas.criadoPor })
           .from(visitas)
           .where(and(eq(visitas.empresaId, empresaId), eq(visitas.clientId, item.clientId)))
           .limit(1)
-        return { criou: false, visitaId: existente?.id ?? null, token: existente?.token ?? null }
+        // Não entrega o token de um laudo de outro autor; o clientId pode ser
+        // conhecido a partir de um DTO lido anteriormente.
+        const token =
+          !autorId || existente?.criadoPor === autorId ? existente?.token ?? null : null
+        return { criou: false, visitaId: existente?.id ?? null, token }
       }
 
       await salvarMidia(tx, inseridas[0].id, item)
+      await registrarVersao(inseridas[0], autorId, tx)
+      await registrarEvento(
+        {
+          empresaId,
+          tipo: 'laudo.criado',
+          atorId: autorId ?? null,
+          entidadeId: inseridas[0].id,
+          titulo: `Laudo de ${typeof item.dados.cliente === 'string' ? item.dados.cliente : 'cliente'}`,
+          detalhe: `${typeof item.dados.tipo === 'string' ? item.dados.tipo : 'Visita técnica'} · sincronizada`,
+        },
+        tx,
+      )
+      await enfileirarAlertaLaudo(inseridas[0], 'criado', tx)
       return { criou: true, visitaId: inseridas[0].id, token }
     })
 

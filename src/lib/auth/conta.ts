@@ -1,11 +1,14 @@
 import { and, eq, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, sessoes, usuarios } from '../db/schema'
+import { empresas, membrosOrganizacao, sessoes, usuarios } from '../db/schema'
+import { processarAvatar } from '../imagem/avatar'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
 import { hashTokenSessao } from './session'
 import {
+  codigoAtivo,
+  consumirCodigo,
   consumirToken,
   criarTokenComCooldown,
   tokenAtivo,
@@ -14,6 +17,7 @@ import {
 
 const SENHA_CURTA = 'A senha precisa ter pelo menos 8 caracteres.'
 const LINK_INVALIDO = 'Link inválido ou expirado.'
+const CODIGO_INVALIDO = 'Código inválido ou expirado.'
 
 export type ResultadoOk = { ok: true; usuarioId: string; envio: ResultadoEnvio }
 export type ResultadoErro = { ok: false; erro: string }
@@ -57,9 +61,9 @@ async function emitirLink(
   email: string,
   tipo: TipoToken,
 ): Promise<ResultadoEnvio | null> {
-  const token = await criarTokenComCooldown(usuarioId, tipo)
-  if (!token) return null
-  return enviarLink({ tipo, token, email })
+  const emitido = await criarTokenComCooldown(usuarioId, tipo)
+  if (!emitido) return null
+  return enviarLink({ tipo, token: emitido.token, codigo: emitido.codigo, email })
 }
 
 /** Cria empresa + usuário com senha e dispara o link de verificação. */
@@ -94,8 +98,16 @@ export async function criarContaComSenha(input: {
           email,
           senhaHash,
           nome: input.nome.trim(),
+          papel: 'proprietario',
         })
         .returning({ id: usuarios.id })
+      await tx.insert(membrosOrganizacao).values({
+        empresaId: empresa.id,
+        usuarioId: usuario.id,
+        papel: 'proprietario',
+        prioridade: 'alta',
+        statusMembro: 'ativo',
+      })
       return usuario.id
     })
   } catch (erro) {
@@ -128,6 +140,28 @@ export async function verificarEmail(
   })
   if (!usuarioId) {
     return { ok: false, erro: LINK_INVALIDO }
+  }
+  return { ok: true }
+}
+
+/** Consome o código de 6 dígitos do e-mail e confirma a conta. */
+export async function verificarEmailPorCodigo(
+  email: string,
+  codigo: string,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const usuarioId = await db.transaction(async (tx) => {
+    const id = await consumirCodigo(email, codigo, 'verificar_email', tx)
+    if (!id) {
+      return null
+    }
+    await tx
+      .update(usuarios)
+      .set({ emailVerificadoEm: new Date() })
+      .where(eq(usuarios.id, id))
+    return id
+  })
+  if (!usuarioId) {
+    return { ok: false, erro: CODIGO_INVALIDO }
   }
   return { ok: true }
 }
@@ -188,6 +222,34 @@ export async function redefinirSenha(
   return { ok: true }
 }
 
+/** Troca a senha usando o código de 6 dígitos e invalida todas as sessões. */
+export async function redefinirSenhaPorCodigo(
+  email: string,
+  codigo: string,
+  senhaNova: string,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (senhaNova.length < 8) {
+    return { ok: false, erro: SENHA_CURTA }
+  }
+  if (!(await codigoAtivo(email, codigo, 'redefinir_senha'))) {
+    return { ok: false, erro: CODIGO_INVALIDO }
+  }
+  const senhaHash = await hashSenha(senhaNova)
+  const usuarioId = await db.transaction(async (tx) => {
+    const id = await consumirCodigo(email, codigo, 'redefinir_senha', tx)
+    if (!id) {
+      return null
+    }
+    await tx.update(usuarios).set({ senhaHash }).where(eq(usuarios.id, id))
+    await tx.delete(sessoes).where(eq(sessoes.usuarioId, id))
+    return id
+  })
+  if (!usuarioId) {
+    return { ok: false, erro: CODIGO_INVALIDO }
+  }
+  return { ok: true }
+}
+
 /**
  * Só vincula quando Google e a conta local atestam o e-mail. Conta local
  * existente e não verificada nunca é vinculada nem marcada como verificada.
@@ -218,8 +280,16 @@ export async function vincularOuCriarGoogle(perfil: PerfilGoogle): Promise<Resul
           googleSub: perfil.sub,
           emailVerificadoEm: new Date(),
           senhaHash: null,
+          papel: 'proprietario',
         })
         .returning({ id: usuarios.id })
+      await tx.insert(membrosOrganizacao).values({
+        empresaId: empresa.id,
+        usuarioId: usuario.id,
+        papel: 'proprietario',
+        prioridade: 'alta',
+        statusMembro: 'ativo',
+      })
       return usuario.id
     })
     return { ok: true, usuarioId }
@@ -253,56 +323,80 @@ export async function vincularOuCriarGoogle(perfil: PerfilGoogle): Promise<Resul
 export type Perfil = {
   nome: string
   email: string
+  empresaId: string
   empresa: string
+  avatarUrl: string | null
+  logoUrl: string | null
+  emailAlertas: string | null
   verificado: boolean
   provedor: 'senha' | 'google'
   criadoEm: string
 }
 
-export async function lerPerfil(usuarioId: string): Promise<Perfil | null> {
-  const [linha] = await db
+export async function lerPerfil(
+  usuarioId: string,
+  empresaId?: string,
+): Promise<Perfil | null> {
+  const [usuario] = await db
     .select({
       nome: usuarios.nome,
       email: usuarios.email,
-      empresa: empresas.nome,
+      empresaId: usuarios.empresaId,
+      avatarUrl: usuarios.avatarUrl,
       verificadoEm: usuarios.emailVerificadoEm,
       senhaHash: usuarios.senhaHash,
       criadoEm: usuarios.criadoEm,
     })
     .from(usuarios)
-    .innerJoin(empresas, eq(usuarios.empresaId, empresas.id))
     .where(eq(usuarios.id, usuarioId))
     .limit(1)
 
-  if (!linha) {
-    return null
-  }
+  if (!usuario) return null
+
+  const [empresa] = await db
+    .select({
+      nome: empresas.nome,
+      logoUrl: empresas.logoUrl,
+      emailAlertas: empresas.emailAlertas,
+    })
+    .from(empresas)
+    .where(eq(empresas.id, empresaId ?? usuario.empresaId))
+    .limit(1)
+
+  if (!empresa) return null
+
   return {
-    nome: linha.nome ?? '',
-    email: linha.email,
-    empresa: linha.empresa,
-    verificado: linha.verificadoEm !== null,
-    provedor: linha.senhaHash ? 'senha' : 'google',
-    criadoEm: (linha.criadoEm ?? new Date()).toISOString(),
+    nome: usuario.nome ?? '',
+    email: usuario.email,
+    empresaId: empresaId ?? usuario.empresaId,
+    empresa: empresa.nome,
+    avatarUrl: usuario.avatarUrl,
+    logoUrl: empresa.logoUrl,
+    emailAlertas: empresa.emailAlertas,
+    verificado: usuario.verificadoEm !== null,
+    provedor: usuario.senhaHash ? 'senha' : 'google',
+    criadoEm: (usuario.criadoEm ?? new Date()).toISOString(),
   }
 }
 
-/** Atualiza o nome exibido do técnico e da empresa. */
-export async function atualizarNome(
-  usuarioId: string,
-  nome: string,
-  empresaNome: string,
-): Promise<void> {
-  const [usuario] = await db
-    .select({ empresaId: usuarios.empresaId })
-    .from(usuarios)
-    .where(eq(usuarios.id, usuarioId))
-    .limit(1)
-  if (!usuario) {
-    return
-  }
+/** Atualiza o nome exibido do técnico; o nome da empresa é da organização. */
+export async function atualizarNome(usuarioId: string, nome: string): Promise<void> {
   await db.update(usuarios).set({ nome }).where(eq(usuarios.id, usuarioId))
-  await db.update(empresas).set({ nome: empresaNome }).where(eq(empresas.id, usuario.empresaId))
+}
+
+/** Normaliza e salva a foto do perfil; devolve o data URL final. */
+export async function atualizarAvatar(usuarioId: string, dataUrl: string): Promise<string> {
+  const avatarUrl = await processarAvatar(dataUrl)
+  const [atualizado] = await db
+    .update(usuarios)
+    .set({ avatarUrl })
+    .where(eq(usuarios.id, usuarioId))
+    .returning({ avatarUrl: usuarios.avatarUrl })
+  return atualizado?.avatarUrl ?? avatarUrl
+}
+
+export async function removerAvatar(usuarioId: string): Promise<void> {
+  await db.update(usuarios).set({ avatarUrl: null }).where(eq(usuarios.id, usuarioId))
 }
 
 /**

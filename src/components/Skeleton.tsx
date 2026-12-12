@@ -10,7 +10,7 @@ type SkeletonProps = {
 /** Placeholder com altura reservada: o conteúdo real entra sem saltar o layout. */
 export default function Skeleton({
   linhas = 3,
-  bloco = true,
+  bloco = false,
   label = 'Carregando…',
   className = '',
 }: SkeletonProps) {

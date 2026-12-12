@@ -4,6 +4,10 @@ import { and, eq } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
 import { modelosVisita, visitas, type Visita } from '../db/schema'
+import { registrarEvento } from '../organizacao/eventos'
+import { papelDoUsuario } from '../organizacao/service'
+import { enfileirarAlertaLaudo } from './alertas'
+import { registrarVersao } from './historico'
 import type { CriarVisita } from './dto'
 
 export { criarVisitaSchema } from './dto'
@@ -14,6 +18,33 @@ export class ModeloNaoEncontrado extends Error {
     super('Modelo de visita não encontrado para esta empresa.')
     this.name = 'ModeloNaoEncontrado'
   }
+}
+
+export class VisitaNaoEncontrada extends Error {
+  constructor() {
+    super('Laudo não encontrado para esta empresa.')
+    this.name = 'VisitaNaoEncontrada'
+  }
+}
+
+export class VisitaConcluida extends Error {
+  constructor() {
+    super('Laudos entregues são somente leitura.')
+    this.name = 'VisitaConcluida'
+  }
+}
+
+export class SemPermissaoCriarVisita extends Error {
+  constructor() {
+    super('Seu papel atual não permite criar laudos. Envie uma proposta para revisão.')
+    this.name = 'SemPermissaoCriarVisita'
+  }
+}
+
+export type DadosVisitaEditavel = {
+  cliente: string
+  tipo: string
+  observacoes: string
 }
 
 /**
@@ -40,11 +71,25 @@ export async function validarModeloDaEmpresa(
 /**
  * Grava uma visita no tenant informado. O token opaco de 24 bytes (base64url)
  * é a credencial do link público de compartilhamento (`/o/:token`).
+ *
+ * `permitirLeitor` existe apenas para a aprovação de propostas: o conteúdo já
+ * passou por um gestor, então o autor `leitor` pode ter o laudo criado.
  */
-export async function criarVisita(input: CriarVisita, empresaId: string): Promise<Visita> {
-  await validarModeloDaEmpresa(input.modeloId, empresaId)
+export async function criarVisita(
+  input: CriarVisita,
+  empresaId: string,
+  autorId?: string | null,
+  banco: Banco = db,
+  opcoes: { permitirLeitor?: boolean } = {},
+): Promise<Visita> {
+  if (autorId && !opcoes.permitirLeitor) {
+    const papel = await papelDoUsuario(autorId, empresaId)
+    if (!papel || papel === 'leitor') throw new SemPermissaoCriarVisita()
+  }
 
-  const [visita] = await db
+  await validarModeloDaEmpresa(input.modeloId, empresaId, banco)
+
+  const [inserida] = await banco
     .insert(visitas)
     .values({
       empresaId,
@@ -53,14 +98,89 @@ export async function criarVisita(input: CriarVisita, empresaId: string): Promis
       status: 'sincronizada',
       dados: input.dados,
       token: randomBytes(24).toString('base64url'),
+      criadoPor: autorId ?? null,
       capturadoEm: input.capturadoEm,
+    })
+    .onConflictDoNothing({
+      target: [visitas.empresaId, visitas.clientId],
     })
     .returning()
 
-  return visita
+  if (!inserida) {
+    const [existente] = await banco
+      .select()
+      .from(visitas)
+      .where(
+        and(
+          eq(visitas.empresaId, empresaId),
+          eq(visitas.clientId, input.clientId),
+        ),
+      )
+      .limit(1)
+    if (!existente) throw new VisitaNaoEncontrada()
+    // Não devolve o token de um laudo de outro autor só porque o clientId
+    // foi reaproveitado.
+    if (existente.criadoPor && autorId && existente.criadoPor !== autorId) {
+      throw new VisitaNaoEncontrada()
+    }
+    return existente
+  }
+
+  await registrarVersao(inserida, autorId, banco)
+  await registrarEvento(
+    {
+      empresaId,
+      tipo: 'laudo.criado',
+      atorId: autorId ?? null,
+      entidadeId: inserida.id,
+      titulo: `Laudo de ${typeof inserida.dados.cliente === 'string' ? inserida.dados.cliente : 'cliente'}`,
+      detalhe: `${typeof inserida.dados.tipo === 'string' ? inserida.dados.tipo : 'Visita técnica'} · ${inserida.status}`,
+    },
+    banco,
+  )
+  await enfileirarAlertaLaudo(inserida, 'criado', banco)
+  return inserida
 }
 
 /** Lista somente as visitas do tenant da sessão (RF-08). */
 export async function listarVisitas(empresaId: string): Promise<Visita[]> {
   return db.select().from(visitas).where(eq(visitas.empresaId, empresaId))
+}
+
+/** Rascunhos e sincronizados podem ser editados; entregues são somente leitura. */
+export async function atualizarVisita(
+  id: string,
+  empresaId: string,
+  dados: DadosVisitaEditavel,
+  autorId?: string | null,
+  banco: Banco = db,
+): Promise<Visita> {
+  const [visita] = await banco
+    .select()
+    .from(visitas)
+    .where(and(eq(visitas.id, id), eq(visitas.empresaId, empresaId)))
+    .limit(1)
+  if (!visita) throw new VisitaNaoEncontrada()
+  if (visita.status === 'entregue') throw new VisitaConcluida()
+
+  const [atualizada] = await banco
+    .update(visitas)
+    .set({ dados, atualizadoEm: new Date() })
+    .where(and(eq(visitas.id, id), eq(visitas.empresaId, empresaId)))
+    .returning()
+
+  await registrarVersao(atualizada, autorId, banco)
+  await registrarEvento(
+    {
+      empresaId,
+      tipo: 'laudo.atualizado',
+      atorId: autorId ?? null,
+      entidadeId: atualizada.id,
+      titulo: `Laudo de ${typeof atualizada.dados.cliente === 'string' ? atualizada.dados.cliente : 'cliente'} atualizado`,
+      detalhe: `${typeof atualizada.dados.tipo === 'string' ? atualizada.dados.tipo : 'Visita técnica'} · ${atualizada.status}`,
+    },
+    banco,
+  )
+  await enfileirarAlertaLaudo(atualizada, 'atualizado', banco)
+  return atualizada
 }

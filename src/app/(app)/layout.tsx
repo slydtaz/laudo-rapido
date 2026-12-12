@@ -20,8 +20,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
 
   return (
     <ProvedorConfiguracao>
-      <NavegacaoApp />
-      {children}
+      <NavegacaoApp>{children}</NavegacaoApp>
     </ProvedorConfiguracao>
   )
 }

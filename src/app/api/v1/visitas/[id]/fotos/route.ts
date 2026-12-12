@@ -1,3 +1,4 @@
+import { count, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
@@ -10,7 +11,7 @@ import {
   TAMANHO_MAXIMO_FOTO_DATA_URL_BYTES,
   TamanhoMidiaExcedido,
 } from '@/lib/storage/client'
-import { visitaDoTenant } from '@/lib/visita/acesso'
+import { visitaComAcesso } from '@/lib/visita/acesso'
 
 const fotoSchema = z.object({
   dataUrl: z.string().min(1),
@@ -23,8 +24,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { acesso } = resultado
 
   const { id } = await params
-  if (!(await visitaDoTenant(id, acesso.empresaId))) {
+  if (!(await visitaComAcesso(id, acesso.empresaId, acesso.usuarioId, 'editar'))) {
     return Response.json({ erro: 'Visita não encontrada.' }, { status: 404 })
+  }
+
+  const [total] = await db
+    .select({ total: count() })
+    .from(fotos)
+    .where(eq(fotos.visitaId, id))
+  if (Number(total?.total ?? 0) >= 30) {
+    return Response.json(
+      { erro: 'Limite de 30 fotos por laudo.' },
+      { status: 429 },
+    )
   }
 
   let corpo: unknown

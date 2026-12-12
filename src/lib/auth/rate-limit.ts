@@ -10,7 +10,13 @@ export const JANELA_TENTATIVAS_MINUTOS = 15
 export const LIMITE_TENTATIVAS = 10
 export const MENSAGEM_BLOQUEIO = 'Muitas tentativas. Tente novamente em instantes.'
 
-type FinalidadeConta = 'login' | 'senha-esqueci' | 'reenviar-verificacao'
+type FinalidadeConta =
+  | 'login'
+  | 'senha-esqueci'
+  | 'reenviar-verificacao'
+  | 'verificar-codigo'
+  | 'redefinicao-codigo'
+  | 'convite-codigo'
 
 /** Prefere o segredo dedicado; usa a credencial obrigatória do banco como fallback. */
 function segredoRateLimit(): string {
