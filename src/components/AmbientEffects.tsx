@@ -33,48 +33,36 @@ function misturar(
   return `${canal(0)}, ${canal(1)}, ${canal(2)}`
 }
 
-/** Cores do fundo procedural por paleta; acompanham data-paleta. */
-const PALETAS_AMBIENTE: Record<string, Array<[number, number, number]>> = {
-  ametista: [
-    [124, 58, 237],
-    [109, 40, 217],
-    [139, 92, 246],
-    [167, 139, 250],
-    [76, 29, 149],
-    [91, 33, 182],
-  ],
-  oceano: [
-    [14, 116, 144],
-    [8, 145, 178],
-    [6, 182, 212],
-    [103, 232, 249],
-    [3, 105, 161],
-    [21, 94, 117],
-  ],
-  floresta: [
-    [21, 128, 61],
-    [22, 163, 74],
-    [34, 197, 94],
-    [134, 239, 172],
-    [4, 120, 87],
-    [20, 83, 45],
-  ],
-  ambar: [
-    [180, 83, 9],
-    [217, 119, 6],
-    [245, 158, 11],
-    [252, 211, 77],
-    [154, 52, 18],
-    [120, 53, 15],
-  ],
-  grafite: [
-    [71, 85, 105],
-    [100, 116, 139],
-    [148, 163, 184],
-    [203, 213, 225],
-    [30, 41, 59],
-    [51, 65, 85],
-  ],
+/** Lê um token CSS (hex/rgb) como tripla RGB; usado pelo canvas do tema. */
+function tokenRgb(valor: string): [number, number, number] | null {
+  const cor = valor.trim()
+  const hex6 = /^#([0-9a-f]{6})$/i.exec(cor)
+  if (hex6) {
+    const n = Number.parseInt(hex6[1], 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  }
+  const hex3 = /^#([0-9a-f]{3})$/i.exec(cor)
+  if (hex3) {
+    const [r, g, b] = hex3[1].split('').map((c) => Number.parseInt(c + c, 16))
+    return [r, g, b]
+  }
+  const rgb = /rgba?\(([^)]+)\)/i.exec(cor)
+  if (rgb) {
+    const [r, g, b] = rgb[1].split(/[,\s/]+/).map((parte) => Number.parseFloat(parte))
+    if ([r, g, b].every((n) => Number.isFinite(n))) return [r, g, b]
+  }
+  return null
+}
+
+/** Cores do fundo procedural derivadas dos tokens do tema atual. */
+function coresDoTema(): Array<[number, number, number]> {
+  if (typeof window === 'undefined') return [[124, 58, 237]]
+  const estilo = window.getComputedStyle(document.documentElement)
+  const nomes = ['--brand', '--brand-strong', '--accent', '--brand-tint', '--brand-deep', '--brand-mid']
+  const cores = nomes
+    .map((nome) => tokenRgb(estilo.getPropertyValue(nome)))
+    .filter((cor): cor is [number, number, number] => Boolean(cor))
+  return cores.length >= 3 ? cores : [[124, 58, 237], [109, 40, 217], [139, 92, 246]]
 }
 
 export default function AmbientEffects() {
@@ -83,9 +71,7 @@ export default function AmbientEffects() {
     const context = canvas?.getContext('2d', { alpha: true })
     if (!canvas || !context) return
 
-    const palette =
-      PALETAS_AMBIENTE[document.documentElement.dataset.paleta ?? 'ametista'] ??
-      PALETAS_AMBIENTE.ametista
+    const palette = coresDoTema()
     const blobs: AmbientBlob[] = palette.map((color, index) => ({
       seed: Math.random() * 1000 + index * 91,
       colorA: color,
@@ -170,8 +156,7 @@ export default function AmbientEffects() {
       }
     }
     const syncPalette = () => {
-      const nome = document.documentElement.dataset.paleta ?? 'ametista'
-      const proxima = PALETAS_AMBIENTE[nome] ?? PALETAS_AMBIENTE.ametista
+      const proxima = coresDoTema()
       blobs.forEach((blob, index) => {
         blob.colorA = proxima[index % proxima.length]
         blob.colorB = proxima[(index + 1 + Math.floor(Math.random() * 3)) % proxima.length]
@@ -183,7 +168,7 @@ export default function AmbientEffects() {
     const motionObserver = new MutationObserver(syncMotion)
     motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
     const paletteObserver = new MutationObserver(syncPalette)
-    paletteObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-paleta'] })
+    paletteObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-paleta', 'data-theme'] })
     window.addEventListener('resize', resize, { passive: true })
     document.addEventListener('visibilitychange', visibility)
     resize()

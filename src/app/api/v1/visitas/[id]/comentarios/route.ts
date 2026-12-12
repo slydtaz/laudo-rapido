@@ -12,6 +12,7 @@ import { visitaComAcesso } from '@/lib/visita/acesso'
 const comentarioSchema = z
   .object({
     corpo: z.string().trim().min(1).max(2000),
+    clientId: z.string().uuid().optional(),
   })
   .strict()
 
@@ -78,6 +79,7 @@ export async function POST(
       resultado.acesso.empresaId,
       resultado.acesso.usuarioId,
       dados.data.corpo,
+      dados.data.clientId,
     )
     return Response.json({ comentario }, { status: 201 })
   } catch (erro) {

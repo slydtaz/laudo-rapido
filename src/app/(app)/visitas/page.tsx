@@ -11,6 +11,7 @@ import { usePreferencias } from '@/components/ProvedorPreferencias'
 import type { Idioma } from '@/lib/config/preferencias'
 import { useT, type Tradutor } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
+import { enfileirarAcao } from '@/lib/fila/acoes'
 import { usePastas, type PastaHistorico } from '@/lib/pastas/usePastas'
 import { filtrarVisitas, type StatusHistorico, type VisitaHistorico } from '@/lib/visita/filtro'
 import { useVisitas } from '@/lib/visita/useVisitas'
@@ -104,7 +105,14 @@ export default function HistoricoPage() {
   const [salvandoEdicao, setSalvandoEdicao] = useState(false)
   const [comentariosDe, setComentariosDe] = useState<VisitaHistorico | null>(null)
   const [comentarios, setComentarios] = useState<
-    Array<{ id: string; corpo: string; autorNome: string; criadoEm: string }>
+    Array<{
+      id: string
+      corpo: string
+      autorNome: string
+      criadoEm: string
+      pendente?: boolean
+      clientId?: string | null | null
+    }>
   >([])
   const [carregandoComentarios, setCarregandoComentarios] = useState(false)
   const [novoComentario, setNovoComentario] = useState('')
@@ -184,6 +192,31 @@ export default function HistoricoPage() {
       anterior?.focus?.()
     }
   }, [dialogoAberto, fecharDialogo])
+
+  useEffect(() => {
+    const aoSucesso = (evento: Event) => {
+      const id = (evento as CustomEvent<{ id?: string }>).detail?.id
+      if (!id) return
+      setComentarios((atuais) =>
+        atuais.map((comentario) =>
+          comentario.clientId === id ? { ...comentario, pendente: false } : comentario,
+        ),
+      )
+    }
+    const aoErro = (evento: Event) => {
+      const id = (evento as CustomEvent<{ id?: string }>).detail?.id
+      if (!id) return
+      setComentarios((atuais) => atuais.filter((comentario) => comentario.clientId !== id))
+      avisar(t('filaErro'), 'erro')
+    }
+
+    window.addEventListener('fila:sucesso', aoSucesso)
+    window.addEventListener('fila:erro', aoErro)
+    return () => {
+      window.removeEventListener('fila:sucesso', aoSucesso)
+      window.removeEventListener('fila:erro', aoErro)
+    }
+  }, [avisar, t])
 
   const pastasOrdenadas = useMemo(() => ordenarPastas(pastas), [pastas])
   const visiveis = useMemo(() => {
@@ -288,7 +321,11 @@ export default function HistoricoPage() {
       const resposta = await fetch(`/api/v1/visitas/${visita.id}/comentarios`)
       if (!resposta.ok) throw new Error('Não foi possível carregar os comentários.')
       const corpo = (await resposta.json()) as { comentarios?: typeof comentarios }
-      setComentarios(Array.isArray(corpo.comentarios) ? corpo.comentarios : [])
+      setComentarios((locais) => {
+        // Não apaga um comentário otimista que ainda está na fila.
+        const pendentes = locais.filter((item) => item.pendente)
+        return [...(Array.isArray(corpo.comentarios) ? corpo.comentarios : []), ...pendentes]
+      })
     } catch (erro) {
       avisar(erro instanceof Error ? erro.message : 'Não foi possível carregar os comentários.', 'erro')
     } finally {
@@ -298,25 +335,58 @@ export default function HistoricoPage() {
 
   async function enviarComentario(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (!comentariosDe || !novoComentario.trim() || enviandoComentario) return
-    setEnviandoComentario(true)
+    if (!comentariosDe || !novoComentario.trim()) return
+
+    const texto = novoComentario.trim()
+    const clientId =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `local-${Date.now()}-${Math.random().toString(16).slice(2)}`
+    const url = `/api/v1/visitas/${comentariosDe.id}/comentarios`
+    const temporario = {
+      id: `local-${clientId}`,
+      corpo: texto,
+      autorNome: t('comentarioVoce'),
+      criadoEm: new Date().toISOString(),
+      pendente: true,
+      clientId,
+    }
+
+    // A conversa aparece no mesmo clique; a rede corre atrás.
+    setComentarios((atuais) => [...atuais, temporario])
+    setNovoComentario('')
+    setEnviandoComentario(false)
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enfileirarAcao({ id: clientId, url, method: 'POST', body: { corpo: texto, clientId } })
+      avisar(t('filaSalva'), 'info')
+      return
+    }
+
     try {
-      const resposta = await fetch(`/api/v1/visitas/${comentariosDe.id}/comentarios`, {
+      const resposta = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ corpo: novoComentario.trim() }),
+        body: JSON.stringify({ corpo: texto, clientId }),
       })
       if (!resposta.ok) {
         const erro = (await resposta.json().catch(() => null)) as { erro?: string } | null
-        throw new Error(erro?.erro ?? 'Não foi possível comentar.')
+        setComentarios((atuais) => atuais.filter((item) => item.id !== temporario.id))
+        avisar(erro?.erro ?? t('filaErro'), 'erro')
+        return
       }
-      const corpo = (await resposta.json()) as { comentario: (typeof comentarios)[number] }
-      setComentarios((atuais) => [...atuais, corpo.comentario])
-      setNovoComentario('')
-    } catch (erro) {
-      avisar(erro instanceof Error ? erro.message : 'Não foi possível comentar.', 'erro')
-    } finally {
-      setEnviandoComentario(false)
+      const corpo = (await resposta.json()) as {
+        comentario: { id: string; corpo: string; autorNome: string; criadoEm: string; clientId?: string | null }
+      }
+      setComentarios((atuais) =>
+        atuais.map((item) =>
+          item.id === temporario.id ? { ...corpo.comentario, pendente: false } : item,
+        ),
+      )
+    } catch {
+      // Sem resposta: a ação fica no aparelho e o processador global envia.
+      enfileirarAcao({ id: clientId, url, method: 'POST', body: { corpo: texto, clientId } })
+      avisar(t('filaSalva'), 'info')
     }
   }
 
@@ -633,7 +703,10 @@ export default function HistoricoPage() {
                 <p className="product-help">Nenhum comentário ainda. Comece a conversa.</p>
               ) : (
                 comentarios.map((comentario) => (
-                  <article key={comentario.id} className="comment-item">
+                  <article
+                    key={comentario.id}
+                    className={comentario.pendente ? 'comment-item is-pending' : 'comment-item'}
+                  >
                     <header>
                       <strong>{comentario.autorNome}</strong>
                       <time dateTime={comentario.criadoEm}>
@@ -641,6 +714,9 @@ export default function HistoricoPage() {
                       </time>
                     </header>
                     <p>{comentario.corpo}</p>
+                    {comentario.pendente ? (
+                      <small className="comment-pending">{t('filaEnviando')}</small>
+                    ) : null}
                   </article>
                 ))
               )}

@@ -5,7 +5,7 @@ export const TEMAS = ['claro', 'escuro', 'sistema'] as const
 export type Tema = (typeof TEMAS)[number]
 
 /** Paleta de cor independente do modo claro/escuro. */
-export const PALETAS = ['ametista', 'oceano', 'floresta', 'ambar', 'grafite'] as const
+export const PALETAS = ['ametista', 'oceano', 'floresta', 'ambar', 'grafite', 'rubi', 'rose', 'oliva'] as const
 export type Paleta = (typeof PALETAS)[number]
 
 export const IDIOMAS = [

@@ -241,6 +241,135 @@
   --on-accent: #11151D;
 }
 
+:root[data-theme='claro'][data-paleta='rubi'] {
+  --bg: #FBF4F5;
+  --surface-2: #F5E3E6;
+  --line: #EED7DB;
+  --line-strong: #A06A73;
+  --brand: #BE123C;
+  --brand-strong: #9F1239;
+  --brand-soft: rgba(190, 18, 60, .12);
+  --brand-deep: #4C0519;
+  --brand-mid: #881337;
+  --brand-tint: #FECDD3;
+  --accent: #E11D48;
+  --accent-soft: rgba(225, 29, 72, .12);
+  --action: #9F1239;
+  --action-strong: #881337;
+}
+
+:root[data-theme='escuro'][data-paleta='rubi'] {
+  --bg: #12070A;
+  --surface: #1C0D12;
+  --surface-2: #29131A;
+  --fg: #FCF0F3;
+  --muted: #D3B0B8;
+  --line: #3E1D26;
+  --line-strong: #8A5060;
+  --brand: #FDA4AF;
+  --brand-strong: #FECDD3;
+  --brand-soft: rgba(253, 164, 175, .14);
+  --brand-deep: #4C0519;
+  --brand-mid: #881337;
+  --brand-tint: #9F1239;
+  --on-deep: #FCF0F3;
+  --deep-muted: #D3B0B8;
+  --deep-line: rgba(254, 205, 211, .2);
+  --on-brand: #2A0710;
+  --action: #FB7185;
+  --action-strong: #F43F5E;
+  --on-action: #2A0710;
+  --accent: #FDA4AF;
+  --accent-soft: rgba(253, 164, 175, .14);
+  --on-accent: #2A0710;
+}
+
+:root[data-theme='claro'][data-paleta='rose'] {
+  --bg: #FDF4F8;
+  --surface-2: #F7E3EE;
+  --line: #F0D5E4;
+  --line-strong: #A56B88;
+  --brand: #BE185D;
+  --brand-strong: #9D174D;
+  --brand-soft: rgba(190, 24, 93, .12);
+  --brand-deep: #500724;
+  --brand-mid: #831843;
+  --brand-tint: #FBCFE8;
+  --accent: #EC4899;
+  --accent-soft: rgba(236, 72, 153, .12);
+  --action: #9D174D;
+  --action-strong: #831843;
+}
+
+:root[data-theme='escuro'][data-paleta='rose'] {
+  --bg: #120710;
+  --surface: #1C0D17;
+  --surface-2: #291321;
+  --fg: #FCF0F7;
+  --muted: #D4B0C6;
+  --line: #3E1D31;
+  --line-strong: #8A5072;
+  --brand: #F9A8D4;
+  --brand-strong: #FBCFE8;
+  --brand-soft: rgba(249, 168, 212, .14);
+  --brand-deep: #500724;
+  --brand-mid: #831843;
+  --brand-tint: #9D174D;
+  --on-deep: #FCF0F7;
+  --deep-muted: #D4B0C6;
+  --deep-line: rgba(251, 207, 232, .2);
+  --on-brand: #2A071A;
+  --action: #F472B6;
+  --action-strong: #EC4899;
+  --on-action: #2A071A;
+  --accent: #F9A8D4;
+  --accent-soft: rgba(249, 168, 212, .14);
+  --on-accent: #2A071A;
+}
+
+:root[data-theme='claro'][data-paleta='oliva'] {
+  --bg: #F7F8EF;
+  --surface-2: #EDF0DD;
+  --line: #E1E6CD;
+  --line-strong: #89906A;
+  --brand: #4D7C0F;
+  --brand-strong: #3F6212;
+  --brand-soft: rgba(77, 124, 15, .12);
+  --brand-deep: #1A2E05;
+  --brand-mid: #365314;
+  --brand-tint: #D9F99D;
+  --accent: #65A30D;
+  --accent-soft: rgba(101, 163, 13, .12);
+  --action: #3F6212;
+  --action-strong: #365314;
+}
+
+:root[data-theme='escuro'][data-paleta='oliva'] {
+  --bg: #0B0F06;
+  --surface: #121A0B;
+  --surface-2: #1A2511;
+  --fg: #F4F8EC;
+  --muted: #BDC9A8;
+  --line: #2C3A1B;
+  --line-strong: #6B7B4E;
+  --brand: #BEF264;
+  --brand-strong: #D9F99D;
+  --brand-soft: rgba(190, 242, 100, .14);
+  --brand-deep: #1A2E05;
+  --brand-mid: #365314;
+  --brand-tint: #4D7C0F;
+  --on-deep: #F4F8EC;
+  --deep-muted: #BDC9A8;
+  --deep-line: rgba(217, 249, 157, .2);
+  --on-brand: #182405;
+  --action: #A3E635;
+  --action-strong: #84CC16;
+  --on-action: #182405;
+  --accent: #BEF264;
+  --accent-soft: rgba(190, 242, 100, .14);
+  --on-accent: #182405;
+}
+
 [data-texto='grande'] { --escala-texto: 1.0625; }
 [data-texto='extra'] { --escala-texto: 1.125; }
 
@@ -6784,11 +6913,77 @@ textarea.product-textarea {
 }
 
 .settings-theme-dot {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   flex: 0 0 auto;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 16%);
+}
+
+.settings-install-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid color-mix(in srgb, var(--brand) 26%, var(--line));
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.settings-install-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.settings-install-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.settings-install-card h2 {
+  font-size: 14px;
+  letter-spacing: -.02em;
+}
+
+.settings-install-card p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.settings-install-card .product-button {
+  flex: 0 0 auto;
+}
+
+.comment-item.is-pending {
+  opacity: .78;
+}
+
+.comment-pending {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 520px) {
+  .settings-install-card {
+    flex-wrap: wrap;
+  }
+  .settings-install-card .product-button {
+    width: 100%;
+  }
 }
 
 @media (max-width: 720px) {

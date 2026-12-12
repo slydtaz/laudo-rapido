@@ -175,6 +175,7 @@ export const comentarios = pgTable('comentarios', {
     .notNull()
     .references(() => usuarios.id, { onDelete: 'cascade' }),
   corpo: text('corpo').notNull(),
+  clientId: text('client_id'),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 

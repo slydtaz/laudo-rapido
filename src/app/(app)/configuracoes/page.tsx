@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react'
 
 import { useConfiguracao } from '@/components/ProvedorConfiguracao'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
+import InstalarApp from '@/components/InstalarApp'
 import { useToast } from '@/components/ToastProvider'
 import { IDIOMAS, type Preferencias } from '@/lib/config/preferencias'
 import { configuracaoPadrao, type PlanoConfig } from '@/lib/configuracao/modelo'
@@ -19,7 +20,12 @@ import {
 } from '@/lib/saas/planos'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-type Opcao<T extends string> = { valor: T; rotulo: string; cor?: string }
+type Opcao<T extends string> = {
+  valor: T
+  rotulo: string
+  cor?: string
+  corEscura?: string
+}
 type CampoPlano = 'nome' | 'dica' | 'itens'
 type IdPlanoConfig = PlanoConfig['id']
 type Edicoes = {
@@ -63,7 +69,11 @@ function Grupo<T extends string>({
             {opcao.cor && (
               <span
                 className="settings-theme-dot"
-                style={{ backgroundColor: opcao.cor }}
+                style={{
+                  background: opcao.corEscura
+                    ? `linear-gradient(135deg, ${opcao.cor} 0 50%, ${opcao.corEscura} 50% 100%)`
+                    : opcao.cor,
+                }}
                 aria-hidden="true"
               />
             )}
@@ -324,11 +334,14 @@ export default function ConfiguracoesPage() {
                 valor={preferencias.paleta}
                 aoEscolher={(paleta) => mudar({ paleta })}
                 opcoes={[
-                  { valor: 'ametista', rotulo: t('paletaAmetista'), cor: '#7C3AED' },
-                  { valor: 'oceano', rotulo: t('paletaOceano'), cor: '#0E7490' },
-                  { valor: 'floresta', rotulo: t('paletaFloresta'), cor: '#15803D' },
-                  { valor: 'ambar', rotulo: t('paletaAmbar'), cor: '#B45309' },
-                  { valor: 'grafite', rotulo: t('paletaGrafite'), cor: '#64748B' },
+                  { valor: 'ametista', rotulo: t('paletaAmetista'), cor: '#7C3AED', corEscura: '#A78BFA' },
+                  { valor: 'oceano', rotulo: t('paletaOceano'), cor: '#0E7490', corEscura: '#67E8F9' },
+                  { valor: 'floresta', rotulo: t('paletaFloresta'), cor: '#15803D', corEscura: '#86EFAC' },
+                  { valor: 'ambar', rotulo: t('paletaAmbar'), cor: '#B45309', corEscura: '#FCD34D' },
+                  { valor: 'grafite', rotulo: t('paletaGrafite'), cor: '#475569', corEscura: '#CBD5E1' },
+                  { valor: 'rubi', rotulo: t('paletaRubi'), cor: '#BE123C', corEscura: '#FDA4AF' },
+                  { valor: 'rose', rotulo: t('paletaRose'), cor: '#BE185D', corEscura: '#F9A8D4' },
+                  { valor: 'oliva', rotulo: t('paletaOliva'), cor: '#4D7C0F', corEscura: '#BEF264' },
                 ]}
               />
               <Grupo
@@ -412,6 +425,8 @@ export default function ConfiguracoesPage() {
         </div>
 
         <aside className="settings-side-column">
+          <InstalarApp />
+
           <section className="settings-side-card settings-preview-card">
             <div className="settings-side-heading">
               <div>

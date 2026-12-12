@@ -15,6 +15,7 @@ import {
 import Icon, { type IconName } from '@/components/Icon'
 import MarcaLaudo from '@/components/MarcaLaudo'
 import NotificacoesMenu from '@/components/NotificacoesMenu'
+import ProcessadorFila from '@/components/ProcessadorFila'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/preferencias'
 import { useT } from '@/lib/i18n/useT'
@@ -529,6 +530,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell">
+      <ProcessadorFila />
       <aside className="app-sidebar">
         {marca()}
         {seletorOrganizacao()}

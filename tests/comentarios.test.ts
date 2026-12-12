@@ -58,4 +58,15 @@ describe('comentários de laudos', () => {
       criarComentario(visita.id, outraEmpresa.id, autor.id, 'Invasão'),
     ).rejects.toBeInstanceOf(VisitaDoComentarioNaoEncontrada)
   })
+
+  it('não duplica comentário reenviado com o mesmo clientId', async () => {
+    const { empresa, autor, visita } = await cenario()
+    const clientId = '77777777-7777-4777-8777-777777777777'
+    const primeiro = await criarComentario(visita.id, empresa.id, autor.id, 'Fila', clientId)
+    const segundo = await criarComentario(visita.id, empresa.id, autor.id, 'Fila', clientId)
+    const lista = await listarComentarios(visita.id, empresa.id)
+
+    expect(segundo.id).toBe(primeiro.id)
+    expect(lista).toHaveLength(1)
+  })
 })
