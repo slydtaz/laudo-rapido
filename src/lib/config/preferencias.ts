@@ -26,7 +26,7 @@ export type TamanhoTexto = (typeof TAMANHOS_TEXTO)[number]
 export const DENSIDADES = ['confortavel', 'compacta'] as const
 export type Densidade = (typeof DENSIDADES)[number]
 
-export const GRADIENTES = ['normal', 'intenso', 'suave'] as const
+export const GRADIENTES = ['normal', 'intenso', 'suave', 'parado'] as const
 export type Gradiente = (typeof GRADIENTES)[number]
 
 export type Preferencias = {
@@ -126,6 +126,13 @@ export function aplicarPreferencias(
   raiz.dataset.density = preferencias.densidade
   raiz.dataset.gradient = preferencias.gradiente
   raiz.lang = tagDoIdioma(preferencias.idioma)
+
+  // A barra do navegador/PWA também acompanha a paleta ativa.
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) {
+    const cor = getComputedStyle(raiz).getPropertyValue('--brand-deep').trim()
+    if (cor) meta.setAttribute('content', cor)
+  }
 }
 
 /** Resolve "sistema" para um tema concreto usando a preferência do SO. */

@@ -1,5 +1,6 @@
-import LaudosDesign from '@/components/LaudosDesign'
+import { redirect } from 'next/navigation'
 
+/** A criação real de laudos acontece no fluxo de nova visita. */
 export default function NovoLaudoPage() {
-  return <LaudosDesign screen="create" />
+  redirect('/visitas/nova')
 }

@@ -20,6 +20,8 @@ painel da Vercel; nenhum segredo é registrado neste arquivo.
 | `GOOGLE_CLIENT_SECRET` | valor fornecido pelo dono |
 | `GOOGLE_REDIRECT_URI` | `https://laudo-rapido.vercel.app/api/v1/auth/google/callback` |
 | `EMAIL_WEBHOOK_URL` | valor fornecido pelo dono |
+| `RELATOS_EMAIL` | e-mail que recebe os relatos/feedback (ex.: `macedoartur1250@gmail.com`) |
+| `RELATOS_EMAIL_WEBHOOK_URL` | webhook (Make/n8n) que envia os relatos por e-mail |
 | `EMAIL_PERMITIDO` | `macedoartur1250@gmail.com` |
 | `R2_ACCOUNT_ID` | valor fornecido pelo dono |
 | `R2_ACCESS_KEY_ID` | valor fornecido pelo dono |
@@ -80,3 +82,25 @@ e `/api/v1/configuracao` sem sessão → 403; `/api/v1/auth/google` → 307 para
 `accounts.google.com`. HTML de `/login` contém os três links legais e `Entrar`.
 
 Nenhuma cobrança, checkout ou webhook de pagamento está implementado nesta versão.
+
+## Modo manutenção (atualizações sem quebrar o site)
+
+A tela `/manutencao` e o bloqueio global estão implementados no middleware.
+
+1. Antes de atualizar banco/código, defina `MANUTENCAO_ATIVA=1` em Production na Vercel (ou no `.env.local` local) e faça um deploy/redeploy. O middleware redireciona (`307`) as páginas para `/manutencao` e responde `503` JSON para APIs; `/api/health`, `/api/cron/*`, `/admin` e `/api/v1/admin/*` continuam acessíveis.
+2. Publique a nova versão e aplique as migrações necessárias.
+3. Verifique `/api/health` e as rotas principais.
+4. Remova `MANUTENCAO_ATIVA` (ou defina `0`) e faça novo deploy/redeploy. Como o middleware lê a variável no bundle Edge, a mudança vale a partir do novo deploy.
+
+## Migrações em produção
+
+A rota `POST`/`GET /api/cron/migracoes` aplica as migrações pendentes (`migrations/*.sql`) usando `POSTGRES_URL_NON_POOLING` (ou `MIGRATION_DATABASE_URL`/`DATABASE_URL`). Exige `Authorization: Bearer $CRON_SECRET`; sem `CRON_SECRET` falha fechado. Exemplo:
+
+```sh
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://laudo-rapido.vercel.app/api/cron/migracoes
+```
+
+## Cadastro público
+
+`/registro` e `POST /api/v1/auth/registro` são públicos (com verificação de e-mail e rate limit por IP/conta). Login com Google e GitHub também cria conta nova automaticamente. `EMAIL_PERMITIDO` deixou de bloquear usuários comuns; permanece apenas para o dono legado sem vínculo de organização.
+

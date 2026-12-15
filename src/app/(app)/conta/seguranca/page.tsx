@@ -1,5 +1,5 @@
-import LaudosDesign from '@/components/LaudosDesign'
+import ContaSeguranca from '@/components/ContaSeguranca'
 
 export default function SegurancaContaPage() {
-  return <LaudosDesign screen="security" />
+  return <ContaSeguranca screen="overview" />
 }

@@ -1,22 +1,21 @@
 'use client'
 
 import Link from 'next/link'
+
 import Icon from '@/components/Icon'
-
-import { useConfiguracao } from '@/components/ProvedorConfiguracao'
-import type { ChaveTexto } from '@/lib/i18n/dicionario'
 import { useT } from '@/lib/i18n/useT'
-import { CATALOGO_PLANOS, ID_CONFIG_POR_PLANO, textoPlano } from '@/lib/saas/planos'
+import { CATALOGO_PLANOS } from '@/lib/saas/planos'
+import { usePlano } from '@/lib/saas/usePlano'
 
-const FAQ: Array<[ChaveTexto, ChaveTexto]> = [
-  ['planosFaq1P', 'planosFaq1R'],
-  ['planosFaq2P', 'planosFaq2R'],
-  ['planosFaq3P', 'planosFaq3R'],
-]
-
+/**
+ * A contratação de planos pagos ainda não está disponível. A tela fica
+ * bloqueada por um card informativo, sem preços, checkout ou pedido de plano.
+ */
 export default function PlanosPage() {
   const t = useT()
-  const { configuracao } = useConfiguracao()
+  const { dados, carregando } = usePlano()
+  const planoAtual = dados?.plano.id ?? null
+  const nomeAtual = CATALOGO_PLANOS.find((plano) => plano.id === planoAtual)?.nome
 
   return (
     <main className="plans-page">
@@ -28,70 +27,22 @@ export default function PlanosPage() {
         </div>
       </header>
 
-      <div className="plans-reference-note" role="note">
-        <span aria-hidden="true">
-          <Icon name="info" size={17} />
+      <section className="plans-blocked" aria-labelledby="planos-em-breve-titulo">
+        <span className="plans-blocked-icon" aria-hidden="true">
+          <Icon name="lock-keyhole" size={26} />
         </span>
-        <p>{t('planosAviso')}</p>
-      </div>
-
-      <section className="plans-grid" aria-label={t('planosTitulo')}>
-        {CATALOGO_PLANOS.map((plano) => {
-          const sobreposicao = configuracao?.planos?.find(
-            (item) => item.id === ID_CONFIG_POR_PLANO[plano.id],
-          )
-          return (
-            <article
-              key={plano.id}
-              className={plano.destaque ? 'plans-card is-featured' : 'plans-card'}
-            >
-              {plano.destaque && <span className="plans-ribbon">{t('planoMais')}</span>}
-              <div className="plans-card-top">
-                <p className="plans-card-kicker">{t('planosTitulo')}</p>
-                <h2>{textoPlano(plano, 'nome', sobreposicao, t)}</h2>
-                <p className="plans-description">{textoPlano(plano, 'dica', sobreposicao, t)}</p>
-              </div>
-              <div className="plans-price">
-                <strong>{t(plano.preco)}</strong>
-                {!plano.semPeriodo && <span>{t('planoPorMes')}</span>}
-              </div>
-              <div className="plans-included-label">{plano.id === 'gratuito' ? t('planosIncluido') : t('planosIncluiMais')}</div>
-              <ul className="plans-features">
-                {textoPlano(plano, 'itens', sobreposicao, t).split(';').filter(Boolean).map((item) => (
-                  <li key={item}>
-                    <span aria-hidden="true">
-                      <Icon name="check" size={12} />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/login"
-                className={plano.destaque ? 'btn btn-primary plans-cta' : 'btn btn-soft plans-cta'}
-              >
-                {t('planosCta')}
-              </Link>
-            </article>
-          )
-        })}
+        <p className="plans-card-kicker">{t('planosEmBreveSelo')}</p>
+        <h2 id="planos-em-breve-titulo">{t('planosEmBreveTitulo')}</h2>
+        <p className="plans-blocked-text">{t('planosEmBreveTexto')}</p>
+        {!carregando && nomeAtual && (
+          <p className="plans-blocked-current">
+            {t('planosEmBreveAtual', { plano: t(nomeAtual) })}
+          </p>
+        )}
+        <Link href="/" className="btn btn-primary plans-blocked-back">
+          {t('planosEmBreveVoltar')}
+        </Link>
       </section>
-
-      <section className="plans-faq-card">
-        <div className="plans-faq-heading">
-          <p className="plans-card-kicker">{t('planosTitulo')}</p>
-          <h2>{t('planosFaq')}</h2>
-        </div>
-        <div className="plans-faq-list">
-          {FAQ.map(([pergunta, resposta]) => (
-            <details key={pergunta}>
-              <summary>{t(pergunta)}<Icon name="plus" size={16} /></summary>
-              <p>{t(resposta)}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
     </main>
   )
 }

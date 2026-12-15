@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 
+import BotaoGitHub from '@/components/BotaoGitHub'
 import BotaoGoogle from '@/components/BotaoGoogle'
 import BotaoCopiar from '@/components/BotaoCopiar'
 import Icon from '@/components/Icon'
@@ -222,6 +223,7 @@ export default function FormularioRegistro() {
             {t('googleOu')}
           </p>
           <BotaoGoogle />
+          <BotaoGitHub />
           <p className="text-center text-xs leading-relaxed text-muted">
             {t('googleDemoAviso')}
           </p>

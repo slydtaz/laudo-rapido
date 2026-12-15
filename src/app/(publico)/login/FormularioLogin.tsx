@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
+import BotaoGitHub from '@/components/BotaoGitHub'
 import BotaoGoogle from '@/components/BotaoGoogle'
 import Icon from '@/components/Icon'
 import MarcaLaudo from '@/components/MarcaLaudo'
@@ -11,13 +12,19 @@ import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-export default function FormularioLogin({ destino = '/' }: { destino?: string }) {
+export default function FormularioLogin({
+  destino = '/',
+  erroInicial,
+}: {
+  destino?: string
+  erroInicial?: string
+}) {
   const router = useRouter()
   const t = useT()
   const { avisar } = useToast()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(erroInicial ? t('loginErroServidor') : '')
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
@@ -151,7 +158,8 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
         </form>
 
         <p className="auth-register-cta">
-          Ainda não tem acesso? <Link href="/registro" className="auth-inline-link">Criar conta</Link>
+          Ainda não tem uma conta?{' '}
+          <Link href="/registro" className="auth-inline-link">Criar conta</Link>
         </p>
 
         <p className="auth-register-cta">
@@ -159,7 +167,7 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
           <Link href="/convite/codigo" className="auth-inline-link">Usar código</Link>
         </p>
 
-        <p className="auth-access-note">O cadastro está disponível apenas por convite durante o acesso antecipado.</p>
+        <p className="auth-access-note">O cadastro é gratuito e leva menos de um minuto.</p>
 
         <div className="divider my-6" />
         <div className="space-y-3">
@@ -167,6 +175,7 @@ export default function FormularioLogin({ destino = '/' }: { destino?: string })
             {t('googleOu')}
           </p>
           <BotaoGoogle />
+          <BotaoGitHub />
           <p className="text-center text-xs leading-relaxed text-muted">
             {t('googleDemoAviso')}
           </p>

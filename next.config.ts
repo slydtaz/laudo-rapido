@@ -1,8 +1,19 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // A rota de migração lê os arquivos SQL versionados em runtime.
+  outputFileTracingIncludes: {
+    '/api/cron/migracoes': ['./migrations/**/*.sql'],
+  },
   async headers() {
     return [
+      {
+        source: '/admin/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'no-store, max-age=0' },
+        ],
+      },
       {
         source: '/(.*)',
         headers: [

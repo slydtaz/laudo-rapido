@@ -396,8 +396,8 @@ export default function PaginaConta() {
       <section className="account-management-links" aria-label="Segurança e privacidade">
         <h2>Segurança e privacidade</h2>
         <div className="account-management-grid">
-          <Link href="/conta/seguranca" className="account-management-link"><span className="product-card-icon"><Icon name="shield-check" size={18}/></span><span><strong>Segurança da conta</strong><small>Verificação em duas etapas, sessões e recuperação</small></span></Link>
-          <Link href="/conta/excluir" className="account-management-link"><span className="product-card-icon"><Icon name="lock-keyhole" size={18}/></span><span><strong>Excluir conta</strong><small>Entenda o processo e os dados envolvidos</small></span></Link>
+          <Link href="/conta/seguranca" className="account-management-link"><span className="product-card-icon"><Icon name="shield-check" size={18}/></span><span><strong>Segurança da conta</strong><small>E-mail, senha e sessões ativas</small></span></Link>
+          <Link href="/conta/excluir" className="account-management-link"><span className="product-card-icon"><Icon name="lock-keyhole" size={18}/></span><span><strong>Excluir conta</strong><small>Exporte seus dados ou solicite o encerramento</small></span></Link>
         </div>
       </section>
       <section className="account-privacy-card" aria-labelledby="account-privacy-heading">

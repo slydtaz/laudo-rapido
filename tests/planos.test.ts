@@ -143,11 +143,12 @@ describe('render da vitrine de planos', () => {
     window.localStorage.clear()
   })
 
-  it('mostra os preços R$ 29,90 e R$ 79,90 e não os preços antigos', () => {
+  it('mantém a tela bloqueada com aviso de planos pagos em breve, sem preços', () => {
     render(createElement(ProvedorPreferencias, null, createElement(PlanosPage)))
 
-    expect(screen.getByText('R$ 29,90')).toBeTruthy()
-    expect(screen.getByText('R$ 79,90')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Planos pagos chegando em breve' })).toBeTruthy()
+    expect(screen.queryByText('R$ 29,90')).toBeNull()
+    expect(screen.queryByText('R$ 79,90')).toBeNull()
     expect(screen.queryByText('R$ 19,90')).toBeNull()
     expect(screen.queryByText('R$ 39,90')).toBeNull()
   })

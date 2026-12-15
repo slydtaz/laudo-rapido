@@ -1,6 +1,5 @@
 import { eq } from 'drizzle-orm'
 
-import { emailComAcesso } from '@/lib/auth/acesso'
 import {
   cookieOAuthExpirado,
   definirCookieSessao,
@@ -58,12 +57,8 @@ export async function GET(req: Request) {
     )
   }
 
-  // A allowlist ou um vínculo ativo libera a identidade. A tela neutra não
-  // revela se o e-mail foi reconhecido ou não.
-  if (!(await emailComAcesso(perfil.email))) {
-    return redirecionar(new URL('/em-desenvolvimento', url.origin), 303, [cookieOAuthExpirado()])
-  }
-
+  // Cadastro aberto: o Google já confirmou o e-mail; a conta é vinculada ou
+  // criada com uma organização inicial.
   const vinculo = await vincularOuCriarGoogle(perfil)
   if (!vinculo.ok) {
     const destino = new URL('/login', url.origin)

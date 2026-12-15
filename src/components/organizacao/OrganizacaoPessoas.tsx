@@ -141,6 +141,7 @@ function DialogoMembro({
   membro,
   tipo,
   podeGerir,
+  podePromoverProprietario,
   salvando,
   onFechar,
   onAtualizar,
@@ -148,6 +149,7 @@ function DialogoMembro({
   membro: Membro
   tipo: DialogoTipo
   podeGerir: boolean
+  podePromoverProprietario: boolean
   salvando: boolean
   onFechar: () => void
   onAtualizar: (id: string, dados: Partial<Pick<Membro, 'papel' | 'prioridade' | 'statusMembro'>>) => Promise<void>
@@ -221,10 +223,18 @@ function DialogoMembro({
                 type="button"
                 className="product-option"
                 aria-pressed={papel === item.valor}
-                disabled={!podeGerir || salvando || (item.valor === 'proprietario' && membro.papel !== 'proprietario')}
+                disabled={
+                  !podeGerir ||
+                  salvando ||
+                  (item.valor === 'proprietario' &&
+                    membro.papel !== 'proprietario' &&
+                    !podePromoverProprietario)
+                }
                 title={
-                  item.valor === 'proprietario' && membro.papel !== 'proprietario'
-                    ? 'Transferência de propriedade exige um fluxo dedicado e ainda não está disponível.'
+                  item.valor === 'proprietario' &&
+                  membro.papel !== 'proprietario' &&
+                  !podePromoverProprietario
+                    ? 'Somente um proprietário pode promover outra pessoa a proprietário.'
                     : undefined
                 }
                 onClick={() => setPapel(item.valor)}
@@ -235,8 +245,9 @@ function DialogoMembro({
             ))}
             {membro.papel !== 'proprietario' && (
               <p className="product-help">
-                Promover a proprietário exige transferência dedicada, confirmação do destinatário e
-                auditoria. A opção fica indisponível até esse fluxo existir.
+                {podePromoverProprietario
+                  ? 'Ao promover a proprietário, a pessoa passa a gerenciar a organização e outros proprietários. A mudança fica registrada na auditoria.'
+                  : 'Somente um proprietário pode promover outra pessoa a proprietário.'}
               </p>
             )}
           </div>
@@ -273,8 +284,8 @@ function DialogoMembro({
               </strong>
               <p>
                 {membro.statusMembro === 'ativo'
-                  ? 'Suspender não exclui a conta nem apaga documentos. Sessões antigas precisam ser invalidadas pelo backend.'
-                  : 'A reativação vale apenas para esta organização e fica registrada na auditoria quando o backend estiver conectado.'}
+                  ? 'Suspender não exclui a conta nem apaga documentos. As sessões ativas dessa pessoa nesta organização são encerradas agora.'
+                  : 'A reativação vale apenas para esta organização; a pessoa poderá entrar novamente com o papel atual.'}
               </p>
             </div>
           </div>
@@ -511,6 +522,7 @@ export default function OrganizacaoPessoas() {
           membro={dialogo.membro}
           tipo={dialogo.tipo}
           podeGerir={podeGerir}
+          podePromoverProprietario={papel === 'proprietario'}
           salvando={salvando}
           onFechar={() => setDialogo(null)}
           onAtualizar={atualizar}

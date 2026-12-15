@@ -10,8 +10,7 @@ type DetalhePapel = {
   id: PapelOrganizacao
   icone: IconName
   resumo: string
-  hoje: string[]
-  planejado: string[]
+  pode: string[]
 }
 
 const PAPEIS: DetalhePapel[] = [
@@ -19,67 +18,58 @@ const PAPEIS: DetalhePapel[] = [
     id: 'proprietario',
     icone: 'crown',
     resumo: 'Controla a organização, as pessoas e a configuração geral.',
-    hoje: [
+    pode: [
       'Gerencia pessoas e altera papel, prioridade e status.',
-      'Não consegue remover ou suspender o último proprietário ativo.',
-      'Enxerga a organização e os laudos do próprio tenant.',
-    ],
-    planejado: [
-      'Transferir propriedade com confirmação do destinatário e auditoria.',
-      'Excluir a organização com período de carência.',
+      'Promove outras pessoas a proprietário; o último proprietário ativo não pode ser removido nem suspenso.',
+      'Enxerga a organização e todos os laudos do próprio tenant.',
+      'Pode sair da organização quando existe outro proprietário ativo e excluir a organização quando não há outros membros ativos.',
     ],
   },
   {
     id: 'admin',
     icone: 'shield-check',
     resumo: 'Ajuda a manter a equipe e o espaço organizados, sem assumir a propriedade.',
-    hoje: [
+    pode: [
       'Gerencia pessoas e altera papel, prioridade e status.',
-      'Não pode promover alguém a proprietário.',
-      'Enxerga a organização e os laudos do próprio tenant.',
-    ],
-    planejado: [
-      'Convidar pessoas por e-mail, link ou código.',
-      'Editar políticas da organização dentro de limites definidos.',
+      'Não pode promover nem rebaixar um proprietário.',
+      'Enxerga a organização e todos os laudos do próprio tenant.',
+      'Acessa as abas de convites, propostas, atividade e ajustes da organização.',
     ],
   },
   {
     id: 'colaborador',
     icone: 'pencil',
     resumo: 'Trabalha nos laudos e mantém o conteúdo do dia a dia.',
-    hoje: [
-      'Cria laudos e edita rascunhos ou laudos sincronizados.',
+    pode: [
+      'Cria laudos e edita rascunhos ou laudos sincronizados dos quais é autor.',
+      'Acessa laudos de equipe entregues e laudos com concessão explícita de leitura ou edição.',
       'Não edita laudo entregue: o servidor bloqueia a alteração.',
       'Não gerencia pessoas nem muda papéis.',
-    ],
-    planejado: [
-      'Editar apenas laudos de que é autor ou recebeu concessão explícita.',
-      'Comentar e responder em laudos compartilhados.',
     ],
   },
   {
     id: 'leitor',
     icone: 'eye',
-    resumo: 'Consulta o que foi compartilhado, sem alterar o conteúdo.',
-    hoje: [
-      'Enxerga a organização e os laudos do próprio tenant.',
-      'Não cria, não edita e não gerencia pessoas.',
-      'A restrição por laudo individual ainda não está aplicada.',
-    ],
-    planejado: [
-      'Abrir somente laudos entregues e concedidos ao seu papel.',
-      'Baixar PDF e acompanhar comentários sem editar.',
+    resumo: 'Consulta o que foi entregue pela equipe ou compartilhado, sem alterar o conteúdo.',
+    pode: [
+      'Enxerga laudos de equipe entregues e laudos com concessão explícita de leitura.',
+      'Não cria laudos, não edita e não gerencia pessoas.',
+      'Pode comentar em laudos aos quais tem acesso.',
+      'Recebe acesso individual pelo fluxo de Compartilhar do laudo.',
     ],
   },
 ]
 
-const CAPACIDADES = [
+const CAPACIDADES: Array<{ capacidade: string; papeis: PapelOrganizacao[] }> = [
   { capacidade: 'Ver a organização', papeis: ['proprietario', 'admin', 'colaborador', 'leitor'] },
-  { capacidade: 'Criar e editar laudo', papeis: ['proprietario', 'admin', 'colaborador'] },
+  { capacidade: 'Criar laudo', papeis: ['proprietario', 'admin', 'colaborador'] },
+  { capacidade: 'Editar laudo próprio', papeis: ['proprietario', 'admin', 'colaborador'] },
   { capacidade: 'Editar laudo entregue', papeis: [] },
+  { capacidade: 'Conceder acesso a um laudo', papeis: ['proprietario', 'admin', 'colaborador'] },
   { capacidade: 'Gerenciar pessoas', papeis: ['proprietario', 'admin'] },
   { capacidade: 'Promover a proprietário', papeis: ['proprietario'] },
   { capacidade: 'Convidar pessoas', papeis: ['proprietario', 'admin'] },
+  { capacidade: 'Excluir a organização', papeis: ['proprietario'] },
 ]
 
 const ROTULO_CURTO: Record<PapelOrganizacao, string> = {
@@ -131,18 +121,10 @@ export default function OrganizacaoPapeis() {
 
           <div className="org-papel-colunas">
             <div>
-              <p className="product-eyebrow">Aplicado hoje no servidor</p>
+              <p className="product-eyebrow">Aplicado no servidor</p>
               <ul className="org-lista-check">
-                {detalhe.hoje.map((item) => (
+                {detalhe.pode.map((item) => (
                   <li key={item}><Icon name="check-circle" size={15} /> {item}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="product-eyebrow">Planejado para a próxima fatia</p>
-              <ul className="org-lista-check org-lista-planejado">
-                {detalhe.planejado.map((item) => (
-                  <li key={item}><Icon name="clock-3" size={15} /> {item}</li>
                 ))}
               </ul>
             </div>
@@ -154,7 +136,7 @@ export default function OrganizacaoPapeis() {
         <div className="product-section-heading">
           <div>
             <h2>Matriz rápida</h2>
-            <p>O que cada papel pode fazer hoje. Itens sem marca ainda não estão aplicados.</p>
+            <p>O que cada papel pode fazer no servidor hoje.</p>
           </div>
         </div>
 
@@ -176,7 +158,7 @@ export default function OrganizacaoPapeis() {
                   {temPapel(linha.papeis, item.id) ? (
                     <span className="org-matriz-sim"><Icon name="check" size={14} /></span>
                   ) : (
-                    <span className="org-matriz-nao">—</span>
+                    <span className="org-matriz-nao">-</span>
                   )}
                 </span>
               ))}
@@ -188,11 +170,11 @@ export default function OrganizacaoPapeis() {
       <aside className="product-notice" role="note">
         <span className="product-notice-icon"><Icon name="shield-check" size={17} /></span>
         <div>
-          <strong>Permissão por recurso é a próxima etapa</strong>
+          <strong>Permissões verificadas no servidor</strong>
           <p>
-            Hoje o isolamento é por organização e a edição de laudo entregue é bloqueada. Ainda falta
-            autor por laudo, concessão explícita e checagem de status em todas as rotas. O desenho
-            acima separa o que já existe do que está planejado para não prometer controle inexistente.
+            O isolamento é por organização e cada rota valida papel, vínculo ativo e concessões do
+            laudo. Laudos entregues ficam somente leitura e concessões individuais são feitas em
+            Compartilhar.
           </p>
         </div>
       </aside>

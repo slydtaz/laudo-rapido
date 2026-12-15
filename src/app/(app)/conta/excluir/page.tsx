@@ -1,5 +1,5 @@
-import LaudosDesign from '@/components/LaudosDesign'
+import ContaExclusao from '@/components/ContaExclusao'
 
 export default function ExcluirContaPage() {
-  return <LaudosDesign screen="delete" />
+  return <ContaExclusao screen="overview" />
 }

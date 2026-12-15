@@ -17,6 +17,7 @@ export const PAPEL_ROTULO: Record<PapelOrganizacao, string> = {
 }
 
 type ContextoOrganizacao = {
+  empresaId: string
   nome: string
   papel: PapelOrganizacao
   email: string
@@ -56,6 +57,7 @@ const ABAS = [
 ]
 
 export default function OrganizacaoShell({
+  empresaId,
   nome,
   papel,
   email,
@@ -75,7 +77,7 @@ export default function OrganizacaoShell({
   const naAreaDeConvites = pathname === '/organizacao/convites'
 
   return (
-    <Contexto.Provider value={{ nome, papel, email, usuarioNome, logoUrl, emailAlertas }}>
+    <Contexto.Provider value={{ empresaId, nome, papel, email, usuarioNome, logoUrl, emailAlertas }}>
       <main className="product-page org-page">
         <header className="org-header">
           <div className="org-identidade">
@@ -115,7 +117,11 @@ export default function OrganizacaoShell({
           navegacao
         />
 
-        <div className="org-conteudo">{children}</div>
+        <div className="org-conteudo">
+          <div key={pathname} className="org-conteudo-painel">
+            {children}
+          </div>
+        </div>
       </main>
     </Contexto.Provider>
   )

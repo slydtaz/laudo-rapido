@@ -99,9 +99,13 @@ describe('resumo local na home', () => {
   it('falha de forma explícita quando a sessão não retorna o tenant', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation((url: string) =>
-        url === '/api/v1/sessao' ? respostaSessao('') : Response.json({ nome: 'Técnico Teste' }),
-      ),
+      vi.fn().mockImplementation((url: string) => {
+        if (url === '/api/v1/sessao') return Promise.resolve(respostaSessao(''))
+        if (url === '/api/v1/conta/admin') {
+          return Promise.resolve(new Response(null, { status: 404 }))
+        }
+        return Promise.resolve(Response.json({ nome: 'Técnico Teste' }))
+      }),
     )
 
     render(comProvedores(createElement(HomePage)))

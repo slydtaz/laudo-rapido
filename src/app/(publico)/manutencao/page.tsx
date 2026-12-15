@@ -9,44 +9,45 @@ import { useT } from '@/lib/i18n/useT'
 export default function PaginaManutencao() {
   const t = useT()
   const [verificando, setVerificando] = useState(false)
-  const [online, setOnline] = useState(false)
+  const [ainda, setAinda] = useState(false)
 
   async function verificar() {
     if (verificando) return
     setVerificando(true)
+    setAinda(false)
     try {
       const resposta = await fetch('/api/health', { cache: 'no-store' })
-      const corpo = (await resposta.json().catch(() => ({}))) as { db?: string }
-      setOnline(corpo.db === 'up')
+      const corpo = (await resposta.json().catch(() => ({}))) as { db?: string; status?: string }
+      if (resposta.ok && corpo.db === 'up') {
+        window.location.reload()
+        return
+      }
     } catch {
-      setOnline(false)
+      // Sem rede: continua na tela de manutenção.
     } finally {
       setVerificando(false)
     }
+    setAinda(true)
   }
 
   return (
     <main className="state-page state-page-development">
       <section className="state-card">
         <span className="state-icon state-icon-development" aria-hidden="true">
-          <Icon name="layers-3" size={30} />
+          <Icon name="clock-3" size={30} />
         </span>
-        <div className="state-divider" />
-        <h1 className="state-title">{t('manutencaoTitulo')}</h1>
-        <p className="state-description">{t('manutencaoTexto')}</p>
+        <p className="eyebrow">{t('manutencaoSiteSelo')}</p>
+        <h1 className="state-title">{t('manutencaoSiteTitulo')}</h1>
+        <p className="state-description">{t('manutencaoSiteTexto')}</p>
 
         <div className="dev-lock" role="note">
           <Icon name="wifi-off" size={17} />
-          <span>{t('manutencaoAviso')}</span>
+          <span>{t('manutencaoSiteAviso')}</span>
         </div>
 
-        <span className="product-status product-status-warning">
-          {verificando ? t('carregando') : t('manutencaoStatus')}
-        </span>
-
-        {online && (
+        {ainda && (
           <p role="status" className="state-description">
-            {t('dbOnlineTitulo')} {t('dbOnlineTexto')}
+            {t('manutencaoSiteAinda')}
           </p>
         )}
 
@@ -58,7 +59,7 @@ export default function PaginaManutencao() {
             disabled={verificando}
           >
             <Icon name="refresh-cw" size={16} />
-            {verificando ? t('carregando') : t('manutencaoRecarregar')}
+            {verificando ? t('carregando') : t('manutencaoSiteBotao')}
           </button>
           <Link href="/" className="product-button">
             {t('manutencaoVoltar')}

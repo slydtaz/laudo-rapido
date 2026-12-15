@@ -16,6 +16,7 @@ import Icon, { type IconName } from '@/components/Icon'
 import MarcaLaudo from '@/components/MarcaLaudo'
 import NotificacoesMenu from '@/components/NotificacoesMenu'
 import ProcessadorFila from '@/components/ProcessadorFila'
+import TutorialPrimeiroUso from '@/components/TutorialPrimeiroUso'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import { IDIOMAS, type Idioma, type Movimento, type Tema } from '@/lib/config/preferencias'
 import { useT } from '@/lib/i18n/useT'
@@ -233,6 +234,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     { href: '/conta/seguranca', rotulo: t('navSeguranca'), icone: 'shield-check', grupo: 'conta' },
     { href: '/configuracoes', rotulo: t('configuracoes'), icone: 'settings', grupo: 'conta' },
     { href: '/planos', rotulo: t('planos'), icone: 'layers-3', grupo: 'conta' },
+    { href: '/feedback', rotulo: t('navFeedback'), icone: 'message-square', grupo: 'conta' },
   ], [t])
 
   const rotas = useMemo(() => itens.map((item) => item.href), [itens])
@@ -531,6 +533,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
       <ProcessadorFila />
+      <TutorialPrimeiroUso />
       <aside className="app-sidebar">
         {marca()}
         {seletorOrganizacao()}

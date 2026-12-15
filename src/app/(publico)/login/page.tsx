@@ -15,7 +15,7 @@ import RegistradorSW from '@/components/RegistradorSW'
 export default async function PaginaLogin({
   searchParams,
 }: {
-  searchParams?: Promise<{ next?: string }>
+  searchParams?: Promise<{ next?: string; erro?: string }>
 }) {
   const params = await searchParams
   const destino = destinoSeguro(params?.next)
@@ -39,7 +39,7 @@ export default async function PaginaLogin({
   return (
     <>
       <RegistradorSW />
-      <FormularioLogin destino={destino} />
+      <FormularioLogin destino={destino} erroInicial={params?.erro} />
     </>
   )
 }

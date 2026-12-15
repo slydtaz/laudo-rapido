@@ -24,7 +24,7 @@ function lerDataUrl(arquivo: File): Promise<string> {
 }
 
 export default function OrganizacaoConfiguracoes() {
-  const { nome, papel, email, usuarioNome, logoUrl, emailAlertas } = useOrganizacao()
+  const { empresaId, nome, papel, email, usuarioNome, logoUrl, emailAlertas } = useOrganizacao()
   const podeGerir = papel === 'proprietario' || papel === 'admin'
   const t = useT()
   const router = useRouter()
@@ -33,7 +33,59 @@ export default function OrganizacaoConfiguracoes() {
   const [salvandoLogo, setSalvandoLogo] = useState(false)
   const [emailAlerta, setEmailAlerta] = useState(emailAlertas ?? '')
   const [salvandoAlerta, setSalvandoAlerta] = useState(false)
+  const [risco, setRisco] = useState<'sair' | 'excluir' | null>(null)
+  const [confirmarNome, setConfirmarNome] = useState('')
+  const [executando, setExecutando] = useState(false)
+  const [erroRisco, setErroRisco] = useState<string | null>(null)
   const logoRef = useRef<HTMLInputElement>(null)
+
+  function abrirRisco(tipo: 'sair' | 'excluir') {
+    setRisco(tipo)
+    setConfirmarNome('')
+    setErroRisco(null)
+  }
+
+  async function confirmarSair() {
+    if (executando) return
+    setExecutando(true)
+    setErroRisco(null)
+    try {
+      const resposta = await fetch(`/api/v1/organizacoes/${empresaId}/sair`, {
+        method: 'POST',
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as {
+        erro?: string
+        novaEmpresaId?: string
+      }
+      if (!resposta.ok) throw new Error(corpo.erro ?? 'Não foi possível sair da organização.')
+      window.location.assign('/')
+    } catch (falha) {
+      setErroRisco(falha instanceof Error ? falha.message : 'Não foi possível sair da organização.')
+      setExecutando(false)
+    }
+  }
+
+  async function confirmarExcluir() {
+    if (executando || confirmarNome.trim() !== nome.trim()) return
+    setExecutando(true)
+    setErroRisco(null)
+    try {
+      const resposta = await fetch(`/api/v1/organizacoes/${empresaId}`, {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ confirmarNome: confirmarNome.trim() }),
+      })
+      const corpo = (await resposta.json().catch(() => ({}))) as {
+        erro?: string
+        contaEncerrada?: boolean
+      }
+      if (!resposta.ok) throw new Error(corpo.erro ?? 'Não foi possível excluir a organização.')
+      window.location.assign(corpo.contaEncerrada ? '/login' : '/')
+    } catch (falha) {
+      setErroRisco(falha instanceof Error ? falha.message : 'Não foi possível excluir a organização.')
+      setExecutando(false)
+    }
+  }
 
   async function alterarLogo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -235,64 +287,23 @@ export default function OrganizacaoConfiguracoes() {
         </div>
       </section>
 
-      <div className="org-config-grade">
-        <section className="product-card">
-          <div className="product-section-heading">
-            <div>
-              <h2>Padrões de entrada</h2>
-              <p>O que acontece quando alguém aceita um convite.</p>
-            </div>
-            <span className="product-status product-status-muted">Planejado</span>
-          </div>
-          <ul className="org-lista-check org-lista-planejado">
-            <li><Icon name="clock-3" size={15} /> Papel inicial padrão: Colaborador.</li>
-            <li><Icon name="clock-3" size={15} /> Prioridade inicial: Média.</li>
-            <li><Icon name="clock-3" size={15} /> Convites expiram em 7 dias.</li>
-          </ul>
-          <p className="product-help">
-            Estes padrões serão configuráveis por proprietário e administrador. Hoje são apenas
-            referência de desenho; nenhum convite é criado.
-          </p>
-        </section>
-
-        <section className="product-card">
-          <div className="product-section-heading">
-            <div>
-              <h2>Privacidade e retenção</h2>
-              <p>Regras que precisam de decisão explícita, não de um botão solto.</p>
-            </div>
-            <span className="product-status product-status-muted">Planejado</span>
-          </div>
-          <ul className="org-lista-check org-lista-planejado">
-            <li><Icon name="clock-3" size={15} /> Retenção de laudos entregues.</li>
-            <li><Icon name="clock-3" size={15} /> Exportação de dados da organização.</li>
-            <li><Icon name="clock-3" size={15} /> Exclusão com período de carência.</li>
-          </ul>
-          <p className="product-help">
-            Nenhuma dessas ações está disponível nesta versão. Elas exigem backend, confirmação e
-            registro de auditoria.
-          </p>
-        </section>
-      </div>
-
       <section className="product-card org-zona-risco">
         <div className="product-section-heading">
           <div>
             <h2>Zona de risco</h2>
-            <p>Ações irreversíveis ficam separadas e desabilitadas até existir backend com auditoria.</p>
+            <p>Ações que alteram o seu vínculo ou apagam dados da organização. Todas pedem confirmação.</p>
           </div>
-          <span className="product-status product-status-muted">Indisponível</span>
+          <span className="product-status product-status-muted">Confirmação obrigatória</span>
         </div>
         <div className="org-zona-acoes">
           <div>
             <strong>Sair desta organização</strong>
-            <small>Remove o seu vínculo. O último proprietário ativo não pode sair.</small>
+            <small>Remove o seu vínculo e passa a sessão para outra organização ativa. O último proprietário ativo não pode sair.</small>
           </div>
           <button
             type="button"
             className="product-button"
-            disabled
-            title="A saída exige confirmação e período de carência; ainda não está habilitada."
+            onClick={() => abrirRisco('sair')}
           >
             Sair da organização
           </button>
@@ -300,18 +311,97 @@ export default function OrganizacaoConfiguracoes() {
         <div className="org-zona-acoes">
           <div>
             <strong>Excluir organização</strong>
-            <small>Apaga o espaço, laudos, pastas e convites. Exige confirmação e período de carência.</small>
+            <small>Apaga o espaço, laudos, pastas e convites. Disponível apenas para o proprietário e sem outros membros ativos.</small>
           </div>
           <button
             type="button"
             className="product-button product-button-danger"
-            disabled
-            title="A exclusão exige confirmação e período de carência; ainda não está habilitada."
+            onClick={() => abrirRisco('excluir')}
           >
             Excluir organização
           </button>
         </div>
       </section>
+
+      {risco && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget && !executando) setRisco(null)
+          }}
+        >
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="risco-titulo">
+            <header className="product-modal-header">
+              <div>
+                <h2 id="risco-titulo">
+                  {risco === 'sair' ? 'Sair da organização?' : 'Excluir organização?'}
+                </h2>
+                <p>{nome}</p>
+              </div>
+              <button
+                type="button"
+                className="product-button"
+                onClick={() => setRisco(null)}
+                disabled={executando}
+              >
+                Fechar
+              </button>
+            </header>
+            {erroRisco && (
+              <p className="product-disabled-note" role="alert" style={{ marginTop: 14 }}>{erroRisco}</p>
+            )}
+            {risco === 'sair' ? (
+              <>
+                <p className="product-help" style={{ marginTop: 14 }}>
+                  Seu vínculo com <strong>{nome}</strong> será removido e a sessão passará para
+                  outra organização ativa da sua conta. Laudos e dados da organização permanecem.
+                </p>
+                <div className="product-actions" style={{ marginTop: 18 }}>
+                  <button type="button" className="product-button" onClick={() => setRisco(null)} disabled={executando}>
+                    Cancelar
+                  </button>
+                  <button type="button" className="product-button product-button-primary" onClick={() => void confirmarSair()} disabled={executando}>
+                    {executando ? 'Saindo…' : 'Confirmar saída'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="product-help" style={{ marginTop: 14 }}>
+                  Esta ação é irreversível: laudos, pastas, modelos e convites de{' '}
+                  <strong>{nome}</strong> serão apagados. Se houver outros membros ativos, a
+                  exclusão é bloqueada. Digite o nome exato para confirmar.
+                </p>
+                <div className="product-field" style={{ marginTop: 14 }}>
+                  <label htmlFor="confirmar-nome-organizacao">Nome da organização</label>
+                  <input
+                    id="confirmar-nome-organizacao"
+                    className="product-input"
+                    value={confirmarNome}
+                    onChange={(evento) => setConfirmarNome(evento.target.value)}
+                    placeholder={nome}
+                    autoComplete="off"
+                  />
+                </div>
+                <div className="product-actions" style={{ marginTop: 18 }}>
+                  <button type="button" className="product-button" onClick={() => setRisco(null)} disabled={executando}>
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="product-button product-button-danger"
+                    onClick={() => void confirmarExcluir()}
+                    disabled={executando || confirmarNome.trim() !== nome.trim()}
+                  >
+                    {executando ? 'Excluindo…' : 'Excluir organização'}
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
 
       <aside className="product-notice" role="note">
         <span className="product-notice-icon"><Icon name="info" size={17} /></span>

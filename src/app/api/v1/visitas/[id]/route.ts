@@ -1,6 +1,9 @@
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
+import { db } from '@/lib/db/client'
+import { assinaturas, fotos } from '@/lib/db/schema'
 import { moverVisitaParaPasta, PastaNaoEncontrada, SemPermissaoPasta } from '@/lib/pastas/service'
 import { visitaComAcesso } from '@/lib/visita/acesso'
 import { visitaDto } from '@/lib/visita/dto'
@@ -27,6 +30,46 @@ const atualizarVisitaSchema = z
   .refine((dados) => dados.pastaId !== undefined || dados.dados !== undefined, {
     message: 'Informe pastaId ou dados.',
   })
+
+export async function GET(
+  req: Request,
+  contexto: { params: Promise<{ id: string }> },
+) {
+  const resultado = await acessoOuErro(req)
+  if ('resposta' in resultado) return resultado.resposta
+  const { id } = await contexto.params
+
+  const acesso = await visitaComAcesso(
+    id,
+    resultado.acesso.empresaId,
+    resultado.acesso.usuarioId,
+    'ler',
+  )
+  if (!acesso) {
+    return Response.json({ erro: 'Laudo não encontrado.' }, { status: 404 })
+  }
+
+  const [fotosDaVisita, assinatura] = await Promise.all([
+    db
+      .select({ id: fotos.id, capturadoEm: fotos.capturadoEm })
+      .from(fotos)
+      .where(eq(fotos.visitaId, id)),
+    db
+      .select({ id: assinaturas.id })
+      .from(assinaturas)
+      .where(eq(assinaturas.visitaId, id))
+      .limit(1),
+  ])
+
+  return Response.json({
+    visita: visitaDto(acesso),
+    fotos: fotosDaVisita.map((foto) => ({
+      id: foto.id,
+      capturadoEm: foto.capturadoEm.toISOString(),
+    })),
+    temAssinatura: assinatura.length > 0,
+  })
+}
 
 export async function PATCH(
   req: Request,

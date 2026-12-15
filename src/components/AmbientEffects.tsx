@@ -89,6 +89,7 @@ export default function AmbientEffects() {
     let lastFrame = 0
     let running = false
     let reduced = false
+    let parado = document.documentElement.dataset.gradient === 'parado'
     const frameInterval = 1000 / 40
 
     const resize = () => {
@@ -140,7 +141,7 @@ export default function AmbientEffects() {
       window.cancelAnimationFrame(frame)
     }
     const start = () => {
-      if (running || document.hidden || reduced) return
+      if (running || document.hidden || reduced || parado) return
       running = true
       frame = window.requestAnimationFrame(tick)
     }
@@ -164,15 +165,23 @@ export default function AmbientEffects() {
       if (reduced) draw(performance.now())
     }
     const visibility = () => document.hidden ? stop() : start()
+    const syncGradient = () => {
+      parado = document.documentElement.dataset.gradient === 'parado'
+      if (parado) stop()
+      else start()
+    }
 
     const motionObserver = new MutationObserver(syncMotion)
     motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
+    const gradientObserver = new MutationObserver(syncGradient)
+    gradientObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-gradient'] })
     const paletteObserver = new MutationObserver(syncPalette)
     paletteObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-paleta', 'data-theme'] })
     window.addEventListener('resize', resize, { passive: true })
     document.addEventListener('visibilitychange', visibility)
     resize()
     syncMotion()
+    syncGradient()
     syncPalette()
 
     // Revela os blocos em sequência ao entrarem na área visível, sem reservar
@@ -234,6 +243,7 @@ export default function AmbientEffects() {
     return () => {
       stop()
       motionObserver.disconnect()
+      gradientObserver.disconnect()
       paletteObserver.disconnect()
       contentObserver.disconnect()
       observer?.disconnect()

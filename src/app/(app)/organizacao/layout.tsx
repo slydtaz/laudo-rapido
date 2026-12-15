@@ -22,6 +22,7 @@ export default async function LayoutOrganizacao({ children }: { children: ReactN
 
   return (
     <OrganizacaoShell
+      empresaId={perfil.empresaId}
       nome={perfil.empresa}
       papel={papel}
       email={perfil.email}

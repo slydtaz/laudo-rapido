@@ -44,6 +44,32 @@ export const usuarios = pgTable('usuarios', {
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
 })
 
+/** Identidades OAuth fora do Google (hoje GitHub), uma por provider/usuário. */
+export const identidadesOauth = pgTable(
+  'identidades_oauth',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    provedor: text('provedor').notNull(),
+    sub: text('sub').notNull(),
+    login: text('login'),
+    email: text('email'),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('identidades_oauth_provedor_sub_unique').on(
+      tabela.provedor,
+      tabela.sub,
+    ),
+    uniqueIndex('identidades_oauth_usuario_provedor_unique').on(
+      tabela.usuarioId,
+      tabela.provedor,
+    ),
+  ],
+)
+
 export const membrosOrganizacao = pgTable(
   'membros_organizacao',
   {
@@ -445,6 +471,84 @@ export const anuncioEventos = pgTable(
   (tabela) => [
     index('anuncio_eventos_anuncio_idx').on(tabela.anuncioId, tabela.tipo),
     index('anuncio_eventos_empresa_idx').on(tabela.empresaId),
+  ],
+)
+
+/** Eventos de auditoria do painel admin (antes em JSON local). */
+export const adminEventos = pgTable(
+  'admin_eventos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tipo: text('tipo').notNull(),
+    categoria: text('categoria').notNull(),
+    severidade: text('severidade').notNull(),
+    ipHash: text('ip_hash').notNull(),
+    ipMascara: text('ip_mascara').notNull(),
+    detalhe: text('detalhe').notNull(),
+    criadoEm: timestamp('criado_em', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (tabela) => [
+    index('admin_eventos_criado_idx').on(tabela.criadoEm),
+    index('admin_eventos_tipo_criado_idx').on(tabela.tipo, tabela.criadoEm),
+    index('admin_eventos_ip_criado_idx').on(tabela.ipHash, tabela.criadoEm),
+  ],
+)
+
+export const adminBloqueios = pgTable('admin_bloqueios', {
+  ipHash: text('ip_hash').primaryKey(),
+  ipMascara: text('ip_mascara').notNull(),
+  motivo: text('motivo').notNull(),
+  criadoEm: timestamp('criado_em', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  expiraEm: timestamp('expira_em', { withTimezone: true, mode: 'date' }),
+  criadoPor: text('criado_por').notNull(),
+})
+
+export const adminRevogados = pgTable(
+  'admin_revogados',
+  {
+    jti: text('jti').primaryKey(),
+    expiraEm: timestamp('expira_em', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  (tabela) => [index('admin_revogados_expira_idx').on(tabela.expiraEm)],
+)
+
+export const adminTentativas = pgTable('admin_tentativas', {
+  ipHash: text('ip_hash').primaryKey(),
+  contagem: integer('contagem').notNull().default(0),
+  expiraEm: timestamp('expira_em', { withTimezone: true, mode: 'date' }).notNull(),
+})
+
+/** Relatos de feedback dos usuários (antes em JSON local). */
+export const relatos = pgTable(
+  'relatos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    categoria: text('categoria', {
+      enum: ['erro', 'melhoria', 'reclamacao', 'outro'],
+    }).notNull(),
+    status: text('status', {
+      enum: ['novo', 'em-analise', 'resolvido', 'arquivado'],
+    })
+      .notNull()
+      .default('novo'),
+    titulo: text('titulo').notNull(),
+    descricao: text('descricao').notNull(),
+    pagina: text('pagina').notNull(),
+    contato: text('contato'),
+    autorEmail: text('autor_email'),
+    empresaId: uuid('empresa_id'),
+    userAgent: text('user_agent').notNull(),
+    criadoEm: timestamp('criado_em', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    emailStatus: text('email_status', {
+      enum: ['enviado', 'pendente', 'falhou', 'nao-configurado'],
+    })
+      .notNull()
+      .default('pendente'),
+    emailErro: text('email_erro'),
+  },
+  (tabela) => [
+    index('relatos_criado_idx').on(tabela.criadoEm),
+    index('relatos_status_criado_idx').on(tabela.status, tabela.criadoEm),
   ],
 )
 

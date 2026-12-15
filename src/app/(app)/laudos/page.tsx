@@ -1,5 +1,6 @@
-import LaudosDesign from '@/components/LaudosDesign'
+import { redirect } from 'next/navigation'
 
+/** A lista real de laudos é a página de visitas, com busca, pastas e ações. */
 export default function LaudosPage() {
-  return <LaudosDesign screen="list" />
+  redirect('/visitas')
 }

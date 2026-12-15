@@ -149,7 +149,7 @@ describe('rotas do OAuth com Google', () => {
     expect(registro.googleSub).toBe('google-demo-sub')
   })
 
-  it('bloqueia Google fora da allowlist antes de criar empresa ou conta', async () => {
+  it('cria conta e sessão para novo e-mail Google com cadastro aberto', async () => {
     setBancoAtivo(await criarBancoTeste())
     process.env.EMAIL_PERMITIDO = 'outro@exemplo.local'
     const { cookie, state } = fluxo()
@@ -159,13 +159,14 @@ describe('rotas do OAuth com Google', () => {
     )
 
     expect(resposta.status).toBe(303)
-    expect(resposta.headers.get('location')).toBe('http://localhost/em-desenvolvimento')
-    expect(resposta.headers.getSetCookie().join(' | ')).not.toContain(`${COOKIE_SESSAO}=`)
-    expect(await db.select().from(usuarios)).toHaveLength(0)
-    expect(await db.select().from(empresas)).toHaveLength(0)
+    expect(resposta.headers.get('location')).toBe('http://localhost/visitas')
+    expect(resposta.headers.getSetCookie().join(' | ')).toContain(`${COOKIE_SESSAO}=`)
+    const [usuario] = await db.select().from(usuarios).where(eq(usuarios.email, 'demo.google@exemplo.local'))
+    expect(usuario?.googleSub).toBe('google-demo-sub')
+    expect(await db.select().from(empresas)).toHaveLength(1)
   })
 
-  it('falha fechado quando EMAIL_PERMITIDO não está configurado', async () => {
+  it('cria conta pelo Google mesmo sem EMAIL_PERMITIDO configurado', async () => {
     setBancoAtivo(await criarBancoTeste())
     delete process.env.EMAIL_PERMITIDO
     const { cookie, state } = fluxo()
@@ -175,8 +176,9 @@ describe('rotas do OAuth com Google', () => {
     )
 
     expect(resposta.status).toBe(303)
-    expect(resposta.headers.get('location')).toBe('http://localhost/em-desenvolvimento')
-    expect(await db.select().from(usuarios)).toHaveLength(0)
+    expect(resposta.headers.get('location')).toBe('http://localhost/visitas')
+    expect(resposta.headers.getSetCookie().join(' | ')).toContain(`${COOKIE_SESSAO}=`)
+    expect(await db.select().from(usuarios)).toHaveLength(1)
   })
 
   it('conta local não verificada recebe erro sem sessão', async () => {

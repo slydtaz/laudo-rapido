@@ -81,21 +81,20 @@ describe('configurações e planos', () => {
     })
   })
 
-  it('mostra quatro planos sem formulário de pagamento', () => {
+  it('mostra o card de bloqueio sem formulário nem dados de pagamento', () => {
     const { container } = render(comProvedores(createElement(PlanosPage)))
 
-    for (const nome of ['Gratuito', 'Pro', 'Equipe', 'Enterprise']) {
-      expect(screen.getByText(nome)).toBeTruthy()
-    }
-    expect(screen.getByText('R$ 29,90')).toBeTruthy()
-    expect(screen.getByText('R$ 79,90')).toBeTruthy()
-    expect(screen.getByText('Sob consulta')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Planos pagos chegando em breve' })).toBeTruthy()
+    expect(container.querySelectorAll('.plans-card')).toHaveLength(0)
+    expect(screen.queryByText('R$ 29,90')).toBeNull()
+    expect(screen.queryByText('R$ 79,90')).toBeNull()
+    expect(screen.queryByText('Sob consulta')).toBeNull()
     expect(container.querySelector('form')).toBeNull()
     expect(container.querySelector('input')).toBeNull()
     expect(screen.queryByText(/checkout|cartão de crédito|dados de pagamento/i)).toBeNull()
   })
 
-  it('/planos usa o nome do provider sem repetir links legais do rodapé global', async () => {
+  it('/planos bloqueado ignora o catálogo do provider e não repete links legais do rodapé', async () => {
     const config: Configuracao = {
       versao: 1,
       textos: {},
@@ -109,35 +108,37 @@ describe('configurações e planos', () => {
         },
       ],
     }
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(config)))
+    const buscar = vi.fn().mockResolvedValue(Response.json(config))
+    vi.stubGlobal('fetch', buscar)
 
     const { container } = comConfiguracao(createElement(PlanosPage))
 
-    expect(await screen.findByText('Pro do catálogo editorial')).toBeTruthy()
-    expect(
-      screen.getByText('Valores de referência. Nenhuma cobrança é feita nesta versão.'),
-    ).toBeTruthy()
-    expect(screen.getByText('R$ 29,90')).toBeTruthy()
+    await waitFor(() => expect(buscar).toHaveBeenCalled())
+    expect(screen.getByRole('heading', { name: 'Planos pagos chegando em breve' })).toBeTruthy()
+    expect(screen.queryByText('Pro do catálogo editorial')).toBeNull()
     expect(screen.queryByText('R$ 9,99')).toBeNull()
+    expect(screen.queryByText('R$ 29,90')).toBeNull()
     expect(container.querySelector('form')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Termos de Uso' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
   })
 
-  it('renderiza <script> vindo da configuração como texto puro', async () => {
+  it('não renderiza conteúdo vindo da configuração na tela bloqueada', async () => {
     const nome = '<script>alert(1)</script>'
     const config: Configuracao = {
       versao: 1,
       textos: {},
       planos: [{ id: 'planoGratuito', nome, preco: 'R$ 0', dica: '', itens: '' }],
     }
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(config)))
+    const buscar = vi.fn().mockResolvedValue(Response.json(config))
+    vi.stubGlobal('fetch', buscar)
 
     const { container } = comConfiguracao(createElement(PlanosPage))
 
-    expect(await screen.findByText(nome)).toBeTruthy()
+    await waitFor(() => expect(buscar).toHaveBeenCalled())
+    expect(screen.getByRole('heading', { name: 'Planos pagos chegando em breve' })).toBeTruthy()
     expect(container.querySelector('script')).toBeNull()
-    expect(container.innerHTML).toContain('&lt;script&gt;')
+    expect(container.textContent).not.toContain('alert(1)')
   })
 
   it('não exibe promessas proibidas vindas da configuração', async () => {
@@ -173,7 +174,7 @@ describe('configurações e planos', () => {
         false,
       )
     }
-    expect(screen.getByText('Pro')).toBeTruthy()
+    expect(screen.queryByText('Pro')).toBeNull()
   })
 
   it('não exibe mais o editor de conteúdo nas configurações', async () => {

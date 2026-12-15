@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Icon, { type IconName } from '@/components/Icon'
 import { useEffect, useMemo, useState } from 'react'
 
+import AdminEntryCard from '@/components/AdminEntryCard'
 import AnuncioPlanoGratuito from '@/components/AnuncioPlanoGratuito'
 import Skeleton from '@/components/Skeleton'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
@@ -136,6 +137,8 @@ export default function HomePage() {
           <Icon name="arrow-right" size={16} />
         </Link>
       </section>
+
+      <AdminEntryCard />
 
       <section className="home-summary-section" aria-labelledby="home-summary-title">
         <div className="home-section-heading">

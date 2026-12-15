@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, membrosOrganizacao, usuarios } from '../db/schema'
+import { empresas, membrosOrganizacao, sessoes, usuarios } from '../db/schema'
 import { processarAvatar } from '../imagem/avatar'
 
 export const PAPEIS = ['proprietario', 'admin', 'colaborador', 'leitor'] as const
@@ -294,6 +294,12 @@ export async function atualizarMembro(
         .where(eq(usuarios.id, id))
     }
 
+    if (novoStatus === 'suspenso') {
+      await db
+        .delete(sessoes)
+        .where(and(eq(sessoes.usuarioId, id), eq(sessoes.empresaId, empresaId)))
+    }
+
     return membroDto({
       ...atual,
       papel: novoPapel,
@@ -311,5 +317,10 @@ export async function atualizarMembro(
     })
     .where(and(eq(usuarios.id, id), eq(usuarios.empresaId, empresaId)))
     .returning()
+  if (novoStatus === 'suspenso') {
+    await db
+      .delete(sessoes)
+      .where(and(eq(sessoes.usuarioId, id), eq(sessoes.empresaId, empresaId)))
+  }
   return membroDto(atualizado)
 }

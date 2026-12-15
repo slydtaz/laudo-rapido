@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm'
 
+import { ipAdmin } from '@/lib/admin/ip'
+import { registrarEventoAdmin } from '@/lib/admin/store'
 import { db } from '@/lib/db/client'
 
 type EstadoBanco = 'up' | 'down'
@@ -27,7 +29,7 @@ function comTimeout<T>(promessa: Promise<T>, ms: number): Promise<T> {
  * o cliente consiga ler `db: 'down'`; o banco tem um timeout curto para não
  * pendurar a página quando estiver fora.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const agora = Date.now()
   if (cache && agora - cache.em < 3000) {
     return Response.json(
@@ -45,6 +47,18 @@ export async function GET() {
   }
 
   cache = { em: agora, estado }
+  if (estado === 'down') {
+    await registrarEventoAdmin(
+      {
+        tipo: 'db-falha',
+        categoria: 'acesso-db',
+        severidade: 'alto',
+        ip: ipAdmin(req),
+        detalhe: 'health check do banco falhou',
+      },
+      300,
+    )
+  }
   return Response.json(
     {
       status: 'ok',

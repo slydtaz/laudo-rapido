@@ -17,6 +17,7 @@ type FinalidadeConta =
   | 'verificar-codigo'
   | 'redefinicao-codigo'
   | 'convite-codigo'
+  | 'registro'
 
 /** Prefere o segredo dedicado; usa a credencial obrigatória do banco como fallback. */
 function segredoRateLimit(): string {

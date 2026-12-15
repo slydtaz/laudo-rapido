@@ -58,6 +58,7 @@ async function exigirVisita(visitaId: string, empresaId: string): Promise<void> 
 
 async function buscarPorClientId(
   empresaId: string,
+  visitaId: string,
   clientId: string,
 ): Promise<ComentarioDto | null> {
   try {
@@ -72,7 +73,13 @@ async function buscarPorClientId(
       })
       .from(comentarios)
       .innerJoin(usuarios, eq(usuarios.id, comentarios.autorId))
-      .where(and(eq(comentarios.empresaId, empresaId), eq(comentarios.clientId, clientId)))
+      .where(
+        and(
+          eq(comentarios.empresaId, empresaId),
+          eq(comentarios.visitaId, visitaId),
+          eq(comentarios.clientId, clientId),
+        ),
+      )
       .limit(1)
     return linha ? paraDto(linha) : null
   } catch (erro) {
@@ -124,7 +131,7 @@ export async function criarComentario(
   await exigirVisita(visitaId, empresaId)
 
   if (clientId) {
-    const existente = await buscarPorClientId(empresaId, clientId)
+    const existente = await buscarPorClientId(empresaId, visitaId, clientId)
     if (existente) return existente
   }
 
@@ -177,7 +184,7 @@ export async function criarComentario(
 
     // Corrida entre duas abas com o mesmo clientId: devolve a linha vencedora.
     if (clientId) {
-      const existente = await buscarPorClientId(empresaId, clientId)
+      const existente = await buscarPorClientId(empresaId, visitaId, clientId)
       if (existente) return existente
     }
     throw erro

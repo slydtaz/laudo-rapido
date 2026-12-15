@@ -45,16 +45,6 @@ function post(corpo: unknown, token?: string, ip?: string): Request {
   })
 }
 
-/** Sessão já autorizada: /registro permanece bloqueado para o público. */
-async function sessaoPermitida(): Promise<string> {
-  const [empresa] = await db.insert(empresas).values({ nome: 'Empresa da allowlist' }).returning()
-  const [usuario] = await db
-    .insert(usuarios)
-    .values({ empresaId: empresa.id, email: 'macedoartur1250@gmail.com' })
-    .returning()
-  return criarSessao(usuario.id, empresa.id)
-}
-
 function todaResposta(resposta: Response) {
   return { status: resposta.status, cookie: resposta.headers.get('set-cookie'), corpo: resposta.json() }
 }
@@ -74,12 +64,11 @@ async function usuarioExistente(): Promise<{ id: string; email: string }> {
 }
 
 describe('rotas de registro, verificação e recuperação', () => {
-  it('registra sem criar sessão e devolve o link no modo demo', async () => {
+  it('registra publicamente sem sessão, sem criar sessão e devolve o link no modo demo', async () => {
     setBancoAtivo(await criarBancoTeste())
 
-    const token = await sessaoPermitida()
     const resposta = await registrar(
-      post({ nome: 'Ana', empresa: 'Climatizar', email: 'ana@exemplo.com', senha: 'senha-forte-123' }, token),
+      post({ nome: 'Ana', empresa: 'Climatizar', email: 'ana@exemplo.com', senha: 'senha-forte-123' }),
     )
     const { status, cookie, corpo } = todaResposta(resposta)
 
@@ -96,13 +85,34 @@ describe('rotas de registro, verificação e recuperação', () => {
   it('devolve 400 para corpo inválido e para e-mail duplicado', async () => {
     setBancoAtivo(await criarBancoTeste())
     const corpo = { nome: 'Ana', empresa: 'Climatizar', email: 'ana@exemplo.com', senha: 'senha-forte-123' }
-    const token = await sessaoPermitida()
-    await registrar(post(corpo, token))
+    await registrar(post(corpo))
 
-    await expect(registrar(post({ ...corpo, email: 'invalido' }, token)).then((r) => r.status)).resolves.toBe(400)
-    await expect(registrar(post({ ...corpo, senha: 'curta' }, token)).then((r) => r.status)).resolves.toBe(400)
-    await expect(registrar(post({ ...corpo, email: 'ANA@exemplo.com' }, token)).then((r) => r.status)).resolves.toBe(400)
-    expect(await db.select().from(empresas)).toHaveLength(2)
+    await expect(registrar(post({ ...corpo, email: 'invalido' })).then((r) => r.status)).resolves.toBe(400)
+    await expect(registrar(post({ ...corpo, senha: 'curta' })).then((r) => r.status)).resolves.toBe(400)
+    await expect(registrar(post({ ...corpo, email: 'ANA@exemplo.com' })).then((r) => r.status)).resolves.toBe(400)
+    expect(await db.select().from(empresas)).toHaveLength(1)
+  })
+
+  it('limita cadastros por IP para evitar abuso', async () => {
+    setBancoAtivo(await criarBancoTeste())
+    const ip = '203.0.113.45'
+    const status: number[] = []
+    for (let tentativa = 0; tentativa < 10; tentativa++) {
+      const resposta = await registrar(
+        post(
+          {
+            nome: 'Ana',
+            empresa: 'Climatizar',
+            email: `cadastro-${tentativa}@exemplo.local`,
+            senha: 'senha-forte-123',
+          },
+          undefined,
+          ip,
+        ),
+      )
+      status.push(resposta.status)
+    }
+    expect(status).toEqual([...Array(9).fill(201), 429])
   })
 
   it('verifica o e-mail e recusa token inválido', async () => {

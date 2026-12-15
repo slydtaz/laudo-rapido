@@ -1,5 +1,5 @@
-import AccountSecurityExtra from '@/components/AccountSecurityExtra'
+import { redirect } from 'next/navigation'
 
 export default function AutenticadorPage() {
-  return <AccountSecurityExtra screen="authenticator" />
+  redirect('/conta/seguranca')
 }

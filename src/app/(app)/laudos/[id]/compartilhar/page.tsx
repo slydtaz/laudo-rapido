@@ -1,5 +1,10 @@
-import LaudosExtras from '@/components/LaudosExtras'
+import LaudoCompartilhar from '@/components/LaudoCompartilhar'
 
-export default function CompartilharLaudoPage() {
-  return <LaudosExtras screen="share" />
+export default async function CompartilharLaudoPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  return <LaudoCompartilhar visitaId={id} />
 }

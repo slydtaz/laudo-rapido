@@ -1,5 +1,5 @@
-import AccountSecurityExtra from '@/components/AccountSecurityExtra'
+import { redirect } from 'next/navigation'
 
 export default function RecoveryPage() {
-  return <AccountSecurityExtra screen="recovery" />
+  redirect('/conta/seguranca')
 }

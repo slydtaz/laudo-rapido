@@ -371,6 +371,7 @@ export default function ConfiguracoesPage() {
                   { valor: 'normal', rotulo: t('configGradienteNormal') },
                   { valor: 'intenso', rotulo: t('configGradienteIntenso') },
                   { valor: 'suave', rotulo: t('configGradienteSuave') },
+                  { valor: 'parado', rotulo: t('configGradienteParado') },
                 ]}
               />
             </Secao>
@@ -427,6 +428,29 @@ export default function ConfiguracoesPage() {
         <aside className="settings-side-column">
           <InstalarApp />
 
+          <section className="settings-side-card">
+            <div className="settings-side-heading">
+              <div>
+                <p className="settings-kicker">Ajuda</p>
+                <h2>Tutorial guiado</h2>
+              </div>
+            </div>
+            <p className="settings-side-hint">
+              Um passo a passo rápido pelas principais áreas do app. Você pode pular e
+              repetir quando quiser.
+            </p>
+            <div className="settings-session-actions">
+              <button
+                type="button"
+                className="btn btn-soft min-h-11"
+                onClick={() => window.dispatchEvent(new Event('laudo-rapido:tutorial:iniciar'))}
+              >
+                <Icon name="sparkles" size={15} />
+                Repetir tutorial
+              </button>
+            </div>
+          </section>
+
           <section className="settings-side-card settings-preview-card">
             <div className="settings-side-heading">
               <div>
@@ -435,7 +459,7 @@ export default function ConfiguracoesPage() {
               </div>
               <span className="settings-preview-status">{t('configPreferenciaAtiva')}</span>
             </div>
-            <div className="settings-live-preview" data-theme={preferencias.tema} data-text-size={preferencias.tamanhoTexto}>
+            <div className="settings-live-preview" data-preview-theme={preferencias.tema} data-text-size={preferencias.tamanhoTexto}>
               <div className="settings-preview-windowbar">
                 <span />
                 <span />

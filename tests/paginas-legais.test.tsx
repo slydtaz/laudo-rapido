@@ -4,10 +4,10 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import DocumentosLegaisPage from '@/app/(publico)/documentos/page'
+import DocumentosLegaisPage from '@/app/(publico)/documentos/DocumentosLegais'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 
-const VIGENCIA = '10/12/2026'
+const VIGENCIA = '14/12/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 
 function renderizar() {
@@ -49,6 +49,14 @@ describe('documentos legais públicos em uma única página', () => {
     fireEvent.click(within(nav).getByRole('tab', { name: 'Privacidade' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Política de Privacidade' })).toBeTruthy()
     expect(document.body.textContent).toContain('Artur Fernandes Macêdo Vinhas')
+  })
+
+  it('visitante sem sessão vê apenas o caminho de entrada, sem atalhos protegidos', () => {
+    const { container } = renderizar()
+    expect(container.querySelector('.legal-app-links a[href="/login"]')).toBeTruthy()
+    for (const protegida of ['/visitas', '/visitas/nova', '/planos', '/conta', '/configuracoes']) {
+      expect(container.querySelector(`.legal-app-links a[href="${protegida}"]`), protegida).toBeNull()
+    }
   })
 
   it('mantém os três documentos como conteúdo de texto, sem injetar HTML', () => {

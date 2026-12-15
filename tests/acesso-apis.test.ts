@@ -33,9 +33,7 @@ import { POST as postContaSenha } from '../src/app/api/v1/conta/senha/route'
 import { GET as getPdf } from '../src/app/api/v1/visitas/[id]/pdf/route'
 import { POST as postAssinar } from '../src/app/api/v1/visitas/[id]/assinar/route'
 import { POST as postFotos } from '../src/app/api/v1/visitas/[id]/fotos/route'
-import { POST as postRegistro } from '../src/app/api/v1/auth/registro/route'
 import PaginaRegistro from '../src/app/registro/page'
-import RegistroRestrito from '../src/app/registro/RegistroRestrito'
 import { ERRO_ACESSO } from '../src/lib/auth/acesso'
 import { hashSenha } from '../src/lib/auth/password'
 import { COOKIE_SESSAO, criarSessao } from '../src/lib/auth/session'
@@ -147,18 +145,6 @@ const casos: Caso[] = [
     statusPermitido: 201,
     executar: (req, c) => postFotos(req, { params: Promise.resolve({ id: c.visitaId }) }),
   },
-  {
-    nome: 'POST /api/v1/auth/registro',
-    metodo: 'POST',
-    corpo: () => ({
-      nome: 'Ana',
-      empresa: 'Climatizar',
-      email: 'novo-registro@exemplo.local',
-      senha: 'senha-forte-123',
-    }),
-    statusPermitido: 201,
-    executar: (req) => postRegistro(req),
-  },
 ]
 
 let ctx: Contexto
@@ -249,21 +235,9 @@ describe('gate de allowlist nas APIs de dados', () => {
   })
 })
 
-describe('gate server-side da página /registro', () => {
-  it('mostra a explicação de convite para sessão de outro e-mail', async () => {
-    mocks.headers.mockResolvedValue(new Headers({ cookie: `${COOKIE_SESSAO}=${ctx.tokenNegado}` }))
+describe('cadastro público', () => {
+  it('a página /registro entrega o formulário sem sessão', async () => {
     const pagina = await PaginaRegistro()
-    expect(pagina.type).toBe(RegistroRestrito)
-  })
-
-  it('mostra a explicação de convite sem sessão', async () => {
-    mocks.headers.mockResolvedValue(new Headers())
-    const pagina = await PaginaRegistro()
-    expect(pagina.type).toBe(RegistroRestrito)
-  })
-
-  it('entrega o formulário ao e-mail permitido', async () => {
-    mocks.headers.mockResolvedValue(new Headers({ cookie: `${COOKIE_SESSAO}=${ctx.tokenPermitido}` }))
-    await expect(PaginaRegistro()).resolves.toBeDefined()
+    expect(pagina).toBeTruthy()
   })
 })

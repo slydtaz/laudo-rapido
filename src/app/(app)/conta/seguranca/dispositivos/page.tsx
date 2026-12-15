@@ -1,5 +1,5 @@
-import AccountSecurityExtra from '@/components/AccountSecurityExtra'
+import ContaSeguranca from '@/components/ContaSeguranca'
 
 export default function DevicesPage() {
-  return <AccountSecurityExtra screen="devices" />
+  return <ContaSeguranca screen="devices" />
 }

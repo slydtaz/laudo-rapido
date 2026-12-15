@@ -76,7 +76,6 @@ export default function AbasAnimadas({
   }, [medir, itens.length, seletorAbas])
 
   function aoTeclar(evento: KeyboardEvent<HTMLDivElement>) {
-    if (navegacao) return
     const teclas = ['ArrowRight', 'ArrowLeft', 'Home', 'End']
     if (!teclas.includes(evento.key)) return
     evento.preventDefault()
@@ -89,9 +88,9 @@ export default function AbasAnimadas({
 
     const item = itens[proximo]
     if (!item) return
-    if (!item.href) aoSelecionar(item.id)
+    if (!navegacao) aoSelecionar(item.id)
 
-    const abas = listaRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')
+    const abas = listaRef.current?.querySelectorAll<HTMLElement>(seletorAbas)
     abas?.[proximo]?.focus()
   }
 
@@ -115,7 +114,7 @@ export default function AbasAnimadas({
       role={navegacao ? 'navigation' : 'tablist'}
       aria-label={ariaLabel}
       style={style}
-      onKeyDown={navegacao ? undefined : aoTeclar}
+      onKeyDown={aoTeclar}
     >
       <span className="lr-tabs-indicator" aria-hidden="true" />
       {itens.map((item) => {

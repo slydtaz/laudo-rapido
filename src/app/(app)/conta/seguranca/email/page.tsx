@@ -1,5 +1,5 @@
-import AccountSecurityExtra from '@/components/AccountSecurityExtra'
+import ContaSeguranca from '@/components/ContaSeguranca'
 
-export default function EmailFactorPage() {
-  return <AccountSecurityExtra screen="email" />
+export default function EmailSegurancaPage() {
+  return <ContaSeguranca screen="email" />
 }

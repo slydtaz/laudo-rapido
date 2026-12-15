@@ -1,5 +1,5 @@
-import LaudosExtras from '@/components/LaudosExtras'
+import ModelosLista from '@/components/ModelosLista'
 
 export default function ModelosPage() {
-  return <LaudosExtras screen="templates" />
+  return <ModelosLista />
 }

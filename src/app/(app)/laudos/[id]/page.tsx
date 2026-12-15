@@ -1,5 +1,10 @@
-import LaudosDesign from '@/components/LaudosDesign'
+import LaudoDetalhe from '@/components/LaudoDetalhe'
 
-export default function LerLaudoPage() {
-  return <LaudosDesign screen="read" />
+export default async function LerLaudoPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  return <LaudoDetalhe id={id} />
 }

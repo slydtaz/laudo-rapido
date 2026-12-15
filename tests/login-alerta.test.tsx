@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('card de alerta do login', () => {
-  it('mostra aviso de acesso restrito para todos', () => {
+  it('mostra aviso de cadastro aberto', () => {
     render(
       createElement(
         ProvedorPreferencias,
@@ -27,14 +27,14 @@ describe('card de alerta do login', () => {
     )
 
     const alerta = screen.getByRole('status')
-    expect(alerta.textContent).toContain('Área em preparação')
+    expect(alerta.textContent).toContain('Cadastro aberto')
     expect(alerta.textContent).toContain(
-      'Acesso restrito ao responsável. Outras contas são bloqueadas automaticamente.',
+      'Crie sua conta gratuita para registrar visitas, gerar laudos em PDF e sincronizar quando tiver internet.',
     )
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
   })
 
-  it('permite revelar a senha e explica que o cadastro é por convite', () => {
+  it('permite revelar a senha e oferece cadastro gratuito e código de convite', () => {
     render(
       createElement(
         ProvedorPreferencias,
@@ -48,7 +48,8 @@ describe('card de alerta do login', () => {
     expect(senha.type).toBe('text')
     expect(screen.getByRole('button', { name: 'Ocultar senha' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/registro')
-    expect(screen.getByText(/cadastro está disponível apenas por convite/i)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Usar código' }).getAttribute('href')).toBe('/convite/codigo')
+    expect(screen.getByText(/cadastro é gratuito/i)).toBeTruthy()
   })
 
   it('envia credenciais para a API e evita um segundo submit enquanto carrega', async () => {

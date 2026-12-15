@@ -10,7 +10,7 @@ export type DocumentoLegal = {
   secoes: SecaoLegal[]
 }
 
-const VIGENCIA = '10/12/2026'
+const VIGENCIA = '14/12/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 const CONTATO = 'macedoartur1250@gmail.com'
 const CONTROLADOR = 'Artur Fernandes Macêdo Vinhas'
@@ -40,8 +40,8 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         paragrafos: [
           'Conta: e-mail, nome, hash da senha, identificador `sub` do Google e verificação de e-mail, usados para autenticar e manter a conta.',
           'Visitas: nome do cliente, tipo, observações e data de captura, usados para registrar a visita e entregar o laudo.',
-          'Mídias: Fotos e assinaturas são enviadas ao Cloudflare R2 e ficam com URL pública.',
-          'Como a URL da mídia é pública, qualquer pessoa que a receba pode visualizar o arquivo; compartilhe o link de entrega apenas com o destinatário pretendido.',
+          'Mídias: fotos e assinaturas são armazenadas em bucket privado no Cloudflare R2 e entregues pelo servidor apenas a quem tem acesso ao laudo ou ao link de entrega.',
+          'O link de entrega `/o/:token` é opaco e deve ser compartilhado apenas com o destinatário pretendido; quem recebe o link consegue visualizar o laudo liberado.',
           'Entrega: token opaco do link `/o/:token`, usado para liberar o laudo ao destinatário sem expor identificadores na URL.',
           'Segurança: chave derivada de IP + e-mail em `tentativas_login`, usada para limitar tentativas e prevenir abuso.',
           'Preferências locais: tema, idioma, movimento, sincronização automática e tamanho de texto, guardados no próprio aparelho.',
@@ -65,7 +65,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Compartilhamento e operadores',
         paragrafos: [
-          'Usamos Google (OAuth) para autenticação, provedor de e-mail por webhook para mensagens de verificação e recuperação, Cloudflare R2 para mídia com URL pública, Vercel para hospedagem e um provedor de Postgres para o banco de dados.',
+          'Usamos Google e GitHub (OAuth) para autenticação, provedor de e-mail por webhook para mensagens de verificação e recuperação, Cloudflare R2 (bucket privado) para mídia, Vercel para hospedagem e um provedor de Postgres para o banco de dados.',
           'Não vendemos dados pessoais e não os compartilhamos para publicidade ou perfilamento.',
         ],
       },
@@ -88,7 +88,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         paragrafos: [
           'Nos termos do art. 18 da LGPD, você pode pedir confirmação da existência de tratamento, acesso, correção, anonimização, bloqueio, exclusão, portabilidade, informação sobre compartilhamento e revisão de decisões automatizadas.',
           `O atendimento é gratuito e segue os prazos legais. Envie sua solicitação para ${CONTATO}. Você também pode apresentar petição à Autoridade Nacional de Proteção de Dados (ANPD) quando julgar necessário.`,
-          'Não há hoje exportação ou exclusão self-service: os pedidos são atendidos manualmente pelo mesmo canal.',
+          `Você pode exportar seus dados e registrar um pedido de exclusão diretamente em Minha conta > Excluir conta. O pedido suspende o acesso à conta e é concluído pela administração conforme os prazos legais; dúvidas podem ser enviadas para ${CONTATO}.`,
         ],
       },
       {
@@ -145,7 +145,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Elegibilidade e acesso',
         paragrafos: [
-          'O acesso é privado e restrito, podendo ser revogado a qualquer momento. Não há cadastro aberto nesta versão.',
+          'O cadastro é gratuito e pode ser feito com e-mail e senha, Google ou GitHub. O acesso pode ser suspenso em caso de uso indevido ou violação destes termos; contas de convite seguem as regras da organização que as criou.',
         ],
       },
       {

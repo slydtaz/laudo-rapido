@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConfiguracoesPage from '@/app/(app)/configuracoes/page'
 import PlanosPage from '@/app/(app)/planos/page'
 import PaginaConta from '@/app/(app)/conta/page'
-import DocumentosLegaisPage from '@/app/(publico)/documentos/page'
+import DocumentosLegaisPage from '@/app/(publico)/documentos/DocumentosLegais'
 import NavegacaoApp from '@/components/NavegacaoApp'
 import FormularioLogin from '@/app/(publico)/login/FormularioLogin'
 import ProvedorPreferencias, { usePreferencias } from '@/components/ProvedorPreferencias'
@@ -107,10 +107,11 @@ describe('links contextuais de privacidade', () => {
     expect(screen.getByRole('link', { name: 'Planos' }).getAttribute('href')).toBe('/planos')
   })
 
-  it('planos mantém o aviso de referência e acrescenta links legais', () => {
+  it('planos bloqueados mostram o aviso de planos em breve e não repetem links legais', () => {
     render(comProvedores(createElement(PlanosPage)))
 
-    expect(screen.getByText('Valores de referência. Nenhuma cobrança é feita nesta versão.')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Planos pagos chegando em breve' })).toBeTruthy()
+    expect(screen.getByText(/nenhuma cobrança é feita/i)).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Termos de Uso' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
   })
@@ -132,7 +133,7 @@ describe('links contextuais de privacidade', () => {
 
     const conta = render(comProvedores(createElement(PaginaConta)))
     expect(await screen.findByRole('heading', { name: 'Privacidade e seus dados' })).toBeTruthy()
-    expect(conta.container.textContent).toContain('Não existe exportação ou exclusão self-service')
+    expect(conta.container.textContent).toContain('Você pode exportar seus dados e registrar um pedido de exclusão')
     expect(conta.container.textContent).toContain('macedoartur1250@gmail.com')
     expect(screen.queryByRole('link', { name: 'Privacidade' })).toBeNull()
     conta.unmount()
@@ -147,7 +148,7 @@ describe('links contextuais de privacidade', () => {
 
 describe('navegação dos documentos legais em uma única página', () => {
   it('alterna privacidade, termos e cookies sem sair da rota e mostra atalhos do app', () => {
-    const { container } = render(comProvedores(createElement(DocumentosLegaisPage)))
+    const { container } = render(comProvedores(createElement(DocumentosLegaisPage, { logado: true })))
     const nav = screen.getByRole('tablist', { name: 'Documentos legais' })
 
     expect(within(nav).getAllByRole('tab')).toHaveLength(3)

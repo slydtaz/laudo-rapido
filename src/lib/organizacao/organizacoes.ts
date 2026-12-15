@@ -1,8 +1,15 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, membrosOrganizacao, sessoes } from '../db/schema'
 import { extrairTokenCookie, hashTokenSessao } from '../auth/session'
+import {
+  empresas,
+  membrosOrganizacao,
+  modelosVisita,
+  sessoes,
+  usuarios,
+  visitas,
+} from '../db/schema'
 import { exigirGestor, type PapelMembro } from './service'
 
 export type OrganizacaoDto = {
@@ -25,6 +32,13 @@ export class OrganizacaoNaoEncontrada extends Error {
   constructor() {
     super('Organização não encontrada para este usuário.')
     this.name = 'OrganizacaoNaoEncontrada'
+  }
+}
+
+export class OrganizacaoSemPermissao extends Error {
+  constructor(message = 'Somente o proprietário pode excluir a organização.') {
+    super(message)
+    this.name = 'OrganizacaoSemPermissao'
   }
 }
 
@@ -148,4 +162,181 @@ export async function atualizarEmailAlertas(
     .where(eq(empresas.id, empresaId))
     .returning({ emailAlertas: empresas.emailAlertas })
   return atualizada?.emailAlertas ?? null
+}
+
+async function outraOrganizacaoAtiva(
+  usuarioId: string,
+  empresaIdAtual: string,
+): Promise<{ id: string; nome: string } | null> {
+  const [outra] = await db
+    .select({ id: empresas.id, nome: empresas.nome })
+    .from(membrosOrganizacao)
+    .innerJoin(empresas, eq(empresas.id, membrosOrganizacao.empresaId))
+    .where(
+      and(
+        eq(membrosOrganizacao.usuarioId, usuarioId),
+        eq(membrosOrganizacao.statusMembro, 'ativo'),
+        ne(membrosOrganizacao.empresaId, empresaIdAtual),
+      ),
+    )
+    .orderBy(asc(membrosOrganizacao.criadoEm))
+    .limit(1)
+  return outra ?? null
+}
+
+/**
+ * Sai da organização atual: remove o vínculo, transfere a sessão para outra
+ * organização ativa do usuário e nunca deixa a organização sem proprietário.
+ */
+export async function sairDaOrganizacao(
+  usuarioId: string,
+  empresaId: string,
+): Promise<{ novaEmpresaId: string; novaEmpresaNome: string }> {
+  const [vinculo] = await db
+    .select({ papel: membrosOrganizacao.papel })
+    .from(membrosOrganizacao)
+    .where(
+      and(
+        eq(membrosOrganizacao.usuarioId, usuarioId),
+        eq(membrosOrganizacao.empresaId, empresaId),
+        eq(membrosOrganizacao.statusMembro, 'ativo'),
+      ),
+    )
+    .limit(1)
+  if (!vinculo) throw new OrganizacaoNaoEncontrada()
+
+  if (vinculo.papel === 'proprietario') {
+    const outrosProprietarios = await db
+      .select({ usuarioId: membrosOrganizacao.usuarioId })
+      .from(membrosOrganizacao)
+      .where(
+        and(
+          eq(membrosOrganizacao.empresaId, empresaId),
+          eq(membrosOrganizacao.papel, 'proprietario'),
+          eq(membrosOrganizacao.statusMembro, 'ativo'),
+          ne(membrosOrganizacao.usuarioId, usuarioId),
+        ),
+      )
+    if (outrosProprietarios.length === 0) {
+      throw new OrganizacaoInvalida(
+        'Você é o último proprietário ativo. Transfira a propriedade ou exclua a organização.',
+      )
+    }
+  }
+
+  const outra = await outraOrganizacaoAtiva(usuarioId, empresaId)
+  if (!outra) {
+    throw new OrganizacaoInvalida(
+      'Você precisa participar de outra organização ativa antes de sair desta.',
+    )
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(membrosOrganizacao)
+      .where(
+        and(
+          eq(membrosOrganizacao.usuarioId, usuarioId),
+          eq(membrosOrganizacao.empresaId, empresaId),
+        ),
+      )
+    await tx
+      .update(usuarios)
+      .set({ empresaId: outra.id })
+      .where(and(eq(usuarios.id, usuarioId), eq(usuarios.empresaId, empresaId)))
+    await tx
+      .update(sessoes)
+      .set({ empresaId: outra.id })
+      .where(and(eq(sessoes.usuarioId, usuarioId), eq(sessoes.empresaId, empresaId)))
+  })
+
+  return { novaEmpresaId: outra.id, novaEmpresaNome: outra.nome }
+}
+
+/**
+ * Exclui a organização atual (somente proprietário, com nome confirmado).
+ * Bloqueia enquanto houver outros membros ativos. Se for a única organização
+ * do proprietário, a conta também é encerrada.
+ */
+export async function excluirOrganizacao(
+  usuarioId: string,
+  empresaId: string,
+  confirmarNome: string,
+): Promise<{ contaEncerrada: boolean; novaEmpresaId: string | null }> {
+  const [empresa] = await db
+    .select({ id: empresas.id, nome: empresas.nome })
+    .from(empresas)
+    .where(eq(empresas.id, empresaId))
+    .limit(1)
+  if (!empresa) throw new OrganizacaoNaoEncontrada()
+
+  const [vinculo] = await db
+    .select({ papel: membrosOrganizacao.papel })
+    .from(membrosOrganizacao)
+    .where(
+      and(
+        eq(membrosOrganizacao.usuarioId, usuarioId),
+        eq(membrosOrganizacao.empresaId, empresaId),
+        eq(membrosOrganizacao.statusMembro, 'ativo'),
+      ),
+    )
+    .limit(1)
+  if (!vinculo || vinculo.papel !== 'proprietario') {
+    throw new OrganizacaoSemPermissao()
+  }
+  if (confirmarNome.trim() !== empresa.nome.trim()) {
+    throw new OrganizacaoInvalida('Digite o nome exato da organização para confirmar.')
+  }
+
+  const outrosMembros = await db
+    .select({ usuarioId: membrosOrganizacao.usuarioId })
+    .from(membrosOrganizacao)
+    .where(
+      and(
+        eq(membrosOrganizacao.empresaId, empresaId),
+        eq(membrosOrganizacao.statusMembro, 'ativo'),
+        ne(membrosOrganizacao.usuarioId, usuarioId),
+      ),
+    )
+  if (outrosMembros.length > 0) {
+    throw new OrganizacaoInvalida(
+      'Remova ou transfira os outros membros ativos antes de excluir a organização.',
+    )
+  }
+
+  const outrosUsuarios = await db
+    .select({ id: usuarios.id })
+    .from(usuarios)
+    .where(and(eq(usuarios.empresaId, empresaId), ne(usuarios.id, usuarioId)))
+  if (outrosUsuarios.length > 0) {
+    throw new OrganizacaoInvalida(
+      'Existem outras contas vinculadas diretamente a esta organização.',
+    )
+  }
+
+  const outra = await outraOrganizacaoAtiva(usuarioId, empresaId)
+
+  await db.transaction(async (tx) => {
+    // Tabelas sem ON DELETE CASCADE em empresas.
+    await tx.delete(visitas).where(eq(visitas.empresaId, empresaId))
+    await tx.delete(modelosVisita).where(eq(modelosVisita.empresaId, empresaId))
+
+    if (outra) {
+      await tx
+        .update(usuarios)
+        .set({ empresaId: outra.id })
+        .where(and(eq(usuarios.id, usuarioId), eq(usuarios.empresaId, empresaId)))
+      await tx
+        .update(sessoes)
+        .set({ empresaId: outra.id })
+        .where(and(eq(sessoes.usuarioId, usuarioId), eq(sessoes.empresaId, empresaId)))
+    } else {
+      await tx.delete(sessoes).where(eq(sessoes.usuarioId, usuarioId))
+      await tx.delete(usuarios).where(eq(usuarios.id, usuarioId))
+    }
+
+    await tx.delete(empresas).where(eq(empresas.id, empresaId))
+  })
+
+  return { contaEncerrada: !outra, novaEmpresaId: outra?.id ?? null }
 }

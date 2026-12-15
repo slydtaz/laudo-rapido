@@ -1,5 +1,5 @@
-import AccountDeletionExtra from '@/components/AccountDeletionExtra'
+import ContaExclusao from '@/components/ContaExclusao'
 
 export default function AccountDeletionReviewPage() {
-  return <AccountDeletionExtra screen="review" />
+  return <ContaExclusao screen="review" />
 }

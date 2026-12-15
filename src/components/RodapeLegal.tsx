@@ -9,7 +9,7 @@ export default function RodapeLegal() {
   const t = useT()
 
   return (
-    <footer className="border-t border-line px-5 py-6 text-center text-xs leading-relaxed text-muted">
+    <footer className="rodape-legal border-t border-line px-5 py-6 text-center text-xs leading-relaxed text-muted">
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         <Link href="/documentos?doc=privacidade" className="link inline-flex min-h-11 items-center">
           {t('legalRodapePrivacidade')}

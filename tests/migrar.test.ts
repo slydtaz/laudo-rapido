@@ -41,6 +41,9 @@ describe('runner de migrações', () => {
       '0018_propostas.sql',
       '0019_saas_planos_anuncios.sql',
       '0020_comentarios_idempotencia.sql',
+      '0021_comentarios_idempotencia_por_visita.sql',
+      '0022_identidades_oauth.sql',
+      '0023_admin_relatos.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)
@@ -64,6 +67,11 @@ describe('runner de migrações', () => {
         'tentativas_login',
         'pastas',
         'comentarios',
+        'admin_eventos',
+        'admin_bloqueios',
+        'admin_revogados',
+        'admin_tentativas',
+        'relatos',
         TABELA_CONTROLE_MIGRACOES,
       ]),
     )

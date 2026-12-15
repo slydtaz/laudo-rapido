@@ -39,6 +39,12 @@ export default function AssinaturaCanvas({ onAssinatura }: AssinaturaCanvasProps
     // Ao montar — inclusive após a remontagem provocada pela troca de `key`
     // quando uma visita é salva — o canvas está em branco. Notifica o pai para
     // que seu estado (`assinatura`) não divirja do estado interno do componente.
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (canvas && ctx) {
+      ctx.fillStyle = '#FFFFFF'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    }
     onAssinaturaRef.current(null)
   }, [])
 
@@ -97,7 +103,8 @@ export default function AssinaturaCanvas({ onAssinatura }: AssinaturaCanvasProps
     if (!canvas || !ctx) {
       return
     }
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
     temTraco.current = false
     setPodeConfirmar(false)
     setCapturada(false)

@@ -1,7 +1,13 @@
 import { and, eq, ne } from 'drizzle-orm'
 
 import { db } from '../db/client'
-import { empresas, membrosOrganizacao, sessoes, usuarios } from '../db/schema'
+import {
+  empresas,
+  identidadesOauth,
+  membrosOrganizacao,
+  sessoes,
+  usuarios,
+} from '../db/schema'
 import { processarAvatar } from '../imagem/avatar'
 import { enviarLink, type ResultadoEnvio } from './email'
 import { hashSenha, verificarSenha } from './password'
@@ -25,6 +31,14 @@ export type ResultadoErro = { ok: false; erro: string }
 /** Contrato único do perfil Google, compartilhado pelo callback e pelo domínio. */
 export type PerfilGoogle = {
   sub: string
+  email: string
+  emailVerificado: boolean
+  nome: string
+}
+
+export type PerfilGithub = {
+  id: string
+  login: string
   email: string
   emailVerificado: boolean
   nome: string
@@ -317,6 +331,123 @@ export async function vincularOuCriarGoogle(perfil: PerfilGoogle): Promise<Resul
     })
     .where(eq(usuarios.id, existente.id))
   return { ok: true, usuarioId: existente.id }
+}
+
+/**
+ * GitHub usa a tabela `identidades_oauth`, mantendo `google_sub` intacto.
+ * Um usuário pode ter Google e GitHub ao mesmo tempo.
+ */
+export async function vincularOuCriarGithub(
+  perfil: PerfilGithub,
+): Promise<ResultadoVinculo> {
+  if (!perfil.emailVerificado) {
+    return {
+      ok: false,
+      codigo: 'EMAIL_NAO_VERIFICADO',
+      erro: 'O GitHub não confirmou este e-mail.',
+    }
+  }
+  const email = normalizarEmail(perfil.email)
+
+  const [identidade] = await db
+    .select({ usuarioId: identidadesOauth.usuarioId })
+    .from(identidadesOauth)
+    .where(
+      and(
+        eq(identidadesOauth.provedor, 'github'),
+        eq(identidadesOauth.sub, perfil.id),
+      ),
+    )
+    .limit(1)
+  if (identidade) {
+    await db
+      .update(identidadesOauth)
+      .set({ login: perfil.login, email })
+      .where(
+        and(
+          eq(identidadesOauth.provedor, 'github'),
+          eq(identidadesOauth.sub, perfil.id),
+        ),
+      )
+    return { ok: true, usuarioId: identidade.usuarioId }
+  }
+
+  const [existente] = await db
+    .select()
+    .from(usuarios)
+    .where(eq(usuarios.email, email))
+    .limit(1)
+
+  if (existente) {
+    if (!existente.emailVerificadoEm) {
+      return {
+        ok: false,
+        codigo: 'CONTA_LOCAL_NAO_VERIFICADA',
+        erro: 'Entre com sua senha, verifique o e-mail e tente novamente.',
+      }
+    }
+    try {
+      await db.transaction(async (tx) => {
+        await tx.insert(identidadesOauth).values({
+          usuarioId: existente.id,
+          provedor: 'github',
+          sub: perfil.id,
+          login: perfil.login,
+          email,
+        })
+        if (!existente.nome) {
+          await tx
+            .update(usuarios)
+            .set({ nome: perfil.nome })
+            .where(eq(usuarios.id, existente.id))
+        }
+      })
+    } catch (erro) {
+      if (eConflitoDeUnicidade(erro)) {
+        return {
+          ok: false,
+          codigo: 'SUB_DIVERGENTE',
+          erro: 'Esta conta já está vinculada a outro perfil do GitHub.',
+        }
+      }
+      throw erro
+    }
+    return { ok: true, usuarioId: existente.id }
+  }
+
+  const usuarioId = await db.transaction(async (tx) => {
+    const [empresa] = await tx
+      .insert(empresas)
+      .values({ nome: 'Minha empresa' })
+      .returning({ id: empresas.id })
+    const [usuario] = await tx
+      .insert(usuarios)
+      .values({
+        empresaId: empresa.id,
+        email,
+        nome: perfil.nome,
+        senhaHash: null,
+        emailVerificadoEm: new Date(),
+        papel: 'proprietario',
+      })
+      .returning({ id: usuarios.id })
+    await tx.insert(membrosOrganizacao).values({
+      empresaId: empresa.id,
+      usuarioId: usuario.id,
+      papel: 'proprietario',
+      prioridade: 'alta',
+      statusMembro: 'ativo',
+    })
+    await tx.insert(identidadesOauth).values({
+      usuarioId: usuario.id,
+      provedor: 'github',
+      sub: perfil.id,
+      login: perfil.login,
+      email,
+    })
+    return usuario.id
+  })
+  return { ok: true, usuarioId }
 }
 
 /** Dados não sensíveis exibidos em `/conta`. */

@@ -2,13 +2,16 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 /**
  * Únicas rotas acessíveis sem sessão: login (senha e Google), recuperação,
- * verificação, health, páginas legais (/privacidade, /termos, /cookies) e as
- * telas de bloqueio. `/registro`, `/planos`, `/o/:token` e todo o resto ficam
- * protegidos por padrão. A allowlist não roda aqui: o Edge só decide se há
- * cookie; a validação real acontece nos layouts e nas rotas.
+ * verificação, a vitrine pública (/apresentacao), health, páginas legais
+ * (/privacidade, /termos, /cookies) e as telas de bloqueio. `/registro`,
+ * `/planos`, `/o/:token` e todo o resto ficam protegidos por padrão. A
+ * allowlist não roda aqui: o Edge só decide se há cookie; a validação real
+ * acontece nos layouts e nas rotas.
  */
 export const ROTAS_PUBLICAS = [
   '/login',
+  '/registro',
+  '/apresentacao',
   '/em-desenvolvimento',
   '/manutencao',
   '/offline',
@@ -21,13 +24,18 @@ export const ROTAS_PUBLICAS = [
   '/api/v1/convites',
   '/api/v1/auth/demo-links',
   '/api/v1/auth/login',
+  '/api/v1/auth/registro',
   '/api/v1/auth/verificar',
   '/api/v1/auth/verificar/reenviar',
   '/api/v1/auth/senha/esqueci',
   '/api/v1/auth/senha/redefinir',
   '/api/v1/auth/google',
   '/api/v1/auth/google/callback',
+  '/api/v1/auth/github',
+  '/api/v1/auth/github/callback',
   '/api/v1/auth/logout',
+  '/api/v1/seguranca',
+  '/documentos',
   '/privacidade',
   '/termos',
   '/cookies',
@@ -36,23 +44,135 @@ export const ROTAS_PUBLICAS = [
 /** Espelha ERRO_SESSAO sem importar módulos de banco para o runtime do Edge. */
 const ERRO_SESSAO_API = { erro: 'Sessão inválida ou expirada.' }
 
+const COOKIES_ADMIN = [
+  'sessao_admin',
+  'admin_pendente',
+  'admin_oauth_google',
+  'admin_oauth_github',
+]
+
+/** Ao sair do painel, o admin esquece os cookies; voltar exige login de novo. */
+function limparCookiesAdmin(req: NextRequest, resposta: NextResponse): NextResponse {
+  // Prefetch do Next (ex.: link "Voltar ao app" ou "Configurações") não é
+  // navegação real: limpar aqui apagaria a sessão/pendência sem o usuário sair.
+  const prefetch =
+    req.headers.get('next-router-prefetch') === '1' ||
+    req.headers.get('purpose') === 'prefetch' ||
+    req.headers.get('sec-purpose') === 'prefetch'
+  if (prefetch) return resposta
+
+  // Só navegação real (documento ou RSC de clique) tira o admin. Polling
+  // (/api/health) e demais fetches em segundo plano não podem apagar a sessão.
+  const modo = req.headers.get('sec-fetch-mode')
+  const rsc = req.headers.get('rsc') === '1'
+  const navegacaoDocumento =
+    modo === 'navigate' ||
+    (modo === null && (req.headers.get('accept') || '').includes('text/html'))
+  if (!navegacaoDocumento && !rsc) return resposta
+
+  if (COOKIES_ADMIN.some((nome) => req.cookies.has(nome))) {
+    for (const nome of COOKIES_ADMIN) resposta.cookies.delete(nome)
+  }
+  return resposta
+}
+
 /**
  * Checagem leve, segura no Edge runtime: apenas a presença do cookie `sessao`.
  * A validação real (lookup + expiração + allowlist) é feita por `exigirAcesso`.
  */
+const PADRAO_SONDA =
+  /(?:^|\/)(?:\.env(?:\.[^/]*)?|\.git|\.aws|\.ssh|secrets?|credentials|wp-admin|phpmyadmin|adminer|docker-compose\.ya?ml|backup|dump|db|sql|postgres|mysql|pgadmin|api\/v1\/(?:db|sql|secrets?|env|debug))(?:\/|$)/i
+
+const MANUTENCAO_ISENTAS = ['/manutencao', '/api/health', '/api/cron', '/admin', '/api/v1/admin']
+
+function manutencaoAtiva(): boolean {
+  const valor = (process.env.MANUTENCAO_ATIVA ?? '').trim().toLowerCase()
+  return valor === '1' || valor === 'true' || valor === 'sim' || valor === 'on'
+}
+
+function rotaIsentaDeManutencao(pathname: string): boolean {
+  return MANUTENCAO_ISENTAS.some(
+    (rota) => pathname === rota || pathname.startsWith(`${rota}/`),
+  )
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
+
+  // Modo manutenção global: usado antes de atualizações/migrações para o site
+  // não quebrar no meio de uma troca. Saúde, cron e admin continuam acessíveis.
+  if (manutencaoAtiva() && !rotaIsentaDeManutencao(pathname)) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { erro: 'Sistema em manutenção. Tente novamente em instantes.' },
+        {
+          status: 503,
+          headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' },
+        },
+      )
+    }
+    const url = req.nextUrl.clone()
+    url.pathname = '/manutencao'
+    url.search = ''
+    const resposta = NextResponse.redirect(url, 307)
+    resposta.headers.set('Retry-After', '300')
+    resposta.headers.set('Cache-Control', 'no-store')
+    return resposta
+  }
+
+  // Sondagem de secrets/DB (ex.: /.env, /.git, /phpmyadmin) é registrada e
+  // devolve 404; não redireciona para login nem revela nada.
+  if (!pathname.startsWith('/api/v1/seguranca/') && PADRAO_SONDA.test(pathname)) {
+    const destino = req.nextUrl.clone()
+    destino.pathname = '/api/v1/seguranca/sonda'
+    destino.search = `?rota=${encodeURIComponent(pathname)}`
+    return NextResponse.rewrite(destino)
+  }
+
+  // O login do admin e os callbacks OAuth são públicos; o resto do admin exige
+  // o cookie próprio `sessao_admin` (a validação real fica no servidor).
+  const adminLoginPublico =
+    pathname === '/admin/login' ||
+    pathname.startsWith('/admin/login/') ||
+    pathname.startsWith('/api/v1/admin/auth/')
+  if (adminLoginPublico) return NextResponse.next()
+
+  const adminProtegido =
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname.startsWith('/api/v1/admin/')
+  if (adminProtegido) {
+    if (req.cookies.has('sessao_admin')) return NextResponse.next()
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { erro: 'Sessão admin inválida ou expirada.' },
+        { status: 401 },
+      )
+    }
+    // O guard da página devolve 404; não redirecionar para revelar a entrada.
+    return NextResponse.next()
+  }
 
   const publica = ROTAS_PUBLICAS.some(
     (rota) => pathname === rota || pathname.startsWith(`${rota}/`),
   )
   if (publica || req.cookies.has('sessao')) {
-    return NextResponse.next()
+    return limparCookiesAdmin(req, NextResponse.next())
+  }
+
+  // Visitante sem sessão na raiz: a vitrine pública responde no mesmo
+  // endereço. É um rewrite interno, então a URL digitada continua "/" e o
+  // histórico do navegador não ganha uma entrada de redirecionamento.
+  if (pathname === '/') {
+    const url = req.nextUrl.clone()
+    url.pathname = '/apresentacao'
+    url.search = ''
+    return limparCookiesAdmin(req, NextResponse.rewrite(url))
   }
 
   // API não deve ser redirecionada para uma página: o cliente espera JSON.
   if (pathname.startsWith('/api/')) {
-    return NextResponse.json(ERRO_SESSAO_API, { status: 401 })
+    return limparCookiesAdmin(req, NextResponse.json(ERRO_SESSAO_API, { status: 401 }))
   }
 
   // Visitantes sem sessão começam pelo login. A tela de desenvolvimento
@@ -60,7 +180,7 @@ export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone()
   url.pathname = '/login'
   url.search = ''
-  return NextResponse.redirect(url)
+  return limparCookiesAdmin(req, NextResponse.redirect(url))
 }
 
 export const config = {

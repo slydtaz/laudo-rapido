@@ -17,8 +17,11 @@ export default function StatusBanco() {
   const t = useT()
   const [estado, setEstado] = useState<Estado>('verificando')
   const [mensagem, setMensagem] = useState('')
+  const [fechado, setFechado] = useState(false)
+  const [aviso, setAviso] = useState(false)
   const estadoRef = useRef<Estado>('verificando')
   const sincronizandoRef = useRef(false)
+  const autoTentarRef = useRef(true)
 
   useEffect(() => {
     estadoRef.current = estado
@@ -57,6 +60,7 @@ export default function StatusBanco() {
   }, [t])
 
   const verificar = useCallback(async () => {
+    if (!autoTentarRef.current) return
     try {
       const resposta = await fetch('/api/health', { cache: 'no-store' })
       const corpo = (await resposta.json().catch(() => ({}))) as { db?: string }
@@ -78,7 +82,7 @@ export default function StatusBanco() {
     void verificar()
     const intervalo = window.setInterval(() => {
       void verificar()
-    }, 15000)
+    }, 30000)
     const aoVoltar = () => void verificar()
     window.addEventListener('online', aoVoltar)
     return () => {
@@ -90,6 +94,36 @@ export default function StatusBanco() {
   if (estado === 'online' || estado === 'verificando') return null
 
   const offline = estado === 'offline'
+
+  if (offline && fechado && aviso) {
+    return (
+      <aside className="db-banner is-aviso" role="alert" aria-live="assertive">
+        <span className="db-banner-icone">
+          <Icon name="refresh-cw" size={18} />
+        </span>
+        <div className="db-banner-copia">
+          <strong>{t('dbOfflineAutoTitulo')}</strong>
+          <small>{t('dbOfflineAutoTexto')}</small>
+        </div>
+        <div className="db-banner-acoes">
+          <button type="button" onClick={() => setAviso(false)}>
+            {t('dbOfflineIgnorar')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              autoTentarRef.current = false
+              setAviso(false)
+            }}
+          >
+            {t('dbOfflineCancelar')}
+          </button>
+        </div>
+      </aside>
+    )
+  }
+
+  if (fechado && offline) return null
 
   return (
     <aside
@@ -117,6 +151,17 @@ export default function StatusBanco() {
       ) : estado === 'sincronizando' ? (
         <Icon name="loader-circle" size={16} className="auth-loading-icon" />
       ) : null}
+      <button
+        type="button"
+        className="db-banner-fechar"
+        aria-label={t('dbOfflineFechar')}
+        onClick={() => {
+          setFechado(true)
+          if (offline) setAviso(true)
+        }}
+      >
+        <Icon name="x" size={16} />
+      </button>
     </aside>
   )
 }

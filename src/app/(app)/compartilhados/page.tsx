@@ -1,5 +1,5 @@
-import LaudosExtras from '@/components/LaudosExtras'
+import CompartilhadosLista from '@/components/CompartilhadosLista'
 
 export default function CompartilhadosPage() {
-  return <LaudosExtras screen="inbox" />
+  return <CompartilhadosLista />
 }

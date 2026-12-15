@@ -14,3 +14,10 @@ npm-debug.log*
 drizzle/
 .vercel
 .env*
+
+# Store local do painel admin (auditoria/bloqueios)
+.data/
+
+# Pedidos e saídas geradas por agentes
+.opencode-requests/
+graphify-out/
