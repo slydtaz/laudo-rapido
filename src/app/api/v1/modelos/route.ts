@@ -1,14 +1,18 @@
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { modelosVisita } from '@/lib/db/schema'
+import { MODELOS_PRONTOS } from '@/lib/modelos/prontos'
+import { normalizarCamposModelo } from '@/lib/modelos/tipos'
 import { papelDoUsuario } from '@/lib/organizacao/service'
 
 const criarModeloSchema = z.object({
   nome: z.string().trim().min(1).max(120),
-  campos: z.array(z.record(z.string(), z.unknown())).max(50),
+  descricao: z.string().trim().max(300).optional(),
+  categoria: z.string().trim().min(1).max(60).optional(),
+  campos: z.array(z.record(z.string(), z.unknown())).max(80),
 })
 
 export async function GET(req: Request) {
@@ -20,7 +24,8 @@ export async function GET(req: Request) {
     .select()
     .from(modelosVisita)
     .where(eq(modelosVisita.empresaId, acesso.empresaId))
-  return Response.json({ modelos })
+    .orderBy(desc(modelosVisita.criadoEm))
+  return Response.json({ modelos, prontos: MODELOS_PRONTOS })
 }
 
 export async function POST(req: Request) {
@@ -54,7 +59,10 @@ export async function POST(req: Request) {
     .values({
       empresaId: acesso.empresaId,
       nome: dados.data.nome,
-      campos: dados.data.campos,
+      descricao: dados.data.descricao || null,
+      categoria: dados.data.categoria || 'Personalizado',
+      campos: normalizarCamposModelo(dados.data.campos),
+      criadoPor: acesso.usuarioId,
     })
     .returning()
 

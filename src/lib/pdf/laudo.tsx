@@ -10,6 +10,7 @@ import {
 import { createElement as h } from 'react'
 
 import type { Assinatura, Foto, Visita } from '../db/schema'
+import { ehCampoExtraLaudo, type CampoExtraLaudo } from '../modelos/tipos'
 
 /**
  * O tsconfig usa `jsx: preserve` para o Next; o Vitest não transforma JSX
@@ -74,14 +75,26 @@ function nomeEmpresa(visita: Laudo): string {
   if (typeof nomePrestador === 'string' && nomePrestador.trim()) {
     return nomePrestador
   }
-  const candidato = dados.empresa
+  const candidato = (dados as Record<string, unknown>).empresa
   return typeof candidato === 'string' && candidato.trim() ? candidato : 'LaudoRápido'
 }
 
 function dadosDoCliente(dados: Record<string, unknown>): [string, string][] {
   return Object.entries(dados)
-    .filter(([chave]) => chave !== 'observacoes' && chave !== 'empresa')
+    .filter(([chave]) => chave !== 'observacoes' && chave !== 'empresa' && chave !== 'camposExtras')
     .map(([chave, valor]) => [chave, texto(valor)])
+}
+
+function extrasDoLaudo(dados: Record<string, unknown>): CampoExtraLaudo[] {
+  const bruto = dados.camposExtras
+  return Array.isArray(bruto) ? bruto.filter(ehCampoExtraLaudo) : []
+}
+
+function valorExtraTexto(campo: CampoExtraLaudo): string {
+  if (campo.valor === null || campo.valor === undefined) return '—'
+  if (typeof campo.valor === 'boolean') return campo.valor ? 'Sim' : 'Não'
+  if (typeof campo.valor === 'string') return campo.valor.trim() || '—'
+  return String(campo.valor)
 }
 
 function formatarData(data: Date): string {
@@ -94,6 +107,7 @@ function formatarData(data: Date): string {
 function Relatorio({ visita }: { visita: Laudo }) {
   const fotos = visita.fotos ?? []
   const assinatura = visita.assinatura ?? null
+  const extras = extrasDoLaudo(visita.dados)
 
   return h(
     Document,
@@ -115,6 +129,20 @@ function Relatorio({ visita }: { visita: Laudo }) {
           h(Text, { style: estilos.rotulo }, chave),
           h(Text, { style: estilos.valor }, valor),
         ),
+      ),
+      ...extras.map((campo, indice) =>
+        campo.tipo === 'secao'
+          ? h(
+              Text,
+              { key: `extra-secao-${indice}`, style: estilos.secao },
+              campo.rotulo,
+            )
+          : h(
+              View,
+              { key: `extra-${indice}`, style: estilos.linha },
+              h(Text, { style: estilos.rotulo }, campo.rotulo),
+              h(Text, { style: estilos.valor }, valorExtraTexto(campo)),
+            ),
       ),
       h(
         View,

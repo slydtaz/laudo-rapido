@@ -45,6 +45,7 @@ export type DadosVisitaEditavel = {
   cliente: string
   tipo: string
   observacoes: string
+  camposExtras?: import('../modelos/tipos').CampoExtraLaudo[]
 }
 
 /**

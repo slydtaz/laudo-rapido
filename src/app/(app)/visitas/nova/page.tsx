@@ -7,6 +7,11 @@ import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } fr
 import AssinaturaCanvas from '@/components/AssinaturaCanvas'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
+import {
+  montarCamposExtras,
+  normalizarCamposModelo,
+  type CampoModelo,
+} from '@/lib/modelos/tipos'
 import { reduzirFoto } from '@/lib/offline/fotos'
 import { excedeLimite, TAMANHO_MAXIMO_MIDIA } from '@/lib/offline/imagem'
 import {
@@ -18,7 +23,7 @@ import {
 import { proximoRascunho, rascunhoVazio, type RascunhoVisita } from '@/lib/offline/rascunho'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-type Modelo = { id: string; nome: string }
+type Modelo = { id: string; nome: string; campos: CampoModelo[] }
 type FotoSelecionada = RascunhoVisita['fotos'][number]
 type Entrega = Awaited<ReturnType<typeof entregasSalvas>>[number]
 type ResultadoSync = Awaited<ReturnType<typeof sincronizarFila>>
@@ -38,7 +43,9 @@ export default function NovaVisitaPage() {
   const [entregas, setEntregas] = useState<Entrega[]>([])
   const [resultado, setResultado] = useState<ResultadoSync | null>(null)
 
-  const { cliente, tipo, observacoes, modeloId, fotos, assinatura, assinaturaChave } = rascunho
+  const { cliente, tipo, observacoes, modeloId, valoresCampos, fotos, assinatura, assinaturaChave } = rascunho
+  const modeloSelecionado = modelos.find((modelo) => modelo.id === modeloId)
+  const camposModelo = modeloSelecionado?.campos ?? []
 
   const atualizarEstado = useCallback(async (tenant: string) => {
     setPendentes(await pendenciasRestantes(tenant))
@@ -51,8 +58,17 @@ export default function NovaVisitaPage() {
       if (!resposta.ok) {
         return
       }
-      const corpo = (await resposta.json()) as { modelos: Modelo[] }
-      setModelos(corpo.modelos)
+      const corpo = (await resposta.json()) as {
+        modelos?: Array<{ id: string; nome: string; campos?: unknown }>
+      }
+      const lista = Array.isArray(corpo.modelos) ? corpo.modelos : []
+      setModelos(
+        lista.map((modelo) => ({
+          id: modelo.id,
+          nome: modelo.nome,
+          campos: normalizarCamposModelo(modelo.campos),
+        })),
+      )
     } catch {
       // Modelos são opcionais: o técnico pode digitar o tipo manualmente.
     }
@@ -188,6 +204,14 @@ export default function NovaVisitaPage() {
       setErro(t('visitaErroTipo'))
       return
     }
+    for (const campo of camposModelo) {
+      if (campo.tipo === 'secao' || campo.tipo === 'Anexo' || campo.tipo === 'Assinatura') continue
+      if (campo.obrigatorio && !(valoresCampos[String(campo.id)] ?? '').trim()) {
+        setErro(`Preencha o campo obrigatório: ${campo.rotulo}`)
+        return
+      }
+    }
+    const camposExtras = montarCamposExtras(camposModelo, valoresCampos)
     const tamanhos = [...fotos.map((foto) => foto.blob.size), ...(assinatura ? [assinatura.size] : [])]
     if (excedeLimite(tamanhos)) {
       setErro(t('visitaErroTamanho', { limite: LIMITE_MB }))
@@ -218,6 +242,7 @@ export default function NovaVisitaPage() {
               cliente: cliente.trim(),
               tipo: tipoFinal,
               observacoes,
+              ...(camposExtras.length > 0 ? { camposExtras } : {}),
             },
             capturadoEm: new Date(),
             fotos: fotos.map(({ blob, capturadoEm }) => ({ blob, capturadoEm })),
@@ -323,7 +348,20 @@ export default function NovaVisitaPage() {
               <select
                 id="modelo"
                 value={modeloId}
-                onChange={(event) => setRascunho((atual) => ({ ...atual, modeloId: event.target.value }))}
+                onChange={(event) => {
+                  const novoModelo = modelos.find((modelo) => modelo.id === event.target.value)
+                  const valoresIniciais: Record<string, string> = {}
+                  for (const campo of novoModelo?.campos ?? []) {
+                    if (campo.tipo !== 'secao' && campo.valorPadrao) {
+                      valoresIniciais[String(campo.id)] = campo.valorPadrao
+                    }
+                  }
+                  setRascunho((atual) => ({
+                    ...atual,
+                    modeloId: event.target.value,
+                    valoresCampos: valoresIniciais,
+                  }))
+                }}
                 className="select"
               >
                 <option value="">{t('visitaSemModelo')}</option>
@@ -335,6 +373,186 @@ export default function NovaVisitaPage() {
               </select>
               <p className="new-visit-field-hint">{t('visitaModeloDica')}</p>
             </div>
+
+            {camposModelo.map((campo) => {
+              if (campo.tipo === 'secao') {
+                return (
+                  <div key={`secao-${campo.id}`} className="new-visit-field new-visit-field-wide">
+                    <h3 className="new-visit-section-kicker">{campo.rotulo}</h3>
+                  </div>
+                )
+              }
+              if (campo.tipo === 'Anexo' || campo.tipo === 'Assinatura') return null
+              const chave = String(campo.id)
+              const idCampo = `campo-modelo-${campo.id}`
+              const valor = valoresCampos[chave] ?? ''
+              const atualizar = (novo: string) =>
+                setRascunho((atual) => ({
+                  ...atual,
+                  valoresCampos: { ...atual.valoresCampos, [chave]: novo },
+                }))
+              const largo =
+                campo.largura === 'inteira' ||
+                (campo.largura !== 'meia' &&
+                  (campo.tipo === 'Texto longo' ||
+                    campo.tipo === 'Múltipla escolha' ||
+                    campo.tipo === 'Coordenadas'))
+              const opcoes = campo.opcoes ?? []
+              const rotulo = (
+                <>
+                  {campo.rotulo}
+                  {campo.obrigatorio && <span aria-hidden="true"> *</span>}
+                </>
+              )
+              const comum = {
+                value: valor,
+                required: campo.obrigatorio,
+                placeholder: campo.placeholder,
+                className: 'input',
+              }
+              const numeroStep =
+                campo.tipo === 'Moeda (R$)' ? '0.01' : campo.tipo === 'Percentual' ? '0.1' : 'any'
+
+              if (campo.tipo === 'Múltipla escolha') {
+                const selecionadas = new Set(valor.split(';').map((item) => item.trim()).filter(Boolean))
+                const alternar = (opcao: string, marcado: boolean) => {
+                  const proximas = new Set(selecionadas)
+                  if (marcado) proximas.add(opcao)
+                  else proximas.delete(opcao)
+                  atualizar(Array.from(proximas).join('; '))
+                }
+                return (
+                  <fieldset key={chave} className="new-visit-field new-visit-field-wide">
+                    <legend className="label">{rotulo}</legend>
+                    <div className="product-actions">
+                      {opcoes.map((opcao) => (
+                        <label key={opcao} className="product-builder-required">
+                          <input
+                            type="checkbox"
+                            checked={selecionadas.has(opcao)}
+                            onChange={(event) => alternar(opcao, event.target.checked)}
+                          />{' '}
+                          {opcao}
+                        </label>
+                      ))}
+                    </div>
+                    {campo.dica && <p className="new-visit-field-hint">{campo.dica}</p>}
+                  </fieldset>
+                )
+              }
+
+              return (
+                <div
+                  key={chave}
+                  className={`new-visit-field${largo ? ' new-visit-field-wide' : ''}`}
+                >
+                  <label htmlFor={idCampo} className="label">
+                    {rotulo}
+                  </label>
+                  {campo.tipo === 'Texto longo' ? (
+                    <textarea
+                      id={idCampo}
+                      value={valor}
+                      onChange={(event) => atualizar(event.target.value)}
+                      required={campo.obrigatorio}
+                      rows={3}
+                      minLength={campo.minCaracteres}
+                      maxLength={campo.maxCaracteres ?? 5000}
+                      placeholder={campo.placeholder}
+                      className="textarea"
+                    />
+                  ) : campo.tipo === 'Seleção' ? (
+                    <select
+                      id={idCampo}
+                      value={valor}
+                      onChange={(event) => atualizar(event.target.value)}
+                      required={campo.obrigatorio}
+                      className="select"
+                    >
+                      <option value="">Selecione…</option>
+                      {opcoes.map((opcao) => (
+                        <option key={opcao} value={opcao}>
+                          {opcao}
+                        </option>
+                      ))}
+                    </select>
+                  ) : campo.tipo === 'Sim / não' ? (
+                    <select
+                      id={idCampo}
+                      value={valor}
+                      onChange={(event) => atualizar(event.target.value)}
+                      required={campo.obrigatorio}
+                      className="select"
+                    >
+                      <option value="">Selecione…</option>
+                      <option value="Sim">Sim</option>
+                      <option value="Não">Não</option>
+                    </select>
+                  ) : campo.tipo === 'Escala 0-10' ? (
+                    <select
+                      id={idCampo}
+                      value={valor}
+                      onChange={(event) => atualizar(event.target.value)}
+                      required={campo.obrigatorio}
+                      className="select"
+                    >
+                      <option value="">Selecione…</option>
+                      {Array.from({ length: 11 }, (_, numero) => String(numero)).map((numero) => (
+                        <option key={numero} value={numero}>
+                          {numero}
+                        </option>
+                      ))}
+                    </select>
+                  ) : campo.tipo === 'Número' ||
+                    campo.tipo === 'Moeda (R$)' ||
+                    campo.tipo === 'Percentual' ? (
+                    <div className="auth-password-control">
+                      <input
+                        id={idCampo}
+                        type="number"
+                        step={numeroStep}
+                        min={campo.minimo}
+                        max={campo.maximo}
+                        {...comum}
+                        placeholder={
+                          campo.placeholder ??
+                          (campo.tipo === 'Moeda (R$)' ? '0,00' : campo.tipo === 'Percentual' ? '0' : undefined)
+                        }
+                        onChange={(event) => atualizar(event.target.value)}
+                      />
+                      {campo.unidade && <span className="label">{campo.unidade}</span>}
+                    </div>
+                  ) : (
+                    <input
+                      id={idCampo}
+                      {...comum}
+                      type={
+                        campo.tipo === 'Data'
+                          ? 'date'
+                          : campo.tipo === 'Hora'
+                            ? 'time'
+                            : campo.tipo === 'Data e hora'
+                              ? 'datetime-local'
+                              : campo.tipo === 'E-mail'
+                                ? 'email'
+                                : campo.tipo === 'Telefone'
+                                  ? 'tel'
+                                  : 'text'
+                      }
+                      inputMode={
+                        campo.tipo === 'CPF/CNPJ' || campo.tipo === 'Telefone'
+                          ? 'numeric'
+                          : undefined
+                      }
+                      minLength={campo.minCaracteres}
+                      maxLength={campo.maxCaracteres}
+                      onChange={(event) => atualizar(event.target.value)}
+                    />
+                  )}
+                  {campo.dica && <p className="new-visit-field-hint">{campo.dica}</p>}
+                </div>
+              )
+            })}
 
             <div className="new-visit-field new-visit-field-wide">
               <label htmlFor="observacoes" className="label">
@@ -491,7 +709,15 @@ export default function NovaVisitaPage() {
               <span>{t('visitaCliente')}</span>
               <strong>{cliente.trim() || '—'}</strong>
               <span>{t('visitaTipo')}</span>
-              <strong>{tipo.trim() || modelos.find((modelo) => modelo.id === modeloId)?.nome || '—'}</strong>
+              <strong>{tipo.trim() || modeloSelecionado?.nome || '-'}</strong>
+              {camposModelo
+                .filter((campo) => campo.tipo !== 'secao' && campo.tipo !== 'Anexo' && campo.tipo !== 'Assinatura')
+                .map((campo) => (
+                  <div key={campo.id} style={{ display: 'contents' }}>
+                    <span>{campo.rotulo}</span>
+                    <strong>{valoresCampos[String(campo.id)]?.trim() || '-'}</strong>
+                  </div>
+                ))}
               <span>{t('visitaObservacoes')}</span>
               <p>{observacoes.trim() || '—'}</p>
             </div>

@@ -5,13 +5,32 @@ import { useCallback, useEffect, useState } from 'react'
 
 import Icon from '@/components/Icon'
 
+type CampoExtra = {
+  id: number
+  rotulo: string
+  tipo: string
+  valor: string | number | boolean | null
+}
+
 type VisitaDetalhe = {
   id: string
   status: string
   token: string | null
-  dados: { cliente?: string; tipo?: string; observacoes?: string }
+  dados: {
+    cliente?: string
+    tipo?: string
+    observacoes?: string
+    camposExtras?: CampoExtra[]
+  }
   capturadoEm: string
   criadoEm: string | null
+}
+
+function formatarValorExtra(campo: CampoExtra): string {
+  if (campo.valor === null || campo.valor === undefined) return '—'
+  if (typeof campo.valor === 'boolean') return campo.valor ? 'Sim' : 'Não'
+  if (typeof campo.valor === 'string') return campo.valor.trim() || '—'
+  return String(campo.valor)
 }
 
 type RespostaVisita = {
@@ -93,6 +112,7 @@ export default function LaudoDetalhe({ id }: { id: string }) {
   const cliente = visita.dados.cliente?.trim() || 'Sem cliente informado'
   const tipo = visita.dados.tipo?.trim() || 'Visita'
   const status = STATUS_ROTULO[visita.status] ?? visita.status
+  const camposExtras = Array.isArray(visita.dados.camposExtras) ? visita.dados.camposExtras : []
 
   return (
     <main className="product-page">
@@ -130,6 +150,22 @@ export default function LaudoDetalhe({ id }: { id: string }) {
             <p><strong>Data do registro:</strong> {formatarDataHora(visita.capturadoEm)}</p>
             <p><strong>Status:</strong> {status}</p>
           </section>
+          {camposExtras.length > 0 && (
+            <section className="product-reader-section">
+              <h2>Informações do modelo</h2>
+              {camposExtras.map((campo, indice) =>
+                campo.tipo === 'secao' ? (
+                  <h3 key={`secao-${indice}`} style={{ marginTop: 14, marginBottom: 4 }}>
+                    {campo.rotulo}
+                  </h3>
+                ) : (
+                  <p key={`campo-${indice}`}>
+                    <strong>{campo.rotulo}:</strong> {formatarValorExtra(campo)}
+                  </p>
+                ),
+              )}
+            </section>
+          )}
           <section className="product-reader-section">
             <h2>Observações</h2>
             <p style={{ whiteSpace: 'pre-wrap' }}>

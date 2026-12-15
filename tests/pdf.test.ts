@@ -57,6 +57,25 @@ describe('PDF', () => {
     expect(bytes.byteLength).toBeLessThan(2_000_000)
   })
 
+  it('inclui os campos extras do modelo no PDF', async () => {
+    const bytes = await gerarPdf({
+      ...visitaFake,
+      dados: {
+        ...visitaFake.dados,
+        camposExtras: [
+          { id: 1, rotulo: 'SecaoClinica', tipo: 'secao', valor: null },
+          { id: 2, rotulo: 'RegistroCRM', tipo: 'Texto curto', valor: 'CRMSP' },
+          { id: 3, rotulo: 'Aptidao', tipo: 'Sim / não', valor: true },
+        ],
+      },
+    })
+    const texto = textoDesenhado(bytes)
+    expect(texto).toContain('SecaoClinica')
+    expect(texto).toContain('RegistroCRM')
+    expect(texto).toContain('CRMSP')
+    expect(texto).toContain('Aptidao')
+  })
+
   it('identifica o prestador no cabeçalho quando o nome é informado', async () => {
     const comPrestador = await gerarPdf({ ...visitaFake, nomePrestador: 'Oficina Central' })
     const semPrestador = await gerarPdf(visitaFake)

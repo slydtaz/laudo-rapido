@@ -26,6 +26,7 @@ const LIBERADAS = [
   '/redefinir-senha',
   '/verificar-email',
   '/convite',
+  '/m',
   '/api/health',
   '/api/cron',
   '/api/v1/convites',

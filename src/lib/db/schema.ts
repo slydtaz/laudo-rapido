@@ -12,6 +12,14 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import type { Configuracao } from '../configuracao/modelo'
+import type { CampoExtraLaudo } from '../modelos/tipos'
+
+export type DadosVisitaPersistida = {
+  cliente: string
+  tipo: string
+  observacoes: string
+  camposExtras?: CampoExtraLaudo[]
+}
 
 export const statusVisita = pgEnum('status_visita', [
   'rascunho',
@@ -114,7 +122,13 @@ export const modelosVisita = pgTable('modelos_visita', {
     .notNull()
     .references(() => empresas.id),
   nome: text('nome').notNull(),
+  descricao: text('descricao'),
+  categoria: text('categoria').notNull().default('Personalizado'),
   campos: jsonb('campos').$type<Record<string, unknown>[]>().notNull(),
+  tokenCompartilhamento: text('token_compartilhamento').unique(),
+  criadoPor: uuid('criado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
 })
 
 export const visitas = pgTable(
@@ -127,7 +141,7 @@ export const visitas = pgTable(
     modeloId: uuid('modelo_id').references(() => modelosVisita.id),
     clientId: uuid('client_id').notNull(),
     status: statusVisita('status').notNull().default('rascunho'),
-    dados: jsonb('dados').$type<Record<string, unknown>>().notNull(),
+    dados: jsonb('dados').$type<DadosVisitaPersistida>().notNull(),
     token: text('token').unique(),
     pastaId: uuid('pasta_id').references(() => pastas.id, { onDelete: 'set null' }),
     escopo: text('escopo').notNull().default('pessoal'),
@@ -155,9 +169,7 @@ export const visitasHistorico = pgTable('visitas_historico', {
     .notNull()
     .references(() => visitas.id, { onDelete: 'cascade' }),
   autorId: uuid('autor_id').references(() => usuarios.id, { onDelete: 'set null' }),
-  dados: jsonb('dados')
-    .$type<{ cliente: string; tipo: string; observacoes: string }>()
-    .notNull(),
+  dados: jsonb('dados').$type<DadosVisitaPersistida>().notNull(),
   status: statusVisita('status').notNull(),
   pastaId: uuid('pasta_id').references(() => pastas.id, { onDelete: 'set null' }),
   criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),

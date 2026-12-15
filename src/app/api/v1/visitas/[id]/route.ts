@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { assinaturas, fotos } from '@/lib/db/schema'
+import { dadosVisitaSchema } from '@/lib/visita/dto'
 import { moverVisitaParaPasta, PastaNaoEncontrada, SemPermissaoPasta } from '@/lib/pastas/service'
 import { visitaComAcesso } from '@/lib/visita/acesso'
 import { visitaDto } from '@/lib/visita/dto'
@@ -13,18 +14,10 @@ import {
   VisitaNaoEncontrada,
 } from '@/lib/visita/service'
 
-const dadosSchema = z
-  .object({
-    cliente: z.string().trim().min(1).max(200),
-    tipo: z.string().trim().min(1).max(100),
-    observacoes: z.string().max(2000),
-  })
-  .strict()
-
 const atualizarVisitaSchema = z
   .object({
     pastaId: z.uuid().nullable().optional(),
-    dados: dadosSchema.optional(),
+    dados: dadosVisitaSchema.optional(),
   })
   .strict()
   .refine((dados) => dados.pastaId !== undefined || dados.dados !== undefined, {

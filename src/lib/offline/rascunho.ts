@@ -8,6 +8,8 @@ export type RascunhoVisita = {
   tipo: string
   observacoes: string
   modeloId: string
+  /** Valores dos campos do modelo selecionado, indexados pelo id do campo. */
+  valoresCampos: Record<string, string>
   fotos: { blob: Blob; capturadoEm: Date; nome: string }[]
   assinatura: Blob | null
   assinaturaChave: number
@@ -20,6 +22,7 @@ export function rascunhoVazio(assinaturaChave = 0): RascunhoVisita {
     tipo: '',
     observacoes: '',
     modeloId: '',
+    valoresCampos: {},
     fotos: [],
     assinatura: null,
     assinaturaChave,

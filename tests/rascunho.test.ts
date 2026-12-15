@@ -9,6 +9,7 @@ describe('reset do rascunho de captura', () => {
       tipo: '',
       observacoes: '',
       modeloId: '',
+      valoresCampos: {},
       fotos: [],
       assinatura: null,
       assinaturaChave: 0,

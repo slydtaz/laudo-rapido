@@ -1,6 +1,25 @@
 import { z } from 'zod'
 
 import type { Visita } from '../db/schema'
+import { TIPOS_CAMPO_MODELO } from '../modelos/tipos'
+
+export const campoExtraLaudoSchema = z
+  .object({
+    id: z.number().int().min(0),
+    rotulo: z.string().trim().min(1).max(160),
+    tipo: z.enum(TIPOS_CAMPO_MODELO),
+    valor: z.union([z.string().max(5000), z.number().finite(), z.boolean(), z.null()]),
+  })
+  .strict()
+
+export const dadosVisitaSchema = z
+  .object({
+    cliente: z.string().min(1).max(200),
+    tipo: z.string().min(1).max(120),
+    observacoes: z.string().max(2000),
+    camposExtras: z.array(campoExtraLaudoSchema).max(100).optional(),
+  })
+  .strict()
 
 /**
  * Contrato de entrada compartilhado pelas rotas de visita e sincronização.
@@ -12,13 +31,7 @@ export const criarVisitaSchema = z
     modeloId: z.uuid().optional(),
     // `strict()` também aqui: um `assinatura` dentro de dados não é campo
     // da visita e deve ser rejeitado, não silenciosamente descartado.
-    dados: z
-      .object({
-        cliente: z.string().min(1),
-        tipo: z.string().min(1),
-        observacoes: z.string().max(2000),
-      })
-      .strict(),
+    dados: dadosVisitaSchema,
     // Aceita tanto um Date (serviço) quanto uma string ISO (corpo JSON da rota).
     capturadoEm: z.coerce.date(),
   })
