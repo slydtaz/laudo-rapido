@@ -125,7 +125,9 @@ describe('homepage pública do LaudoRápido', () => {
 
     expect(screen.getAllByText('/ mês')).toHaveLength(2)
     expect(
-      screen.getByText('Valores de referência. Nenhuma cobrança é feita nesta versão.'),
+      screen.getByText(
+        'Apenas o plano Gratuito está disponível por enquanto. Estamos trabalhando nos planos pagos — volte em breve.',
+      ),
     ).toBeTruthy()
   })
 

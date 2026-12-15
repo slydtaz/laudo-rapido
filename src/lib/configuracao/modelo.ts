@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { ptBR, type ChaveTexto } from '../i18n/dicionario'
+import { ptBR, type ChaveTexto } from '../i18n/textos/ptbr'
 
 export type PlanoConfig = {
   id: 'planoGratuito' | 'planoPro' | 'planoEquipe' | 'planoEmpresas'

@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import Icon, { type IconName } from '@/components/Icon'
 import MarcaLaudo from '@/components/MarcaLaudo'
-import { ptBR } from '@/lib/i18n/dicionario'
+import { ptBR } from '@/lib/i18n/textos/ptbr'
 import { CATALOGO_PLANOS } from '@/lib/saas/planos'
 
 type Item = {
@@ -385,7 +385,7 @@ export default function HomeApresentativa() {
               <span aria-hidden="true">
                 <Icon name="info" size={17} />
               </span>
-              <span>Valores de referência. Nenhuma cobrança é feita nesta versão.</span>
+              <span>Apenas o plano Gratuito está disponível por enquanto. Estamos trabalhando nos planos pagos — volte em breve.</span>
             </p>
 
             <div className="lp-plans">

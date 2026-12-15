@@ -387,6 +387,7 @@ describe('pentest local - sondagem, cabeçalhos e rotas novas', () => {
   })
 
   it('mantém CSP e cabeçalhos de segurança nas respostas', async () => {
+    expect(nextConfig.poweredByHeader).toBe(false)
     const regras = await nextConfig.headers!()
     const global = regras.find((regra) => regra.source === '/(.*)')
     expect(global).toBeTruthy()

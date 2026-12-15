@@ -1,5 +1,5 @@
 import type { PlanoConfig } from '@/lib/configuracao/modelo'
-import type { ChaveTexto } from '@/lib/i18n/dicionario'
+import type { ChaveTexto } from '@/lib/i18n/textos/ptbr'
 
 /** Identificadores estáveis. A configuração sobrepõe textos, nunca preços. */
 export type IdPlano = 'gratuito' | 'pro' | 'equipe' | 'empresas'

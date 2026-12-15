@@ -31,7 +31,10 @@ function bancoDeProducao(): BancoProducao {
     throw new Error('DATABASE_URL não configurada: defina a variável de ambiente para acessar o banco.')
   }
   // `prepare: false` mantém a compatibilidade com poolers (Neon/Supabase).
-  return drizzlePostgres(postgres(url, { prepare: false }), { schema })
+  // O tamanho do pool pode ser ajustado por ambiente (ex.: 1 em testes locais).
+  const maxBruto = Number(process.env.DATABASE_POOL_MAX)
+  const max = Number.isInteger(maxBruto) && maxBruto > 0 ? Math.min(maxBruto, 50) : 10
+  return drizzlePostgres(postgres(url, { prepare: false, max }), { schema })
 }
 
 function bancoAtual(): Banco {

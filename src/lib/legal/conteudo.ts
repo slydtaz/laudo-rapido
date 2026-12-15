@@ -10,7 +10,7 @@ export type DocumentoLegal = {
   secoes: SecaoLegal[]
 }
 
-const VIGENCIA = '14/12/2026'
+const VIGENCIA = '15/12/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 const CONTATO = 'macedoartur1250@gmail.com'
 const CONTROLADOR = 'Artur Fernandes Macêdo Vinhas'
@@ -38,8 +38,10 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Dados tratados e finalidades',
         paragrafos: [
-          'Conta: e-mail, nome, hash da senha, identificador `sub` do Google e verificação de e-mail, usados para autenticar e manter a conta.',
-          'Visitas: nome do cliente, tipo, observações e data de captura, usados para registrar a visita e entregar o laudo.',
+          'Conta: e-mail, nome, hash da senha, identificador `sub` do Google e, quando aplicável, do GitHub, verificação de e-mail e vínculo de organização, usados para autenticar e manter a conta.',
+          'Visitas: nome do cliente, tipo, observações, campos extras definidos no modelo escolhido e data de captura, usados para registrar a visita e entregar o laudo.',
+          'Modelos: nome, descrição, categoria, campos, rótulos, vínculo de autoria e datas de criação/atualização, usados para montar e reutilizar a estrutura dos laudos na organização.',
+          'Link de modelo `/m/:token`: enquanto ativo, permite que qualquer pessoa com o link visualize a estrutura do modelo e que uma pessoa autenticada salve uma cópia na própria organização; o link não expõe laudos nem dados de clientes.',
           'Mídias: fotos e assinaturas são armazenadas em bucket privado no Cloudflare R2 e entregues pelo servidor apenas a quem tem acesso ao laudo ou ao link de entrega.',
           'O link de entrega `/o/:token` é opaco e deve ser compartilhado apenas com o destinatário pretendido; quem recebe o link consegue visualizar o laudo liberado.',
           'Entrega: token opaco do link `/o/:token`, usado para liberar o laudo ao destinatário sem expor identificadores na URL.',
@@ -59,7 +61,8 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Dados de terceiros',
         paragrafos: [
-          'O técnico coleta nome, foto e assinatura do cliente. O técnico é responsável pela origem lícita desses dados, pela base legal aplicável à coleta e por decidir com quem o link de entrega será compartilhado.',
+          'O técnico coleta nome, foto, assinatura e demais campos do cliente. O técnico é responsável pela origem lícita desses dados, pela base legal aplicável à coleta e por decidir com quem o link de entrega será compartilhado.',
+          'Quando o modelo for usado para dados sensíveis, inclusive dados de saúde, o profissional habilitado responsável deve observar as exigências legais e do respectivo conselho profissional; o LaudoRápido apenas armazena e entrega o conteúdo inserido.',
         ],
       },
       {
@@ -151,7 +154,15 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Responsabilidades do usuário',
         paragrafos: [
-          'Você responde pela exatidão dos dados informados, pela licitude da coleta de fotos e da assinatura do cliente e por compartilhar o link de entrega apenas com o destinatário.',
+          'Você responde pela exatidão dos dados informados, pela licitude da coleta de fotos, da assinatura e dos campos extras do cliente e por compartilhar o link de entrega apenas com o destinatário.',
+        ],
+      },
+      {
+        titulo: 'Modelos personalizados e compartilhamento',
+        paragrafos: [
+          'Você pode criar, editar, excluir e compartilhar modelos de laudo na sua organização. Laudos já emitidos mantêm a cópia das informações registradas mesmo que o modelo seja alterado ou excluído.',
+          'Ao gerar um link `/m/:token`, você autoriza que outra conta visualize a estrutura do modelo e salve uma cópia na própria organização. Revogue o link quando não quiser mais compartilhá-lo.',
+          'Os modelos prontos, inclusive os da categoria Saúde, são apenas estruturas administrativas de campos. Não constituem laudo, diagnóstico, prescrição ou parecer, nem garantem validade perante conselho profissional, órgão de classe ou autoridade pública. O profissional habilitado responsável pela emissão responde pelo conteúdo, pelas exigências do respectivo conselho e pela base legal aplicável.',
         ],
       },
       {

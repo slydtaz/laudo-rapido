@@ -1,0 +1,76 @@
+# Operação e segurança de produção — LaudoRápido
+
+Guia operacional para manter o site no ar com segurança. Não contém segredos.
+
+## Visão geral
+
+- **Aplicação:** Next.js 15 na Vercel, projeto `laudo-rapido`, produção em `https://laudo-rapido.vercel.app`.
+- **Banco:** Postgres gerenciado (Supabase) configurado nas variáveis `DATABASE_URL` / `POSTGRES_*` da Vercel.
+- **Mídia:** Cloudflare R2 em bucket privado; o servidor entrega fotos/assinaturas autenticado.
+- **E-mails:** webhooks Make (`EMAIL_WEBHOOK_URL` para autenticação; `RELATOS_EMAIL_WEBHOOK_URL` para relatos/feedback).
+- **OAuth:** Google e GitHub (login de usuários) e OAuth do admin; callbacks de produção cadastrados nos respectivos consoles.
+- **Painel admin:** `/admin` com 3 fatores (`ADMIN_FATORES=google,github,senha`), entrada por link assinado e bloqueio por IP. Sem sessão admin, `/admin` e `/api/v1/admin/*` respondem 404/401.
+- **PWA:** instalável pelo navegador; não há publicação em Play Store (decisão do dono).
+
+## Rotina segura de atualização
+
+1. Rodar a suíte completa: `npx vitest run --maxWorkers=4`.
+2. Rodar `npx tsc --noEmit --pretty false` e confirmar que não há erros em `src/`/`mcp/`.
+3. Rodar `npm run build` **com o servidor local da porta 3100 parado**.
+4. Commitar e enviar para `main`; a Vercel gera o deploy de Production.
+5. Aplicar migrações pendentes pela rota protegida:
+
+   ```sh
+   curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://laudo-rapido.vercel.app/api/cron/migracoes
+   ```
+
+   A rota usa `POSTGRES_URL_NON_POOLING`/`MIGRATION_DATABASE_URL`/`DATABASE_URL`, exige `CRON_SECRET` (comparação timing-safe) e falha fechado sem segredo.
+6. Smoke pós-deploy: `/` (home pública), `/registro`, `/documentos?doc=privacidade`, `/api/health` com `db: up`, `/planos` 307→`/login`, `/admin` 404 sem sessão, `/ads.txt` com a linha do AdSense e cabeçalho `X-Powered-By` ausente.
+7. Em caso de falha: `vercel rollback` ou rollback pela aba Deployments da Vercel; se a falha envolver migração incompatível, colocar em manutenção antes de restaurar backup.
+
+## Modo manutenção
+
+- Ativar: definir `MANUTENCAO_ATIVA=1` em Production na Vercel e fazer novo deploy/redeploy. Páginas passam a redirecionar (307) para `/manutencao`; APIs respondem `503` JSON. Ficam isentos `/api/health`, `/api/cron/*`, `/admin*` e `/api/v1/admin/*`.
+- Desativar: remover a variável (ou definir `0`) e fazer novo deploy/redeploy.
+- Como o middleware lê a variável no bundle Edge, a mudança só vale no deploy seguinte. Usar manutenção antes de migrações destrutivas ou troca de infraestrutura.
+
+## Backup e restauração
+
+- **Banco:** habilitar/verificar backups automáticos e Point-in-Time Recovery no Supabase (Plano pago ou rotina própria). Fazer `pg_dump` periódico usando a conexão direta (`POSTGRES_URL_NON_POOLING`) guardada em cofre de senhas, nunca no repositório. Testar restauração em projeto/banco separado pelo menos a cada trimestre.
+- **R2:** manter versionamento/lifecycle no bucket privado; não tornar o bucket público. Mídias antigas com URL pública legada devem ser migradas antes de desativar domínios públicos.
+- **Restauração:** ativar manutenção → restaurar banco/mídia → conferir `migracoes_aplicadas` e `/api/health` → validar login, laudo, PDF e link `/o/:token` → desativar manutenção.
+- **Código/configuração:** o repositório Git é a fonte do código; as variáveis de Production ficam na Vercel (não versionar `.env.local`).
+
+## Monitoramento e auditoria
+
+- `/api/health` monitora o banco (`db: up/down`).
+- Logs de runtime/erros da Vercel e o painel `/admin` (eventos de segurança, bloqueios de IP, relatos de feedback).
+- Logs dos cenários Make e da caixa de entrada de suporte para e-mails transacionais/relatos.
+- GitHub: Dependabot e alertas de segurança no repositório (`slydtaz/laudo-rapido`).
+- Rodar periodicamente `pnpm audit --prod`, `gitleaks dir src scripts migrations public --redact` e Semgrep `p/default`.
+- O relatório de pentest/black-box local de 2026-12-15 está em `docs/security/2026-12-15-blackbox-local.md`.
+
+## Segredos e rotação
+
+- Segredos vivem apenas nas variáveis de Production da Vercel e no `.env.local` local (ignorado pelo Git). Nunca colar valores em chat, issues, logs ou commits.
+- `CRON_SECRET`: protege `/api/cron/emails` e `/api/cron/migracoes`; rotacionar gera novo valor na Vercel e exige novo deploy para valer. O cron da Vercel usa a variável do próprio ambiente.
+- `ADMIN_SESSION_SECRET`: assina cookies do admin; rotacionar invalida sessões admin ativas.
+- `SESSION_SECRET`/`CODE_SECRET`: usados em HMAC de rate limit/códigos; mudar `CODE_SECRET` invalida códigos pendentes.
+- Clientes OAuth Google/GitHub: em caso de vazamento, rotacionar segredo no console e atualizar `*_CLIENT_SECRET` na Vercel.
+- Se houver suspeita de vazamento de senha do admin: gerar novo hash Argon2 (`scripts/admin-senha.ps1`), atualizar `ADMIN_PASSWORD_HASH_B64` na Vercel e republicar.
+
+## Resposta a incidentes (resumo)
+
+1. Bloquear IP ofensor no painel admin (`/admin` → Tráfego e IPs) e revogar sessões admin suspeitas (logout/lock).
+2. Se necessário, ativar manutenção para conter o serviço.
+3. Rotacionar segredos afetados; revogar sessões de usuários (dispositivos em Minha conta ou suspensão de membro).
+4. Preservar evidências (logs/eventos admin) sem expor dados pessoais de terceiros.
+5. Comunicar titulares e ANPD quando aplicável, seguindo `docs/compliance/04-plano-incidente.md` e o canal público de contato.
+
+## Riscos residuais e pendências conhecidas
+
+- CSP ainda usa `script-src 'self' 'unsafe-inline'` e `style-src 'self' 'unsafe-inline'` (Next e estilos inline atuais); remover exige migração para nonce/hash. Aviso Médio aceito no ZAP.
+- Revisão jurídica formal dos textos legais por advogado é recomendada antes de escala; os textos descrevem o funcionamento real do serviço, incluindo modelos personalizados e modelos de saúde.
+- Entrega de e-mails depende dos cenários Make/Gmail; validar periodicamente e monitorar falhas (`/admin` e caixa de suporte).
+- Nuclei no Windows local teve aviso de resolvedor em templates multi-host; repetir em Linux/CI quando disponível. O black-box HTTP próprio e ZAP/Semgrep/Gitleaks/Trivy/ffuf foram concluídos.
+- O `ads.txt` do AdSense publicado é `public/ads.txt` com o publisher `pub-1903855512494155`; após o deploy, confirmar a aprovação do site no painel do AdSense.

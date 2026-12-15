@@ -11,7 +11,7 @@ import InstalarApp from '@/components/InstalarApp'
 import { useToast } from '@/components/ToastProvider'
 import { IDIOMAS, type Preferencias } from '@/lib/config/preferencias'
 import { configuracaoPadrao, type PlanoConfig } from '@/lib/configuracao/modelo'
-import { ptBR, type ChaveTexto } from '@/lib/i18n/dicionario'
+import { ptBR, type ChaveTexto } from '@/lib/i18n/textos/ptbr'
 import { useT } from '@/lib/i18n/useT'
 import {
   CATALOGO_PLANOS,

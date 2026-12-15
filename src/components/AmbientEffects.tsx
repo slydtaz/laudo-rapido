@@ -70,6 +70,8 @@ export default function AmbientEffects() {
     const canvas = document.querySelector<HTMLCanvasElement>('.global-mesh')
     const context = canvas?.getContext('2d', { alpha: true })
     if (!canvas || !context) return
+    // A vitrine pública cobre o canvas com fundo opaco; evita animar 40 fps à toa.
+    if (document.querySelector('.lp-page')) return
 
     const palette = coresDoTema()
     const blobs: AmbientBlob[] = palette.map((color, index) => ({
@@ -90,7 +92,7 @@ export default function AmbientEffects() {
     let running = false
     let reduced = false
     let parado = document.documentElement.dataset.gradient === 'parado'
-    const frameInterval = 1000 / 40
+    const frameInterval = 1000 / 30
 
     const resize = () => {
       width = window.innerWidth

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { enviarRelato } from '@/app/(app)/feedback/acoes'
 import Icon from '@/components/Icon'
 import type { EstadoRelato } from '@/lib/relatos/tipos'
-import type { ChaveTexto } from '@/lib/i18n/dicionario'
+import type { ChaveTexto } from '@/lib/i18n/textos/ptbr'
 import { useT, type Tradutor } from '@/lib/i18n/useT'
 
 const ESTADO_INICIAL: EstadoRelato = { ok: false, codigo: 'inicial' }

@@ -1,13 +1,14 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 import { useConfiguracao } from '@/components/ProvedorConfiguracao'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 
 import { textoPlanoPermitido } from '@/lib/saas/planos'
 
-import { IDIOMAS_TEXTOS, ptBR, type ChaveTexto } from './dicionario'
+import { assinarTextos, textosDoIdioma, versaoTextos } from './textos/indice'
+import { ptBR, type ChaveTexto } from './textos/ptbr'
 
 export type Tradutor = (
   chave: ChaveTexto,
@@ -18,16 +19,19 @@ export type Tradutor = (
 export function useT(): Tradutor {
   const { preferencias } = usePreferencias()
   const { configuracao } = useConfiguracao()
+  // Re-renderiza quando o chunk do idioma escolhido termina de carregar.
+  useSyncExternalStore(assinarTextos, versaoTextos, () => 0)
+  const textos = textosDoIdioma(preferencias.idioma)
 
   return useCallback(
     (chave, valores) => {
-      const base = IDIOMAS_TEXTOS[preferencias.idioma][chave] ?? ptBR[chave]
+      const base = textos[chave] ?? ptBR[chave]
       const texto = textoPlanoPermitido(configuracao?.textos?.[chave], base)
       if (!valores) return texto
       return texto.replace(/\{(\w+)\}/g, (_, nome: string) =>
         String(valores[nome] ?? `{${nome}}`),
       )
     },
-    [preferencias.idioma, configuracao],
+    [preferencias.idioma, configuracao, textos],
   )
 }

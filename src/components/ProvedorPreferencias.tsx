@@ -17,6 +17,7 @@ import {
   salvarPreferencias,
   type Preferencias,
 } from '@/lib/config/preferencias'
+import { carregarTextos } from '@/lib/i18n/textos/indice'
 
 type Valor = {
   preferencias: Preferencias
@@ -47,6 +48,10 @@ export default function ProvedorPreferencias({ children }: { children: ReactNode
     aplicarPreferencias(preferencias, prefereEscuro)
     if (carregado) salvarPreferencias(preferencias)
   }, [preferencias, prefereEscuro, carregado])
+
+  useEffect(() => {
+    void carregarTextos(preferencias.idioma)
+  }, [preferencias.idioma])
 
   const atualizar = useCallback((parcial: Partial<Preferencias>) => {
     setPreferencias((atual) => ({ ...atual, ...parcial }))

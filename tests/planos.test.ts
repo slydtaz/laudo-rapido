@@ -116,7 +116,9 @@ describe('textos honestos da vitrine', () => {
   })
 
   it('mantém o aviso de referência sem cobrança', () => {
-    expect(ptBR.planosAviso).toBe('Valores de referência. Nenhuma cobrança é feita nesta versão.')
+    expect(ptBR.planosAviso).toBe(
+      'Apenas o plano Gratuito está disponível por enquanto. Estamos trabalhando nos planos pagos — volte em breve.',
+    )
   })
 
   it('rejeita promessa proibida mesmo sem acentos', () => {

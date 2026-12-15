@@ -19,13 +19,16 @@ export function rotuloCategoriaRelato(categoria: Relato['categoria']): string {
   return ROTULOS_CATEGORIA[categoria]
 }
 
+const MAPA_HTML: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
 function escaparHtml(valor: string): string {
-  return valor
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
+  return valor.replace(/[&<>"']/g, (caractere) => MAPA_HTML[caractere] ?? caractere)
 }
 
 function formatarData(iso: string): string {
@@ -49,7 +52,7 @@ export function montarMensagemRelato(relato: Relato): {
   const assunto = `[LaudoRápido · ${tipo}] ${relato.titulo}`.slice(0, 180)
   const contato = relato.contato || relato.autorEmail || 'não informado'
   const pagina = relato.pagina || 'não informada'
-  const descricao = escaparHtml(relato.descricao).replaceAll('\n', '<br>')
+  const descricao = escaparHtml(relato.descricao).replace(/\r?\n/g, '<br>')
   const autor = relato.autorEmail || 'não informado'
 
   const corpoTexto = [

@@ -1,11 +1,34 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import Icon from '@/components/Icon'
 import { useT } from '@/lib/i18n/useT'
-import { sincronizarFila } from '@/lib/offline/queue'
+
+/** Rotas públicas não precisam de polling de banco nem da fila offline. */
+function rotaPublica(pathname: string | null): boolean {
+  if (!pathname) return false
+  return (
+    pathname === '/apresentacao' ||
+    pathname === '/manutencao' ||
+    pathname === '/login' ||
+    pathname === '/registro' ||
+    pathname === '/offline' ||
+    pathname === '/em-desenvolvimento' ||
+    pathname === '/privacidade' ||
+    pathname === '/termos' ||
+    pathname === '/cookies' ||
+    pathname.startsWith('/documentos') ||
+    pathname.startsWith('/m/') ||
+    pathname.startsWith('/o/') ||
+    pathname.startsWith('/convite') ||
+    pathname.startsWith('/verificar-email') ||
+    pathname.startsWith('/esqueci-senha') ||
+    pathname.startsWith('/redefinir-senha')
+  )
+}
 
 type Estado = 'verificando' | 'online' | 'offline' | 'sincronizando' | 'sincronizado'
 
@@ -15,6 +38,7 @@ type Estado = 'verificando' | 'online' | 'offline' | 'sincronizando' | 'sincroni
  */
 export default function StatusBanco() {
   const t = useT()
+  const pathname = usePathname()
   const [estado, setEstado] = useState<Estado>('verificando')
   const [mensagem, setMensagem] = useState('')
   const [fechado, setFechado] = useState(false)
@@ -44,6 +68,8 @@ export default function StatusBanco() {
         return
       }
 
+      // Carrega Dexie/fila offline sob demanda: não vai no bundle inicial de todas as páginas.
+      const { sincronizarFila } = await import('@/lib/offline/queue')
       const resultado = await sincronizarFila(corpo.empresaId)
       setMensagem(
         resultado.enviadas > 0
@@ -79,6 +105,8 @@ export default function StatusBanco() {
   }, [sincronizar])
 
   useEffect(() => {
+    if (rotaPublica(pathname)) return
+    if (pathname === '/' && document.querySelector('.lp-page')) return
     void verificar()
     const intervalo = window.setInterval(() => {
       void verificar()
@@ -89,7 +117,7 @@ export default function StatusBanco() {
       window.clearInterval(intervalo)
       window.removeEventListener('online', aoVoltar)
     }
-  }, [verificar])
+  }, [verificar, pathname])
 
   if (estado === 'online' || estado === 'verificando') return null
 
