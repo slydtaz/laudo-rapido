@@ -27,6 +27,7 @@ const LIBERADAS = [
   '/verificar-email',
   '/convite',
   '/m',
+  '/o',
   '/api/health',
   '/api/cron',
   '/api/v1/convites',
@@ -67,6 +68,13 @@ describe('middleware do gate de produção', () => {
     }
   })
 
+  it('libera a entrega pública do laudo por token sem sessão', () => {
+    const resposta = middleware(req('/o/token-opaco-de-entrega'))
+    expect(resposta.status).toBe(200)
+    expect(resposta.headers.get('x-middleware-next')).toBe('1')
+    expect(resposta.headers.get('location')).toBeNull()
+  })
+
   it('serve a vitrine pública na raiz sem sessão, sem redirecionar', () => {
     const resposta = middleware(req('/'))
 
@@ -90,7 +98,6 @@ describe('middleware do gate de produção', () => {
   it('redireciona páginas protegidas sem cookie para /login', () => {
     for (const caminho of [
       '/planos',
-      '/o/x',
       '/visitas',
       '/visitas/nova',
       '/configuracoes',

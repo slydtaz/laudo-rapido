@@ -154,7 +154,7 @@ describe('pentest local - controle de acesso e sessão', () => {
   })
 
   it('mantém rotas públicas corretas e não expõe o admin', () => {
-    for (const rota of ['/registro', '/login', '/documentos', '/apresentacao', '/convite/codigo', '/m/token-exemplo']) {
+    for (const rota of ['/registro', '/login', '/documentos', '/apresentacao', '/convite/codigo', '/m/token-exemplo', '/o/token-exemplo']) {
       expect(middleware(nreq(rota)).status, rota).toBe(200)
     }
     expect(middleware(nreq('/admin')).status).toBe(200)

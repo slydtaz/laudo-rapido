@@ -20,6 +20,7 @@ export const ROTAS_PUBLICAS = [
   '/verificar-email',
   '/convite',
   '/m',
+  '/o',
   '/api/health',
   '/api/cron',
   '/api/v1/convites',
