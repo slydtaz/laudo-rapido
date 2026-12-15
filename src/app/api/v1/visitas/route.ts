@@ -1,4 +1,6 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
+import { RecursoPlanoLimitado, respostaRecursoPlanoLimitado } from '@/lib/saas/guardas'
+import { LimiteLaudosPlano, respostaLimiteLaudos } from '@/lib/saas/limites'
 import { visitaDto } from '@/lib/visita/dto'
 import { listarVisitasComAcesso } from '@/lib/visita/acesso'
 import { criarVisita, criarVisitaSchema, ModeloNaoEncontrado, SemPermissaoCriarVisita, VisitaNaoEncontrada } from '@/lib/visita/service'
@@ -42,6 +44,12 @@ export async function POST(req: Request) {
     }
     if (erro instanceof VisitaNaoEncontrada) {
       return Response.json({ erro: erro.message }, { status: 404 })
+    }
+    if (erro instanceof LimiteLaudosPlano) {
+      return respostaLimiteLaudos(erro)
+    }
+    if (erro instanceof RecursoPlanoLimitado) {
+      return respostaRecursoPlanoLimitado(erro)
     }
     throw erro
   }

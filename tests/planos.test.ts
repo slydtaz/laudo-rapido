@@ -23,7 +23,6 @@ const TERMOS_PROIBIDOS = [
   'SLA',
   'Gerente de conta',
   'Marca da empresa',
-  'Modelos personalizados',
   '12 meses',
   'Usuários ilimitados',
   'Suporte prioritário',
@@ -104,9 +103,11 @@ describe('textos honestos da vitrine', () => {
 
   it('usa os itens exatos aprovados para cada plano', () => {
     expect(ptBR.planoGratuitoItens).toBe(
-      'Visitas ilimitadas;Fotos e assinatura;Laudo em PDF;Sincronização offline;Histórico no aparelho',
+      'Até 2 laudos por dia;Somente modelos prontos;Fotos e assinatura;Laudo em PDF;Sincronização offline;Com anúncios',
     )
-    expect(ptBR.planoProItens).toBe('Tudo do Gratuito;Uso profissional;Sem anúncios')
+    expect(ptBR.planoProItens).toBe(
+      'Tudo do Gratuito;Modelos personalizados;Sem limite diário de laudos;Sem anúncios',
+    )
     expect(ptBR.planoEquipeItens).toBe(
       'Tudo do Pro;Uso compartilhado da conta;Organização por empresa',
     )
@@ -126,6 +127,11 @@ describe('textos honestos da vitrine', () => {
     expect(textoPlanoPermitido('5 tecnicos', 'Plano honesto')).toBe('Plano honesto')
     expect(textoPlanoPermitido('Suporte prioritario', 'Plano honesto')).toBe('Plano honesto')
     expect(textoPlanoPermitido('Usuarios ilimitados', 'Plano honesto')).toBe('Plano honesto')
+    expect(textoPlanoPermitido('Laudos ilimitados', 'Plano honesto')).toBe('Plano honesto')
+    expect(textoPlanoPermitido('Unlimited reports', 'Plano honesto')).toBe('Plano honesto')
+    expect(textoPlanoPermitido('Modelos personalizados', 'Plano honesto')).toBe(
+      'Modelos personalizados',
+    )
   })
 
   it('repete os preços em reais e o rótulo Enterprise nos cinco idiomas', () => {

@@ -5,7 +5,7 @@ import { acessoOuErro } from '../src/lib/auth/acesso'
 import { hashSenha, verificarSenha } from '../src/lib/auth/password'
 import { criarSessao, hashTokenSessao, lerSessao } from '../src/lib/auth/session'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { empresas, modelosVisita, sessoes, usuarios } from '../src/lib/db/schema'
+import { empresas, modelosVisita, planosEmpresa, sessoes, usuarios } from '../src/lib/db/schema'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
 const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
@@ -60,6 +60,11 @@ describe('auth', () => {
 
     const [empresaCorreta] = await db.insert(empresas).values({ nome: 'Empresa autorizada' }).returning()
     const [empresaAtacante] = await db.insert(empresas).values({ nome: 'Outra empresa' }).returning()
+    await db.insert(planosEmpresa).values({
+      empresaId: empresaCorreta.id,
+      planoId: 'pro',
+      status: 'ativa',
+    })
     const [usuario] = await db
       .insert(usuarios)
       .values({ empresaId: empresaCorreta.id, email: 'responsavel@exemplo.local' })

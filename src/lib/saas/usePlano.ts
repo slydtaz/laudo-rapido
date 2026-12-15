@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { RespostaPlano } from './anuncios-tipos'
 
@@ -15,6 +15,11 @@ export function usePlano() {
   const [dados, setDados] = useState<RespostaPlano | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
+  const [versao, setVersao] = useState(0)
+
+  const recarregar = useCallback(() => {
+    setVersao((atual) => atual + 1)
+  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -61,7 +66,7 @@ export function usePlano() {
       vivo = false
       controller.abort()
     }
-  }, [])
+  }, [versao])
 
-  return { dados, carregando, erro }
+  return { dados, carregando, erro, recarregar }
 }

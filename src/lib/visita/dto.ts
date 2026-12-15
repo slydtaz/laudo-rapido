@@ -28,7 +28,10 @@ export const dadosVisitaSchema = z
 export const criarVisitaSchema = z
   .object({
     clientId: z.uuid(),
-    modeloId: z.uuid().optional(),
+    // UUID de modelo da organização ou `pronto:<id>` da biblioteca oficial.
+    modeloId: z
+      .union([z.uuid(), z.string().regex(/^pronto:[a-z0-9-]{1,120}$/)])
+      .optional(),
     // `strict()` também aqui: um `assinatura` dentro de dados não é campo
     // da visita e deve ser rejeitado, não silenciosamente descartado.
     dados: dadosVisitaSchema,

@@ -7,6 +7,8 @@ import { modelosVisita } from '@/lib/db/schema'
 import { MODELOS_PRONTOS } from '@/lib/modelos/prontos'
 import { normalizarCamposModelo } from '@/lib/modelos/tipos'
 import { papelDoUsuario } from '@/lib/organizacao/service'
+import { obterPlanoEfetivo } from '@/lib/saas/assinatura'
+import { bloqueioRecursoPlano } from '@/lib/saas/guardas'
 
 const criarModeloSchema = z.object({
   nome: z.string().trim().min(1).max(120),
@@ -20,12 +22,25 @@ export async function GET(req: Request) {
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
 
+  const plano = await obterPlanoEfetivo(acesso.empresaId)
+  const podePersonalizar = plano.recursos.modelosPersonalizados
   const modelos = await db
     .select()
     .from(modelosVisita)
     .where(eq(modelosVisita.empresaId, acesso.empresaId))
     .orderBy(desc(modelosVisita.criadoEm))
-  return Response.json({ modelos, prontos: MODELOS_PRONTOS })
+  return Response.json(
+    {
+      // No plano Gratuito os modelos da organização ficam bloqueados; só a
+      // biblioteca oficial (prontos) é retornada para uso.
+      modelos: podePersonalizar ? modelos : [],
+      prontos: MODELOS_PRONTOS,
+      podePersonalizar,
+      totalPersonalizados: modelos.length,
+      plano: plano.id,
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
 }
 
 export async function POST(req: Request) {
@@ -40,6 +55,9 @@ export async function POST(req: Request) {
       { status: 403 },
     )
   }
+
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
 
   let corpo: unknown
   try {

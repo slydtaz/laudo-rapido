@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import Icon from '@/components/Icon'
+import { usePlano } from '@/lib/saas/usePlano'
 import {
   TIPOS_CAMPO_MODELO,
   tipoComOpcoes,
@@ -71,6 +72,7 @@ function normalizarTipo(tipo: unknown): TipoCampoModelo {
 
 export default function ModeloEditor({ modeloId }: { modeloId?: string }) {
   const router = useRouter()
+  const { dados: dadosPlano } = usePlano()
   const editando = Boolean(modeloId)
   const [nome, setNome] = useState(editando ? '' : 'Novo modelo de laudo')
   const [descricao, setDescricao] = useState('')
@@ -311,6 +313,38 @@ export default function ModeloEditor({ modeloId }: { modeloId?: string }) {
 
   const totalCampos = campos.filter((campo) => campo.type !== 'secao').length
   const totalSecoes = campos.filter((campo) => campo.type === 'secao').length
+
+  if (dadosPlano && !dadosPlano.plano.recursos.modelosPersonalizados) {
+    return (
+      <main className="product-page">
+        <header className="product-page-header">
+          <div>
+            <p className="product-eyebrow">Construtor técnico de modelos</p>
+            <h1>Modelos personalizados nos planos pagos</h1>
+            <p>
+              O plano Gratuito permite usar somente os modelos prontos. Criar ou editar modelos
+              personalizados fica disponível nos planos pagos (em desenvolvimento).
+            </p>
+          </div>
+          <div className="product-actions">
+            <Link href="/modelos" className="product-button">Ver modelos prontos</Link>
+          </div>
+        </header>
+        <section className="product-card">
+          <p className="product-help">
+            Você pode usar os modelos prontos agora mesmo em <strong>Novo laudo</strong>, sem
+            precisar criar um modelo próprio.
+          </p>
+          <div className="product-actions" style={{ marginTop: 14 }}>
+            <Link href="/visitas/nova" className="product-button product-button-primary">
+              <Icon name="plus" size={16} /> Criar laudo com modelo pronto
+            </Link>
+            <Link href="/planos" className="product-button">Ver planos</Link>
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   return (
     <main className="product-page">

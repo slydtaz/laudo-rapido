@@ -169,11 +169,15 @@ function Relatorio({ visita }: { visita: Laudo }) {
               View,
               { key: 'assinatura', style: estilos.assinaturaBloco, wrap: false },
               h(Image, { src: assinatura.url, style: estilos.assinaturaImagem }),
-              h(Text, { style: estilos.legenda }, `Assinado por ${texto(visita.dados.cliente)}`),
+              h(Text, { style: estilos.legenda }, `Assinatura registrada do cliente: ${texto(visita.dados.cliente)}`),
             ),
           ]
         : []),
-      h(Text, { style: estilos.rodape, fixed: true }, 'LaudoRápido — laudo de visita técnica'),
+      h(
+        Text,
+        { style: estilos.rodape, fixed: true },
+        'Documento gerado pelo usuário no LaudoRápido — não é emitido por conselho profissional, órgão público ou autoridade. Laudo de visita técnica.',
+      ),
     ),
   )
 }

@@ -3,9 +3,12 @@ import { randomBytes } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
-import { modelosVisita, visitas, type Visita } from '../db/schema'
+import { empresas, modelosVisita, visitas, type Visita } from '../db/schema'
+import { ehIdModeloPronto, modeloProntoPorId } from '../modelos/prontos'
 import { registrarEvento } from '../organizacao/eventos'
 import { papelDoUsuario } from '../organizacao/service'
+import { exigirRecursoPlano } from '../saas/guardas'
+import { exigirLimiteLaudos } from '../saas/limites'
 import { enfileirarAlertaLaudo } from './alertas'
 import { registrarVersao } from './historico'
 import type { CriarVisita } from './dto'
@@ -60,6 +63,13 @@ export async function validarModeloDaEmpresa(
 ): Promise<void> {
   if (!modeloId) return
 
+  // `pronto:<id>` é modelo da biblioteca oficial, permitido em todos os planos
+  // e sem linha em modelos_visita; o snapshot dos campos vai no próprio laudo.
+  if (ehIdModeloPronto(modeloId)) {
+    if (!modeloProntoPorId(modeloId)) throw new ModeloNaoEncontrado()
+    return
+  }
+
   const [modelo] = await banco
     .select({ id: modelosVisita.id })
     .from(modelosVisita)
@@ -67,6 +77,47 @@ export async function validarModeloDaEmpresa(
     .limit(1)
 
   if (!modelo) throw new ModeloNaoEncontrado()
+
+  // Modelos personalizados são recurso pago; o servidor nunca confia no cliente.
+  await exigirRecursoPlano(empresaId, 'modelosPersonalizados', banco)
+}
+
+async function visitaExistente(
+  banco: Banco,
+  empresaId: string,
+  clientId: string,
+): Promise<Visita | null> {
+  const [existente] = await banco
+    .select()
+    .from(visitas)
+    .where(and(eq(visitas.empresaId, empresaId), eq(visitas.clientId, clientId)))
+    .limit(1)
+  return existente ?? null
+}
+
+function validarAutorDaDuplicata(existente: Visita, autorId?: string | null): Visita {
+  // Não devolve o token de um laudo de outro autor só porque o clientId
+  // foi reaproveitado.
+  if (existente.criadoPor && autorId && existente.criadoPor !== autorId) {
+    throw new VisitaNaoEncontrada()
+  }
+  return existente
+}
+
+/**
+ * Serializa criações de laudo da mesma organização dentro da transação. Sem
+ * isso, requisições concorrentes poderiam passar juntas pela checagem da cota
+ * diária do plano Gratuito.
+ */
+export async function travarEmpresaParaLaudo(
+  banco: Banco,
+  empresaId: string,
+): Promise<void> {
+  await banco
+    .select({ id: empresas.id })
+    .from(empresas)
+    .where(eq(empresas.id, empresaId))
+    .for('update')
 }
 
 /**
@@ -88,59 +139,63 @@ export async function criarVisita(
     if (!papel || papel === 'leitor') throw new SemPermissaoCriarVisita()
   }
 
-  await validarModeloDaEmpresa(input.modeloId, empresaId, banco)
+  const executar = async (tx: Banco): Promise<Visita> => {
+    await travarEmpresaParaLaudo(tx, empresaId)
 
-  const [inserida] = await banco
-    .insert(visitas)
-    .values({
-      empresaId,
-      clientId: input.clientId,
-      modeloId: input.modeloId ?? null,
-      status: 'sincronizada',
-      dados: input.dados,
-      token: randomBytes(24).toString('base64url'),
-      criadoPor: autorId ?? null,
-      capturadoEm: input.capturadoEm,
-    })
-    .onConflictDoNothing({
-      target: [visitas.empresaId, visitas.clientId],
-    })
-    .returning()
+    // Reenvio idempotente do mesmo laudo não consome cota nem exige o modelo
+    // original (que pode ter sido bloqueado após downgrade de plano).
+    const existente = await visitaExistente(tx, empresaId, input.clientId)
+    if (existente) return validarAutorDaDuplicata(existente, autorId)
 
-  if (!inserida) {
-    const [existente] = await banco
-      .select()
-      .from(visitas)
-      .where(
-        and(
-          eq(visitas.empresaId, empresaId),
-          eq(visitas.clientId, input.clientId),
-        ),
-      )
-      .limit(1)
-    if (!existente) throw new VisitaNaoEncontrada()
-    // Não devolve o token de um laudo de outro autor só porque o clientId
-    // foi reaproveitado.
-    if (existente.criadoPor && autorId && existente.criadoPor !== autorId) {
-      throw new VisitaNaoEncontrada()
+    await validarModeloDaEmpresa(input.modeloId, empresaId, tx)
+    await exigirLimiteLaudos(empresaId, 1, tx)
+
+    const modeloIdBanco =
+      input.modeloId && !ehIdModeloPronto(input.modeloId) ? input.modeloId : null
+    const [inserida] = await tx
+      .insert(visitas)
+      .values({
+        empresaId,
+        clientId: input.clientId,
+        modeloId: modeloIdBanco,
+        status: 'sincronizada',
+        dados: input.dados,
+        token: randomBytes(24).toString('base64url'),
+        criadoPor: autorId ?? null,
+        capturadoEm: input.capturadoEm,
+      })
+      .onConflictDoNothing({
+        target: [visitas.empresaId, visitas.clientId],
+      })
+      .returning()
+
+    if (!inserida) {
+      const concorrente = await visitaExistente(tx, empresaId, input.clientId)
+      if (!concorrente) throw new VisitaNaoEncontrada()
+      return validarAutorDaDuplicata(concorrente, autorId)
     }
-    return existente
+
+    await registrarVersao(inserida, autorId, tx)
+    await registrarEvento(
+      {
+        empresaId,
+        tipo: 'laudo.criado',
+        atorId: autorId ?? null,
+        entidadeId: inserida.id,
+        titulo: `Laudo de ${typeof inserida.dados.cliente === 'string' ? inserida.dados.cliente : 'cliente'}`,
+        detalhe: `${typeof inserida.dados.tipo === 'string' ? inserida.dados.tipo : 'Visita técnica'} · ${inserida.status}`,
+      },
+      tx,
+    )
+    await enfileirarAlertaLaudo(inserida, 'criado', tx)
+    return inserida
   }
 
-  await registrarVersao(inserida, autorId, banco)
-  await registrarEvento(
-    {
-      empresaId,
-      tipo: 'laudo.criado',
-      atorId: autorId ?? null,
-      entidadeId: inserida.id,
-      titulo: `Laudo de ${typeof inserida.dados.cliente === 'string' ? inserida.dados.cliente : 'cliente'}`,
-      detalhe: `${typeof inserida.dados.tipo === 'string' ? inserida.dados.tipo : 'Visita técnica'} · ${inserida.status}`,
-    },
-    banco,
-  )
-  await enfileirarAlertaLaudo(inserida, 'criado', banco)
-  return inserida
+  // Chamadas com o cliente global rodam em transação própria para que o lock
+  // da empresa e a inserção sejam atômicos. Quem já está em transação passa o
+  // `tx` e continua na mesma transação.
+  if (banco === db) return db.transaction(executar)
+  return executar(banco)
 }
 
 /** Lista somente as visitas do tenant da sessão (RF-08). */

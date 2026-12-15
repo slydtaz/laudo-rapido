@@ -40,6 +40,9 @@ const HREFS_INTERNOS_PERMITIDOS = new Set([
   '/documentos?doc=cookies',
 ])
 
+/** Plano liberado nesta versão: os demais ainda estão em preparação. */
+const PLANO_DISPONIVEL = 'gratuito'
+
 describe('homepage pública do LaudoRápido', () => {
   it('tem um único h1 que apresenta o produto sem depender de internet', () => {
     render(<HomeApresentativa />)
@@ -85,10 +88,15 @@ describe('homepage pública do LaudoRápido', () => {
     }
 
     const planos = screen.getAllByRole('link', { name: 'Começar grátis' })
-    expect(planos).toHaveLength(CATALOGO_PLANOS.length)
-    for (const cta of planos) {
-      expect(cta.getAttribute('href')).toBe('/registro')
-    }
+    expect(planos).toHaveLength(1)
+    expect(planos[0]?.getAttribute('href')).toBe('/registro')
+    // Planos pagos ainda não contratáveis não podem ter CTA que leve a cadastro.
+    expect(screen.getAllByText('Indisponível para contratação')).toHaveLength(
+      CATALOGO_PLANOS.length - 1,
+    )
+    expect(screen.getAllByText('Valor de referência · indisponível hoje')).toHaveLength(
+      CATALOGO_PLANOS.length - 1,
+    )
   })
 
   it('tem as âncoras das seções e todas resolvem para um id existente', () => {
@@ -146,6 +154,25 @@ describe('homepage pública do LaudoRápido', () => {
         expect(within(cartao).getByText(item)).toBeTruthy()
       }
     })
+  })
+
+  it('marca o plano liberado como disponível e os demais como em breve', () => {
+    const { container } = render(<HomeApresentativa />)
+    const cartoes = [...container.querySelectorAll('.lp-plan')]
+
+    CATALOGO_PLANOS.forEach((plano, indice) => {
+      const cartao = cartoes[indice] as HTMLElement
+      const status = within(cartao).getByText(
+        plano.id === PLANO_DISPONIVEL ? 'Disponível agora' : 'Em breve',
+      )
+      expect(status).toBeTruthy()
+    })
+
+    // Nenhum cartão de plano pago pode se dizer disponível.
+    expect(screen.getAllByText('Disponível agora')).toHaveLength(1)
+    expect(screen.getAllByText('Em breve')).toHaveLength(
+      CATALOGO_PLANOS.length - 1,
+    )
   })
 
   it('responde as dúvidas com elementos details acessíveis', () => {
@@ -216,5 +243,55 @@ describe('homepage pública do LaudoRápido', () => {
     expect(container.querySelector('a[href="/documentos?doc=cookies"]')).toBeTruthy()
     expect(container.querySelector('a[href="/convite/codigo"]')).toBeTruthy()
     expect(container.querySelector('a[href="/registro"]')).toBeTruthy()
+  })
+
+  it('resume no topo as provas que a página detalha depois', () => {
+    const { container } = render(<HomeApresentativa />)
+
+    const provas = [...container.querySelectorAll('.lp-proof-item')]
+    expect(provas.length).toBeGreaterThanOrEqual(3)
+    for (const prova of provas) {
+      expect(prova.textContent?.trim().length ?? 0).toBeGreaterThan(0)
+    }
+    for (const texto of [
+      'Funciona sem internet',
+      'Cadastro gratuito',
+      'Roda no navegador',
+    ]) {
+      expect(container.textContent, texto).toContain(texto)
+    }
+  })
+
+  it('lista os recursos e os quatro passos numerados', () => {
+    const { container } = render(<HomeApresentativa />)
+
+    expect(container.querySelectorAll('.lp-card')).toHaveLength(6)
+    expect(container.querySelectorAll('.lp-step')).toHaveLength(4)
+
+    const indices = [...container.querySelectorAll('.lp-step-index')].map((el) =>
+      el.textContent?.trim(),
+    )
+    expect(indices).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('esconde da leitura de tela a vitrine decorativa do laudo', () => {
+    const { container } = render(<HomeApresentativa />)
+
+    const mock = container.querySelector('.lp-hero-visual')
+    expect(mock).toBeTruthy()
+    expect(mock?.getAttribute('aria-hidden')).toBe('true')
+    expect(mock?.querySelectorAll('a').length).toBe(0)
+
+    const previa = container.querySelector('.lp-card-preview')
+    expect(previa?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('dá nome acessível a todo link e a todo botão', () => {
+    const { container } = render(<HomeApresentativa />)
+
+    for (const link of container.querySelectorAll('a')) {
+      const nome = (link.textContent ?? '').trim()
+      expect(nome.length, link.getAttribute('href') ?? '').toBeGreaterThan(0)
+    }
   })
 })

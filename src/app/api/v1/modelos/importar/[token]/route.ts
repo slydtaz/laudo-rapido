@@ -5,6 +5,7 @@ import { db } from '@/lib/db/client'
 import { modelosVisita } from '@/lib/db/schema'
 import { normalizarCamposModelo } from '@/lib/modelos/tipos'
 import { papelDoUsuario } from '@/lib/organizacao/service'
+import { bloqueioRecursoPlano } from '@/lib/saas/guardas'
 
 type Contexto = { params: Promise<{ token: string }> }
 
@@ -18,6 +19,9 @@ export async function POST(req: Request, { params }: Contexto) {
   if (!papel || papel === 'leitor') {
     return Response.json({ erro: 'Seu papel atual não permite salvar modelos.' }, { status: 403 })
   }
+
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
 
   const { token } = await params
   if (!token || token.length < 8 || token.length > 120) {

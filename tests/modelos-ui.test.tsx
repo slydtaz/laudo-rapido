@@ -213,4 +213,35 @@ describe('biblioteca de modelos (UI)', () => {
     expect(corpo.nome).toBe('Modelo Editado')
     expect(corpo.campos[1]).toMatchObject({ rotulo: 'Risco', tipo: 'Seleção', opcoes: ['Baixo', 'Alto'] })
   })
+
+  it('no plano Gratuito mostra só os prontos e bloqueia criação de modelo', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        Response.json({
+          modelos: [],
+          prontos: [
+            {
+              id: 'p1',
+              nome: 'Pronto Y',
+              categoria: 'Técnico',
+              descricao: 'Modelo pronto de teste.',
+              campos: [{ id: 1, rotulo: 'Campo', tipo: 'Texto curto', obrigatorio: true }],
+            },
+          ],
+          podePersonalizar: false,
+          totalPersonalizados: 1,
+          plano: 'gratuito',
+        }),
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<ModelosLista />)
+
+    expect(await screen.findByText('Modelos personalizados nos planos pagos')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Criar modelo/ })).toBeNull()
+    expect(screen.getByText('Pronto Y')).toBeTruthy()
+    const usar = screen.getByRole('link', { name: /Usar Pronto Y em um novo laudo/ })
+    expect(usar.getAttribute('href')).toBe('/visitas/nova?modelo=pronto%3Ap1')
+  })
 })

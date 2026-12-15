@@ -12,6 +12,7 @@ import {
   empresas,
   membrosOrganizacao,
   modelosVisita,
+  planosEmpresa,
   usuarios,
   visitas,
 } from '../src/lib/db/schema'
@@ -58,6 +59,12 @@ beforeEach(async () => {
   const [b] = await db.insert(empresas).values({ nome: 'Org Modelos B' }).returning()
   empresaA = a.id
   empresaB = b.id
+
+  // Estes testes cobrem o CRUD de modelos personalizados no plano pago.
+  await db.insert(planosEmpresa).values([
+    { empresaId: empresaA, planoId: 'pro', status: 'ativa' },
+    { empresaId: empresaB, planoId: 'pro', status: 'ativa' },
+  ])
 
   const [ua] = await db
     .insert(usuarios)

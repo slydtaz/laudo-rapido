@@ -7,7 +7,7 @@ Guia operacional para manter o site no ar com segurança. Não contém segredos.
 - **Aplicação:** Next.js 15 na Vercel, projeto `laudo-rapido`, produção em `https://laudo-rapido.vercel.app`.
 - **Banco:** Postgres gerenciado (Supabase) configurado nas variáveis `DATABASE_URL` / `POSTGRES_*` da Vercel.
 - **Mídia:** Cloudflare R2 em bucket privado; o servidor entrega fotos/assinaturas autenticado.
-- **E-mails:** webhooks Make (`EMAIL_WEBHOOK_URL` para autenticação; `RELATOS_EMAIL_WEBHOOK_URL` para relatos/feedback).
+- **E-mails:** webhooks Make (`EMAIL_WEBHOOK_URL` para autenticação; `RELATOS_EMAIL_WEBHOOK_URL` para relatos/feedback). Cada relato é enviado em duas partes: texto humano e bloco estruturado `AGENT_FEEDBACK_V1` (`agente`/`corpoAgente`), pronto para triagem por agente.
 - **OAuth:** Google e GitHub (login de usuários) e OAuth do admin; callbacks de produção cadastrados nos respectivos consoles.
 - **Painel admin:** `/admin` com 3 fatores (`ADMIN_FATORES=google,github,senha`), entrada por link assinado e bloqueio por IP. Sem sessão admin, `/admin` e `/api/v1/admin/*` respondem 404/401.
 - **PWA:** instalável pelo navegador; não há publicação em Play Store (decisão do dono).
@@ -25,7 +25,7 @@ Guia operacional para manter o site no ar com segurança. Não contém segredos.
    ```
 
    A rota usa `POSTGRES_URL_NON_POOLING`/`MIGRATION_DATABASE_URL`/`DATABASE_URL`, exige `CRON_SECRET` (comparação timing-safe) e falha fechado sem segredo.
-6. Smoke pós-deploy: `/` (home pública), `/registro`, `/documentos?doc=privacidade`, `/api/health` com `db: up`, `/planos` 307→`/login`, `/admin` 404 sem sessão, `/ads.txt` com a linha do AdSense e cabeçalho `X-Powered-By` ausente.
+6. Smoke pós-deploy: `/` (home pública), `/registro`, `/documentos?doc=privacidade`, `/api/health` com `db: up`, `/planos` 307→`/login`, `/admin` 404 sem sessão, `/ads.txt` com a linha do AdSense, `X-Powered-By` ausente e `Content-Security-Policy` com nonce por requisição (`script-src 'self' 'nonce-…' 'strict-dynamic'`; `style-src 'self'`; `style-src-attr 'unsafe-inline'`).
 7. Em caso de falha: `vercel rollback` ou rollback pela aba Deployments da Vercel; se a falha envolver migração incompatível, colocar em manutenção antes de restaurar backup.
 
 ## Modo manutenção
@@ -49,6 +49,8 @@ Guia operacional para manter o site no ar com segurança. Não contém segredos.
 - GitHub: Dependabot e alertas de segurança no repositório (`slydtaz/laudo-rapido`).
 - Rodar periodicamente `pnpm audit --prod`, `gitleaks dir src scripts migrations public --redact` e Semgrep `p/default`.
 - O relatório de pentest/black-box local de 2026-12-15 está em `docs/security/2026-12-15-blackbox-local.md`.
+- Análises jurídicas técnicas (não substituem advogado): `docs/legal/2026-12-15-analise-lgpd-privacidade.md` e `docs/legal/2026-12-15-analise-consumidor-planos-anuncios.md`.
+- Guia de agentes Cloudflare para feedback: `docs/cloudflare-agentes-email-feedback.md`.
 
 ## Segredos e rotação
 
@@ -67,10 +69,24 @@ Guia operacional para manter o site no ar com segurança. Não contém segredos.
 4. Preservar evidências (logs/eventos admin) sem expor dados pessoais de terceiros.
 5. Comunicar titulares e ANPD quando aplicável, seguindo `docs/compliance/04-plano-incidente.md` e o canal público de contato.
 
+## Regras de plano vigentes nesta versão
+
+- **Gratuito:** até 2 laudos criados por organização por dia (fuso de Brasília, UTC-3), somente modelos prontos e anúncios próprios. O limite é aplicado no servidor em `criarVisita` e no lote offline (`sincronizarLote`), com lock da organização para evitar corrida; reenvios idempotentes não consomem cota. Laudos, PDFs e links `/o/:token` já criados continuam acessíveis.
+- **Modelos personalizados:** criar, editar, excluir, compartilhar e importar modelos exige plano pago (`modelosPersonalizados`); no Gratuito a API retorna apenas os modelos prontos e os modelos da organização ficam bloqueados. O construtor `/modelos/novo` e a edição mostram aviso de bloqueio.
+- **Planos pagos:** ainda em desenvolvimento, sem checkout nem cobrança; a tela `/planos` informa os limites do Gratuito e o status.
+- **Adblock:** no plano Gratuito, o bloqueador cosmético é detectado localmente por elemento temporário; quando detectado, `BloqueioAdblock` exibe um diálogo acessível com opção de verificar novamente ou abrir `/planos` (onde o diálogo não aparece). Planos pagos não exibem o diálogo.
+
+## CSP e renderização
+
+- A `Content-Security-Policy` é gerada no middleware por requisição: `script-src 'self' 'nonce-…' 'strict-dynamic'` (sem `unsafe-inline`), `style-src 'self'` e `style-src-attr 'unsafe-inline'` (atributos `style` do React), `connect-src 'self'` e R2, `frame-src 'self' data: blob:`, `upgrade-insecure-requests`. Em desenvolvimento são liberados `unsafe-eval` e `ws:` para o HMR.
+- O nonce é repassado ao layout raiz via cabeçalho `x-nonce`; o Next injeta o mesmo nonce nos scripts inline e o script de preferências usa `nonce`. Testes em `tests/security-headers.test.ts` e `tests/seguranca-ofensiva.test.ts` cobrem a política.
+- Como nonce exige renderização dinâmica, as páginas passam a ser `ƒ (Dynamic)` no build; o ganho de segurança foi priorizado sobre a geração estática. Os bundles client-side continuam os mesmos (First Load JS shared 103 kB).
+- Próxima evolução possível: migrar os ~58 atributos `style` inline para classes utilitárias (permitindo remover `style-src-attr 'unsafe-inline'`). O nonce não se aplica a atributos `style`, por isso `style-src-attr` permanece necessário nesta versão.
+
 ## Riscos residuais e pendências conhecidas
 
-- CSP ainda usa `script-src 'self' 'unsafe-inline'` e `style-src 'self' 'unsafe-inline'` (Next e estilos inline atuais); remover exige migração para nonce/hash. Aviso Médio aceito no ZAP.
-- Revisão jurídica formal dos textos legais por advogado é recomendada antes de escala; os textos descrevem o funcionamento real do serviço, incluindo modelos personalizados e modelos de saúde.
+- Revisão jurídica formal dos textos legais por advogado é recomendada antes de escala; os textos descrevem o funcionamento real do serviço, incluindo planos, limites, modelos de saúde e o diálogo de adblock. A análise técnica recomenda atenção especial ao bloqueio por adblock (CDC art. 39, I) e à ativação futura do script do AdSense (consentimento prévio).
+- O `ads.txt` do AdSense publicado é `public/ads.txt` com o publisher `pub-1903855512494155`; o script do Google ainda não está carregado no app. Se e quando for ativado, atualizar a Política de Cookies/Privacidade e implementar opt-in com rejeição antes de carregar o script.
 - Entrega de e-mails depende dos cenários Make/Gmail; validar periodicamente e monitorar falhas (`/admin` e caixa de suporte).
 - Nuclei no Windows local teve aviso de resolvedor em templates multi-host; repetir em Linux/CI quando disponível. O black-box HTTP próprio e ZAP/Semgrep/Gitleaks/Trivy/ffuf foram concluídos.
-- O `ads.txt` do AdSense publicado é `public/ads.txt` com o publisher `pub-1903855512494155`; após o deploy, confirmar a aprovação do site no painel do AdSense.
+- Dossiê em `docs/compliance/` está defasado em relação ao código (mídia privada, modelos de saúde, novos cookies admin etc.); as análises jurídicas em `docs/legal/` apontam os ajustes. Revisar antes de auditoria externa.

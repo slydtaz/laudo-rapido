@@ -7,7 +7,7 @@ import { acessoOuErro, ERRO_ACESSO } from '../src/lib/auth/acesso'
 import { hashSenha } from '../src/lib/auth/password'
 import { criarSessao, hashTokenSessao } from '../src/lib/auth/session'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { empresas, modelosVisita, sessoes, usuarios } from '../src/lib/db/schema'
+import { empresas, modelosVisita, planosEmpresa, sessoes, usuarios } from '../src/lib/db/schema'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
 const SESSION_SECRET_ORIGINAL = process.env.SESSION_SECRET
@@ -43,6 +43,11 @@ beforeEach(async () => {
   const [outraEmpresa] = await db.insert(empresas).values({ nome: 'Tenant B' }).returning()
   empresaId = empresa.id
   outraEmpresaId = outraEmpresa.id
+  await db.insert(planosEmpresa).values({
+    empresaId,
+    planoId: 'pro',
+    status: 'ativa',
+  })
 
   const [usuario] = await db
     .insert(usuarios)

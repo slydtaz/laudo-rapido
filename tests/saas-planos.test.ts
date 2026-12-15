@@ -39,10 +39,26 @@ describe('planos e entitlements', () => {
       api: true,
       auditoriaExportavel: true,
       marcaPropria: true,
+      modelosPersonalizados: true,
+      limiteLaudosDia: null,
       suporte: 'dedicado',
     })
     expect(planoInclui('empresas', 'sso')).toBe(true)
     expect(planoInclui('pro', 'sso')).toBe(false)
+  })
+
+  it('limita o Gratuito a 2 laudos/dia e modelos prontos; planos pagos liberam modelos personalizados', () => {
+    expect(PLANO_RECURSOS.gratuito).toMatchObject({
+      limiteLaudosDia: 2,
+      modelosPersonalizados: false,
+      anuncios: true,
+    })
+    for (const pago of ['pro', 'equipe', 'empresas'] as const) {
+      expect(PLANO_RECURSOS[pago].limiteLaudosDia, pago).toBeNull()
+      expect(PLANO_RECURSOS[pago].modelosPersonalizados, pago).toBe(true)
+    }
+    expect(planoInclui('gratuito', 'modelosPersonalizados')).toBe(false)
+    expect(planoInclui('pro', 'modelosPersonalizados')).toBe(true)
   })
 
   it('cai para o Gratuito sem registro ou com contrato suspenso', () => {

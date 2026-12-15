@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
+import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
@@ -62,7 +63,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // O middleware gera um nonce por requisição e o envia também no cabeçalho
+  // CSP; o Next aplica o mesmo nonce nos scripts inline da hidratação.
+  const nonce = (await headers()).get('x-nonce') ?? undefined
+
   return (
     // O script abaixo ajusta os atributos antes da pintura; o React não deve
     // reclamar da diferença entre o HTML do servidor e o estado inicial.
@@ -72,7 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${sora.variable} ${dmSans.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
       </head>
       <body>
         <a href="#conteudo" className="skip-link">

@@ -12,6 +12,8 @@ export type ResultadoSincronizacao = {
   falhas: number
   /** Visita grande demais para a função: pendência mantida, erro explícito. */
   errosTamanho: number
+  /** Mensagem de bloqueio de plano (cota diária ou recurso pago), se houver. */
+  mensagemPlano: string | null
   /** Links `/o/:token` obtidos nesta rodada (também gravados no IndexedDB). */
   entregas: EntregaLocal[]
 }
@@ -54,6 +56,7 @@ export async function sincronizarFila(empresaId: string): Promise<ResultadoSincr
     enviadas: 0,
     falhas: 0,
     errosTamanho: 0,
+    mensagemPlano: null,
     entregas: [],
   }
 
@@ -72,6 +75,19 @@ export async function sincronizarFila(empresaId: string): Promise<ResultadoSincr
         continue
       }
       if (!resposta.ok) {
+        if (resposta.status === 429 || resposta.status === 403) {
+          const corpo = (await resposta.json().catch(() => null)) as {
+            erro?: unknown
+            codigo?: unknown
+          } | null
+          if (
+            corpo &&
+            typeof corpo.erro === 'string' &&
+            (corpo.codigo === 'LIMITE_LAUDOS_DIA' || corpo.codigo === 'RECURSO_PAGO')
+          ) {
+            resultado.mensagemPlano = corpo.erro
+          }
+        }
         resultado.falhas++
         continue
       }

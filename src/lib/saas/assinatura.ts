@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import { db } from '@/lib/db/client'
+import { db, type Banco } from '@/lib/db/client'
 import { planosEmpresa, type PlanoEmpresa } from '@/lib/db/schema'
 
 import {
@@ -53,9 +53,12 @@ function planoGratuito(): PlanoEfetivo {
  * Lê o plano da organização. Uma tabela ausente (rollout em andamento) ou
  * qualquer erro de banco não pode bloquear o app: cai para o Gratuito.
  */
-export async function obterRegistroPlano(empresaId: string): Promise<PlanoEmpresa | null> {
+export async function obterRegistroPlano(
+  empresaId: string,
+  banco: Banco = db,
+): Promise<PlanoEmpresa | null> {
   try {
-    const [registro] = await db
+    const [registro] = await banco
       .select()
       .from(planosEmpresa)
       .where(eq(planosEmpresa.empresaId, empresaId))
@@ -104,6 +107,9 @@ export function resolverPlano(registro: PlanoEmpresa | null, agora = new Date())
   }
 }
 
-export async function obterPlanoEfetivo(empresaId: string): Promise<PlanoEfetivo> {
-  return resolverPlano(await obterRegistroPlano(empresaId))
+export async function obterPlanoEfetivo(
+  empresaId: string,
+  banco: Banco = db,
+): Promise<PlanoEfetivo> {
+  return resolverPlano(await obterRegistroPlano(empresaId, banco))
 }

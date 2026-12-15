@@ -26,5 +26,9 @@ export type RespostaPlano = {
     assentos: number | null
     periodoFim: string | null
   }
+  uso?: {
+    laudosCriadosHoje: number
+    limiteLaudosDia: number | null
+  }
   anuncios: Partial<Record<PosicaoAnuncio, AnuncioPublico[]>>
 }

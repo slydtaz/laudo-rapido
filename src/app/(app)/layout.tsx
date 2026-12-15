@@ -2,6 +2,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import BloqueioAdblock from '@/components/BloqueioAdblock'
 import ProvedorConfiguracao from '@/components/ProvedorConfiguracao'
 import NavegacaoApp from '@/components/NavegacaoApp'
 import { exigirAcesso } from '@/lib/auth/acesso'
@@ -21,6 +22,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
   return (
     <ProvedorConfiguracao>
       <NavegacaoApp>{children}</NavegacaoApp>
+      <BloqueioAdblock />
     </ProvedorConfiguracao>
   )
 }

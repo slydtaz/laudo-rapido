@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import BotaoCopiar from '@/components/BotaoCopiar'
 import Icon from '@/components/Icon'
+import { idModeloPronto } from '@/lib/modelos/prontos'
 import type { CampoModelo, ModeloPronto } from '@/lib/modelos/tipos'
 
 type Modelo = {
@@ -41,6 +42,8 @@ function rotulos(campos: Array<Record<string, unknown>>): string[] {
 export default function ModelosLista() {
   const [modelos, setModelos] = useState<Modelo[]>([])
   const [prontos, setProntos] = useState<ModeloPronto[]>([])
+  const [podePersonalizar, setPodePersonalizar] = useState(true)
+  const [totalPersonalizados, setTotalPersonalizados] = useState(0)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [mensagem, setMensagem] = useState<string | null>(null)
@@ -55,9 +58,15 @@ export default function ModelosLista() {
       const corpo = (await resposta.json().catch(() => ({}))) as {
         modelos?: Modelo[]
         prontos?: ModeloPronto[]
+        podePersonalizar?: boolean
+        totalPersonalizados?: number
         erro?: string
       }
       if (!resposta.ok) throw new Error(corpo.erro ?? 'Não foi possível carregar os modelos.')
+      setPodePersonalizar(corpo.podePersonalizar !== false)
+      setTotalPersonalizados(
+        typeof corpo.totalPersonalizados === 'number' ? corpo.totalPersonalizados : 0,
+      )
       setModelos(
         (Array.isArray(corpo.modelos) ? corpo.modelos : []).map((modelo) => ({
           ...modelo,
@@ -194,13 +203,19 @@ export default function ModelosLista() {
         <div>
           <p className="product-eyebrow">Biblioteca de estrutura</p>
           <h1>Modelos de laudo</h1>
-          <p>Crie seus próprios modelos, edite, compartilhe por link e use modelos prontos para começar mais rápido.</p>
+          <p>
+            {podePersonalizar
+              ? 'Crie seus próprios modelos, edite, compartilhe por link e use modelos prontos para começar mais rápido.'
+              : 'No plano Gratuito você usa os modelos prontos. Modelos personalizados ficam disponíveis nos planos pagos.'}
+          </p>
         </div>
-        <div className="product-actions">
-          <Link href="/modelos/novo" className="product-button product-button-primary">
-            <Icon name="plus" size={16} /> Criar modelo
-          </Link>
-        </div>
+        {podePersonalizar && (
+          <div className="product-actions">
+            <Link href="/modelos/novo" className="product-button product-button-primary">
+              <Icon name="plus" size={16} /> Criar modelo
+            </Link>
+          </div>
+        )}
       </header>
 
       {erro && (
@@ -221,6 +236,25 @@ export default function ModelosLista() {
         <section className="product-card" aria-busy="true"><p>Carregando modelos.</p></section>
       ) : (
         <>
+          {!podePersonalizar && (
+            <section className="product-card" role="status">
+              <p className="product-eyebrow">Plano Gratuito</p>
+              <h2>Modelos personalizados nos planos pagos</h2>
+              <p className="product-help">
+                No plano Gratuito você usa somente os modelos prontos abaixo. Criar, editar,
+                compartilhar ou importar modelos personalizados está disponível nos planos pagos
+                {totalPersonalizados > 0
+                  ? ` (${totalPersonalizados} modelo(s) personalizado(s) desta organização ficam bloqueados até o upgrade).`
+                  : ' (em desenvolvimento).'}
+              </p>
+              <div className="product-actions" style={{ marginTop: 12 }}>
+                <Link href="/planos" className="product-button">Ver planos</Link>
+              </div>
+            </section>
+          )}
+
+          {podePersonalizar && (
+          <>
           <section className="product-stats" aria-label="Resumo dos modelos">
             <div className="product-stat"><strong>{String(modelos.length).padStart(2, '0')}</strong><span>Modelos salvos</span></div>
             <div className="product-stat"><strong>{totalCampos}</strong><span>Campos configurados</span></div>
@@ -307,12 +341,18 @@ export default function ModelosLista() {
               </div>
             )}
           </section>
+          </>
+          )}
 
           <section aria-label="Modelos prontos" style={{ marginTop: 24 }}>
             <div className="product-section-heading">
               <div>
                 <h2>Modelos prontos</h2>
-                <p>Biblioteca de exemplos por área. Salve uma cópia na sua conta e ajuste os campos como precisar.</p>
+                <p>
+                  {podePersonalizar
+                    ? 'Biblioteca de exemplos por área. Salve uma cópia na sua conta e ajuste os campos como precisar.'
+                    : 'Biblioteca disponível no plano Gratuito. Use um modelo pronto direto em um novo laudo.'}
+                </p>
               </div>
               <span className="product-status">{prontosFiltrados.length} modelo(s)</span>
             </div>
@@ -357,15 +397,25 @@ export default function ModelosLista() {
                         </div>
                       </div>
                       <div className="product-actions">
-                        <button
-                          type="button"
-                          className="product-button product-button-primary"
-                          onClick={() => void salvarPronto(pronto)}
-                          disabled={ocupado}
-                          aria-label={`Salvar ${pronto.nome} na minha conta`}
-                        >
-                          <Icon name="plus" size={15} /> Salvar na minha conta
-                        </button>
+                        {podePersonalizar ? (
+                          <button
+                            type="button"
+                            className="product-button product-button-primary"
+                            onClick={() => void salvarPronto(pronto)}
+                            disabled={ocupado}
+                            aria-label={`Salvar ${pronto.nome} na minha conta`}
+                          >
+                            <Icon name="plus" size={15} /> Salvar na minha conta
+                          </button>
+                        ) : (
+                          <Link
+                            href={`/visitas/nova?modelo=${encodeURIComponent(idModeloPronto(pronto.id))}`}
+                            className="product-button product-button-primary"
+                            aria-label={`Usar ${pronto.nome} em um novo laudo`}
+                          >
+                            <Icon name="plus" size={15} /> Usar no novo laudo
+                          </Link>
+                        )}
                       </div>
                     </article>
                   )

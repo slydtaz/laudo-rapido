@@ -9,6 +9,15 @@ type Item = {
   icone: IconName
   titulo: string
   texto: string
+  /** Card em destaque: ocupa duas colunas e duas linhas na grade grande. */
+  destaque?: boolean
+  /** Etiquetas curtas do card em destaque. */
+  etiquetas?: string[]
+}
+
+type Prova = {
+  icone: IconName
+  texto: string
 }
 
 type PlanoVitrine = {
@@ -19,10 +28,20 @@ type PlanoVitrine = {
   descricao: string
   itens: string[]
   destaque?: boolean
+  /** Nesta versão só o plano gratuito está liberado para uso. */
+  disponivel: boolean
 }
 
 /** Recursos: o conjunto de telas que o técnico usa no dia a dia. */
 const RECURSOS: Item[] = [
+  {
+    icone: 'file-text',
+    titulo: 'Laudo em PDF',
+    texto:
+      'Gere o PDF com observações, fotos e assinatura para entregar ao cliente.',
+    destaque: true,
+    etiquetas: ['Observações', 'Fotos', 'Assinatura'],
+  },
   {
     icone: 'camera',
     titulo: 'Fotos do serviço',
@@ -34,12 +53,6 @@ const RECURSOS: Item[] = [
     titulo: 'Assinatura na tela',
     texto:
       'A assinatura do cliente é desenhada na tela do aparelho e entra no PDF.',
-  },
-  {
-    icone: 'file-text',
-    titulo: 'Laudo em PDF',
-    texto:
-      'Gere o PDF com observações, fotos e assinatura para entregar ao cliente.',
   },
   {
     icone: 'search',
@@ -89,6 +102,13 @@ const PASSOS: Item[] = [
   },
 ]
 
+/** Provas resumidas do topo: fatos que a própria página detalha mais abaixo. */
+const PROVAS: Prova[] = [
+  { icone: 'wifi-off', texto: 'Funciona sem internet' },
+  { icone: 'user-plus', texto: 'Cadastro gratuito' },
+  { icone: 'globe-2', texto: 'Roda no navegador' },
+]
+
 /** Vitrine de planos: derivada do catálogo do app para não divergir dos preços e itens. */
 const PLANOS: PlanoVitrine[] = CATALOGO_PLANOS.map((plano) => ({
   id: plano.id,
@@ -98,6 +118,7 @@ const PLANOS: PlanoVitrine[] = CATALOGO_PLANOS.map((plano) => ({
   descricao: ptBR[plano.dica],
   itens: ptBR[plano.itens].split(';').filter(Boolean),
   destaque: plano.destaque,
+  disponivel: plano.id === 'gratuito',
 }))
 
 /** Privacidade: só afirmações que o app e os documentos legais sustentam. */
@@ -145,6 +166,11 @@ const FAQ: Array<{ pergunta: string; resposta: string }> = [
       'Crie sua conta gratuitamente na página de cadastro, ou entre com Google ou GitHub. Se você recebeu um código de convite de uma organização, use a página de convite.',
   },
   {
+    pergunta: 'Quais são os limites do plano Gratuito?',
+    resposta:
+      'O plano Gratuito permite criar até 2 laudos por dia por organização, usando somente os modelos prontos, e exibe anúncios. Laudos, PDFs e links já criados continuam acessíveis; os modelos personalizados ficam para os planos pagos.',
+  },
+  {
     pergunta: 'Os planos são cobrados?',
     resposta:
       'Os planos pagos estão em preparação e serão adicionados em breve. Nesta versão, nenhuma cobrança é feita e os valores exibidos são apenas de referência.',
@@ -166,7 +192,8 @@ const FAQ: Array<{ pergunta: string; resposta: string }> = [
  *
  * É uma vitrine estática de produto: não busca dados, não pede sessão e não
  * promete cobrança. O cadastro é gratuito e também há entrada por login e
- * por código de convite de organização.
+ * por código de convite de organização. Todo o movimento acontece em CSS, sem
+ * JavaScript no cliente.
  */
 export default function HomeApresentativa() {
   return (
@@ -187,6 +214,7 @@ export default function HomeApresentativa() {
             <a className="lp-nav-link" href="#recursos">Recursos</a>
             <a className="lp-nav-link" href="#como-funciona">Como funciona</a>
             <a className="lp-nav-link" href="#planos">Planos</a>
+            <a className="lp-nav-link" href="#privacidade">Privacidade</a>
             <a className="lp-nav-link" href="#duvidas">Dúvidas</a>
           </nav>
 
@@ -198,30 +226,54 @@ export default function HomeApresentativa() {
 
       <main className="lp-main">
         <section className="lp-hero" aria-labelledby="lp-hero-title">
+          <div className="lp-aurora" aria-hidden="true">
+            <span className="lp-aurora-blob is-a" />
+            <span className="lp-aurora-blob is-b" />
+            <span className="lp-aurora-blob is-c" />
+          </div>
+          <div className="lp-grid-lines" aria-hidden="true" />
+
           <div className="lp-shell lp-hero-grid">
             <div className="lp-hero-copy">
-              <p className="eyebrow">Laudos de visita técnica</p>
+              <p className="lp-badge">
+                <span className="lp-badge-dot" aria-hidden="true" />
+                Laudos de visita técnica
+              </p>
+
               <h1 id="lp-hero-title" className="lp-hero-title">
-                Laudo de visita técnica pronto, mesmo sem internet.
+                Laudo de visita técnica pronto,{' '}
+                <span className="lp-hero-accent">mesmo sem internet</span>.
               </h1>
+
               <p className="lp-hero-text">
                 O LaudoRápido registra cliente, tipo de visita e observações, anexa as
                 fotos, colhe a assinatura do cliente na tela e transforma tudo em PDF.
                 Funciona sem conexão e sincroniza depois — com histórico, pastas e
                 compartilhamento por permissão.
               </p>
+
               <div className="lp-hero-actions">
-                <Link href="/registro" className="btn btn-primary lp-btn-lg">
+                <Link href="/registro" className="btn btn-primary lp-btn-lg lp-btn-glow">
                   Criar conta grátis
                   <Icon name="arrow-right" size={17} />
                 </Link>
                 <Link href="/login" className="btn btn-soft lp-btn-lg">
                   Entrar
                 </Link>
-                <a href="#planos" className="btn btn-soft lp-btn-lg">
+                <a href="#planos" className="btn btn-ghost lp-btn-lg">
                   Ver planos
                 </a>
               </div>
+
+              <ul className="lp-proof" role="list">
+                {PROVAS.map((prova) => (
+                  <li className="lp-proof-item" key={prova.texto}>
+                    <Icon name={prova.icone} size={15} />
+                    <span>{prova.texto}</span>
+                  </li>
+                ))}
+              </ul>
+
               <p className="lp-hero-note">
                 <Icon name="info" size={15} />
                 <span>
@@ -290,6 +342,13 @@ export default function HomeApresentativa() {
                       </svg>
                     </div>
 
+                    <div className="lp-mock-queue">
+                      <span className="lp-mock-label">Fila de sincronização</span>
+                      <span className="lp-mock-bar-track">
+                        <span />
+                      </span>
+                    </div>
+
                     <div className="lp-mock-foot">
                       <span className="lp-mock-chip">
                         <Icon name="wifi-off" size={13} />
@@ -302,6 +361,15 @@ export default function HomeApresentativa() {
                     </div>
                   </div>
                 </div>
+
+                <span className="lp-float is-offline">
+                  <Icon name="wifi-off" size={14} />
+                  Funciona sem sinal
+                </span>
+                <span className="lp-float is-pdf">
+                  <Icon name="check-circle" size={14} />
+                  Assinatura coletada
+                </span>
               </div>
             </div>
           </div>
@@ -309,8 +377,8 @@ export default function HomeApresentativa() {
 
         <section className="lp-section" id="recursos" aria-labelledby="lp-recursos-title">
           <div className="lp-shell">
-            <header className="lp-section-head">
-              <p className="eyebrow">Recursos</p>
+            <header className="lp-section-head lp-rv">
+              <p className="lp-eyebrow">Recursos</p>
               <h2 id="lp-recursos-title" className="lp-section-title">
                 Tudo o que o técnico precisa para fechar a visita
               </h2>
@@ -322,12 +390,41 @@ export default function HomeApresentativa() {
 
             <div className="lp-grid">
               {RECURSOS.map((item) => (
-                <article className="lp-card" key={item.titulo}>
+                <article
+                  className={item.destaque ? 'lp-card is-destaque lp-rv' : 'lp-card lp-rv'}
+                  key={item.titulo}
+                >
                   <span className="lp-card-icon">
                     <Icon name={item.icone} size={20} />
                   </span>
                   <h3 className="lp-card-title">{item.titulo}</h3>
                   <p className="lp-card-text">{item.texto}</p>
+
+                  {item.destaque && item.etiquetas && (
+                    <>
+                      <ul className="lp-card-tags" role="list">
+                        {item.etiquetas.map((etiqueta) => (
+                          <li key={etiqueta}>{etiqueta}</li>
+                        ))}
+                      </ul>
+                      {/* Prévia decorativa do PDF: nenhuma informação real. */}
+                      <span className="lp-card-preview" aria-hidden="true">
+                        <span className="lp-card-preview-head">
+                          <span />
+                          <span />
+                        </span>
+                        <span className="lp-card-preview-photos">
+                          <span />
+                          <span />
+                        </span>
+                        <span className="lp-card-preview-lines">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </span>
+                    </>
+                  )}
                 </article>
               ))}
             </div>
@@ -340,8 +437,8 @@ export default function HomeApresentativa() {
           aria-labelledby="lp-passos-title"
         >
           <div className="lp-shell">
-            <header className="lp-section-head">
-              <p className="eyebrow">Como funciona</p>
+            <header className="lp-section-head lp-rv">
+              <p className="lp-eyebrow">Como funciona</p>
               <h2 id="lp-passos-title" className="lp-section-title">
                 Da visita à entrega em quatro passos
               </h2>
@@ -353,13 +450,15 @@ export default function HomeApresentativa() {
 
             <ol className="lp-steps" role="list">
               {PASSOS.map((passo, indice) => (
-                <li className="lp-step" key={passo.titulo}>
-                  <span className="lp-step-index" aria-hidden="true">
-                    {indice + 1}
-                  </span>
-                  <span className="lp-step-icon">
-                    <Icon name={passo.icone} size={19} />
-                  </span>
+                <li className="lp-step lp-rv" key={passo.titulo}>
+                  <div className="lp-step-top">
+                    <span className="lp-step-index" aria-hidden="true">
+                      {indice + 1}
+                    </span>
+                    <span className="lp-step-icon">
+                      <Icon name={passo.icone} size={19} />
+                    </span>
+                  </div>
                   <h3 className="lp-step-title">{passo.titulo}</h3>
                   <p className="lp-step-text">{passo.texto}</p>
                 </li>
@@ -370,8 +469,8 @@ export default function HomeApresentativa() {
 
         <section className="lp-section" id="planos" aria-labelledby="lp-planos-title">
           <div className="lp-shell">
-            <header className="lp-section-head">
-              <p className="eyebrow">Planos</p>
+            <header className="lp-section-head lp-rv">
+              <p className="lp-eyebrow">Planos</p>
               <h2 id="lp-planos-title" className="lp-section-title">
                 Escolha o plano que combina com o seu serviço
               </h2>
@@ -381,7 +480,7 @@ export default function HomeApresentativa() {
               </p>
             </header>
 
-            <p className="lp-note" role="note">
+            <p className="lp-note lp-rv" role="note">
               <span aria-hidden="true">
                 <Icon name="info" size={17} />
               </span>
@@ -391,12 +490,24 @@ export default function HomeApresentativa() {
             <div className="lp-plans">
               {PLANOS.map((plano) => (
                 <article
-                  className={plano.destaque ? 'lp-plan is-featured' : 'lp-plan'}
+                  className={
+                    plano.destaque ? 'lp-plan is-featured lp-rv' : 'lp-plan lp-rv'
+                  }
                   key={plano.nome}
                 >
                   {plano.destaque && <span className="lp-plan-ribbon">Destaque</span>}
+                  <p
+                    className={
+                      plano.disponivel ? 'lp-plan-status is-live' : 'lp-plan-status'
+                    }
+                  >
+                    {plano.disponivel ? 'Disponível agora' : 'Em breve'}
+                  </p>
                   <h3 className="lp-plan-name">{plano.nome}</h3>
                   <p className="lp-plan-desc">{plano.descricao}</p>
+                  {!plano.disponivel && (
+                    <p className="lp-plan-ref">Valor de referência · indisponível hoje</p>
+                  )}
                   <p className="lp-plan-price">
                     <strong>{plano.preco}</strong>
                     {plano.periodo && <span>{plano.periodo}</span>}
@@ -411,9 +522,18 @@ export default function HomeApresentativa() {
                       </li>
                     ))}
                   </ul>
-                  <Link href="/registro" className="btn btn-soft lp-plan-cta">
-                    Começar grátis
-                  </Link>
+                  {plano.disponivel ? (
+                    <Link href="/registro" className="btn btn-soft lp-plan-cta">
+                      Começar grátis
+                    </Link>
+                  ) : (
+                    <span
+                      className="btn btn-soft lp-plan-cta lp-plan-cta-indisponivel"
+                      aria-disabled="true"
+                    >
+                      Indisponível para contratação
+                    </span>
+                  )}
                 </article>
               ))}
             </div>
@@ -426,8 +546,8 @@ export default function HomeApresentativa() {
           aria-labelledby="lp-privacidade-title"
         >
           <div className="lp-shell">
-            <header className="lp-section-head">
-              <p className="eyebrow">Privacidade e LGPD</p>
+            <header className="lp-section-head lp-rv">
+              <p className="lp-eyebrow">Privacidade e LGPD</p>
               <h2 id="lp-privacidade-title" className="lp-section-title">
                 Seus dados de visita são tratados com cuidado
               </h2>
@@ -437,43 +557,45 @@ export default function HomeApresentativa() {
               </p>
             </header>
 
-            <div className="lp-privacy-grid">
-              {PRIVACIDADE.map((item) => (
-                <article className="lp-privacy-item" key={item.titulo}>
-                  <span className="lp-privacy-icon">
-                    <Icon name={item.icone} size={19} />
-                  </span>
-                  <div>
-                    <h3 className="lp-privacy-title">{item.titulo}</h3>
-                    <p className="lp-privacy-text">{item.texto}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <div className="lp-privacy-panel lp-rv">
+              <div className="lp-privacy-grid">
+                {PRIVACIDADE.map((item) => (
+                  <article className="lp-privacy-item" key={item.titulo}>
+                    <span className="lp-privacy-icon">
+                      <Icon name={item.icone} size={19} />
+                    </span>
+                    <div>
+                      <h3 className="lp-privacy-title">{item.titulo}</h3>
+                      <p className="lp-privacy-text">{item.texto}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
 
-            <div className="lp-privacy-links">
-              <Link href="/documentos?doc=privacidade" className="btn btn-ghost lp-btn-md">
-                <Icon name="shield-check" size={16} />
-                Ler a política de privacidade
-              </Link>
-              <Link href="/documentos?doc=termos" className="btn btn-ghost lp-btn-md">
-                Termos de Uso
-              </Link>
-              <Link href="/documentos?doc=cookies" className="btn btn-ghost lp-btn-md">
-                Cookies
-              </Link>
-              <a href="mailto:macedoartur1250@gmail.com" className="lp-contact">
-                <Icon name="message-square" size={16} />
-                Contato: macedoartur1250@gmail.com
-              </a>
+              <div className="lp-privacy-links">
+                <Link href="/documentos?doc=privacidade" className="btn btn-ghost lp-btn-md">
+                  <Icon name="shield-check" size={16} />
+                  Ler a política de privacidade
+                </Link>
+                <Link href="/documentos?doc=termos" className="btn btn-ghost lp-btn-md">
+                  Termos de Uso
+                </Link>
+                <Link href="/documentos?doc=cookies" className="btn btn-ghost lp-btn-md">
+                  Cookies
+                </Link>
+                <a href="mailto:macedoartur1250@gmail.com" className="lp-contact">
+                  <Icon name="message-square" size={16} />
+                  Contato: macedoartur1250@gmail.com
+                </a>
+              </div>
             </div>
           </div>
         </section>
 
         <section className="lp-section" id="duvidas" aria-labelledby="lp-duvidas-title">
           <div className="lp-shell lp-faq-grid">
-            <header className="lp-section-head lp-faq-head">
-              <p className="eyebrow">Dúvidas</p>
+            <header className="lp-section-head lp-faq-head lp-rv">
+              <p className="lp-eyebrow">Dúvidas</p>
               <h2 id="lp-duvidas-title" className="lp-section-title">
                 Perguntas frequentes
               </h2>
@@ -483,7 +605,7 @@ export default function HomeApresentativa() {
               </p>
             </header>
 
-            <div className="lp-faq">
+            <div className="lp-faq lp-rv">
               {FAQ.map((item) => (
                 <details className="lp-faq-item" key={item.pergunta}>
                   <summary>
@@ -499,7 +621,8 @@ export default function HomeApresentativa() {
 
         <section className="lp-cta-section" aria-labelledby="lp-cta-title">
           <div className="lp-shell">
-            <div className="lp-cta">
+            <div className="lp-cta lp-rv">
+              <span className="lp-cta-grid" aria-hidden="true" />
               <div className="lp-cta-copy">
                 <p className="lp-cta-kicker">LaudoRápido</p>
                 <h2 id="lp-cta-title" className="lp-cta-title">
@@ -515,7 +638,7 @@ export default function HomeApresentativa() {
                 </p>
               </div>
               <div className="lp-cta-actions">
-                <Link href="/registro" className="btn btn-primary lp-btn-lg">
+                <Link href="/registro" className="btn btn-primary lp-btn-lg lp-btn-glow">
                   Criar conta grátis
                   <Icon name="arrow-right" size={17} />
                 </Link>

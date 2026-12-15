@@ -83,7 +83,6 @@ const PROMESSAS_PROIBIDAS = [
   'gerente de conta',
   'marca própria',
   'marca da empresa',
-  'modelos personalizados',
   '12 meses',
   '12 months',
   'suporte prioritário',
@@ -101,12 +100,14 @@ function semAcento(valor: string): string {
 }
 
 const PROMESSAS_NORMALIZADAS = PROMESSAS_PROIBIDAS.map(semAcento)
+const PROMESSAS_ILIMITADAS = /(?:ilimitad|unlimited|unbegrenzt|illimit)/
 
 export function textoPlanoPermitido(valor: string | undefined, base: string): string {
   if (typeof valor !== 'string' || valor.trim().length === 0) return base
   if (SIGLAS_PROIBIDAS.test(valor)) return base
   const normalizado = semAcento(valor)
   if (PROMESSAS_NORMALIZADAS.some((termo) => normalizado.includes(termo))) return base
+  if (PROMESSAS_ILIMITADAS.test(normalizado)) return base
   return valor
 }
 
@@ -126,6 +127,7 @@ export type RecursoPlano =
   | 'api'
   | 'auditoriaExportavel'
   | 'marcaPropria'
+  | 'modelosPersonalizados'
 
 export type EntitlementsPlano = {
   /** O plano exibe anúncios próprios. */
@@ -134,9 +136,16 @@ export type EntitlementsPlano = {
   api: boolean
   auditoriaExportavel: boolean
   marcaPropria: boolean
+  /** Criação, edição, compartilhamento e importação de modelos próprios. */
+  modelosPersonalizados: boolean
+  /** Limite de laudos criados por organização a cada dia; null = sem limite. */
+  limiteLaudosDia: number | null
   suporte: 'comunidade' | 'email' | 'prioritario' | 'dedicado'
   retencaoAuditoriaDias: number | null
 }
+
+/** Limite diário do plano Gratuito. */
+export const LIMITE_LAUDOS_DIA_GRATUITO = 2
 
 /**
  * Fonte de verdade dos recursos por plano. O servidor resolve o plano efetivo;
@@ -153,6 +162,8 @@ export const PLANO_RECURSOS: Record<IdPlano, EntitlementsPlano> = {
     api: false,
     auditoriaExportavel: false,
     marcaPropria: false,
+    modelosPersonalizados: false,
+    limiteLaudosDia: LIMITE_LAUDOS_DIA_GRATUITO,
     suporte: 'comunidade',
     retencaoAuditoriaDias: 7,
   },
@@ -162,6 +173,8 @@ export const PLANO_RECURSOS: Record<IdPlano, EntitlementsPlano> = {
     api: false,
     auditoriaExportavel: false,
     marcaPropria: false,
+    modelosPersonalizados: true,
+    limiteLaudosDia: null,
     suporte: 'email',
     retencaoAuditoriaDias: 30,
   },
@@ -171,6 +184,8 @@ export const PLANO_RECURSOS: Record<IdPlano, EntitlementsPlano> = {
     api: false,
     auditoriaExportavel: true,
     marcaPropria: false,
+    modelosPersonalizados: true,
+    limiteLaudosDia: null,
     suporte: 'prioritario',
     retencaoAuditoriaDias: 90,
   },
@@ -180,6 +195,8 @@ export const PLANO_RECURSOS: Record<IdPlano, EntitlementsPlano> = {
     api: true,
     auditoriaExportavel: true,
     marcaPropria: true,
+    modelosPersonalizados: true,
+    limiteLaudosDia: null,
     suporte: 'dedicado',
     retencaoAuditoriaDias: 365,
   },

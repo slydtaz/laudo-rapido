@@ -6,6 +6,7 @@ import { acessoOuErro } from '@/lib/auth/acesso'
 import { db } from '@/lib/db/client'
 import { modelosVisita } from '@/lib/db/schema'
 import { papelDoUsuario } from '@/lib/organizacao/service'
+import { bloqueioRecursoPlano } from '@/lib/saas/guardas'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -21,6 +22,9 @@ export async function POST(req: Request, { params }: Contexto) {
   if (!papel || papel === 'leitor') {
     return Response.json({ erro: 'Seu papel atual não permite compartilhar modelos.' }, { status: 403 })
   }
+
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
 
   const { id } = await params
   if (!UUID.test(id)) return Response.json({ erro: 'Modelo não encontrado.' }, { status: 404 })
@@ -53,6 +57,9 @@ export async function DELETE(req: Request, { params }: Contexto) {
   if (!papel || papel === 'leitor') {
     return Response.json({ erro: 'Seu papel atual não permite alterar o compartilhamento.' }, { status: 403 })
   }
+
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
 
   const { id } = await params
   if (!UUID.test(id)) return Response.json({ erro: 'Modelo não encontrado.' }, { status: 404 })

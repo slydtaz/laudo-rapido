@@ -1,6 +1,7 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
 import { anunciosDoPlano } from '@/lib/saas/anuncios'
 import { obterPlanoEfetivo } from '@/lib/saas/assinatura'
+import { contarLaudosCriadosNoDia } from '@/lib/saas/limites'
 
 /**
  * Plano efetivo da organização e anúncios ativos. O `empresaId` vem da sessão;
@@ -12,6 +13,7 @@ export async function GET(req: Request) {
 
   const plano = await obterPlanoEfetivo(resultado.acesso.empresaId)
   const anuncios = await anunciosDoPlano(plano.id)
+  const laudosCriadosHoje = await contarLaudosCriadosNoDia(resultado.acesso.empresaId)
 
   return Response.json(
     {
@@ -21,6 +23,10 @@ export async function GET(req: Request) {
         recursos: plano.recursos,
         assentos: plano.assentos,
         periodoFim: plano.periodoFim,
+      },
+      uso: {
+        laudosCriadosHoje,
+        limiteLaudosDia: plano.recursos.limiteLaudosDia,
       },
       anuncios,
     },

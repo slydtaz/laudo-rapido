@@ -1,15 +1,17 @@
 import { randomBytes } from 'node:crypto'
 
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 
 import { db, type Banco } from '../db/client'
 import { assinaturas, fotos, visitas } from '../db/schema'
+import { ehIdModeloPronto } from '../modelos/prontos'
 import type { VisitaLocal } from '../offline/queue'
 import { registrarEvento } from '../organizacao/eventos'
 import { papelDoUsuario } from '../organizacao/service'
+import { exigirLimiteLaudos } from '../saas/limites'
 import { enfileirarAlertaLaudo } from './alertas'
 import { registrarVersao } from './historico'
-import { SemPermissaoCriarVisita, validarModeloDaEmpresa } from './service'
+import { SemPermissaoCriarVisita, travarEmpresaParaLaudo, validarModeloDaEmpresa } from './service'
 import {
   normalizarAssinatura,
   salvarAssinatura,
@@ -42,20 +44,49 @@ export async function sincronizarLote(
     if (!papel || papel === 'leitor') throw new SemPermissaoCriarVisita()
   }
 
+  if (itens.length === 0) return { criadas: 0, duplicadas: 0, entregas: [] }
+
   let criadas = 0
   let duplicadas = 0
   const entregas: EntregaSync[] = []
 
+  // Cota diária: duplicatas idempotentes não contam e o lote é recusado
+  // inteiro se os novos laudos ultrapassarem o limite do plano.
+  const clientIds = itens.map((item) => item.clientId)
+  const jaExistentes = await db
+    .select({ clientId: visitas.clientId })
+    .from(visitas)
+    .where(and(eq(visitas.empresaId, empresaId), inArray(visitas.clientId, clientIds)))
+  const existentesSet = new Set(jaExistentes.map((item) => item.clientId))
+  const novos = new Set(clientIds.filter((clientId) => !existentesSet.has(clientId)))
+  await exigirLimiteLaudos(empresaId, novos.size)
+
   for (const item of itens) {
     const resultado = await db.transaction(async (tx) => {
+      await travarEmpresaParaLaudo(tx, empresaId)
+      const [existenteAntes] = await tx
+        .select({ id: visitas.id, token: visitas.token, criadoPor: visitas.criadoPor })
+        .from(visitas)
+        .where(and(eq(visitas.empresaId, empresaId), eq(visitas.clientId, item.clientId)))
+        .limit(1)
+      if (existenteAntes) {
+        const token =
+          !autorId || existenteAntes.criadoPor === autorId ? existenteAntes.token : null
+        return { criou: false, visitaId: existenteAntes.id, token }
+      }
+
       await validarModeloDaEmpresa(item.modeloId, empresaId, tx)
+      // Reconfere a cota sob o lock para fechar a janela de concorrência.
+      await exigirLimiteLaudos(empresaId, 1, tx)
+      const modeloIdBanco =
+        item.modeloId && !ehIdModeloPronto(item.modeloId) ? item.modeloId : null
       const token = randomBytes(24).toString('base64url')
       const inseridas = await tx
         .insert(visitas)
         .values({
           empresaId,
           clientId: item.clientId,
-          modeloId: item.modeloId ?? null,
+          modeloId: modeloIdBanco,
           status: 'sincronizada',
           dados: item.dados,
           token,

@@ -98,19 +98,59 @@ function rotaIsentaDeManutencao(pathname: string): boolean {
   )
 }
 
+export function criarNonceCsp(): string {
+  return btoa(crypto.randomUUID())
+}
+
+/** CSP com nonce por requisição; remove `unsafe-inline` de script-src. */
+export function montarCsp(nonce: string): string {
+  const desenvolvimento = process.env.NODE_ENV === 'development'
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${desenvolvimento ? " 'unsafe-eval'" : ''}`,
+    // Estilos inline via atributo `style` (React) ainda são usados pelo app;
+    // style-src-attr cobre só atributos e mantém style-src sem unsafe-inline.
+    "style-src 'self'",
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self' https://*.r2.cloudflarestorage.com${desenvolvimento ? ' ws:' : ''}`,
+    "frame-src 'self' data: blob:",
+    "upgrade-insecure-requests",
+  ].join('; ')
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
+  const nonce = criarNonceCsp()
+  const csp = montarCsp(nonce)
+  const requestHeaders = new Headers(req.headers)
+  requestHeaders.set('x-nonce', nonce)
+  requestHeaders.set('Content-Security-Policy', csp)
+  const avancar = () => NextResponse.next({ request: { headers: requestHeaders } })
+  const reescrever = (url: URL) =>
+    NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+  const responder = (resposta: NextResponse) => {
+    resposta.headers.set('Content-Security-Policy', csp)
+    return resposta
+  }
 
   // Modo manutenção global: usado antes de atualizações/migrações para o site
   // não quebrar no meio de uma troca. Saúde, cron e admin continuam acessíveis.
   if (manutencaoAtiva() && !rotaIsentaDeManutencao(pathname)) {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json(
-        { erro: 'Sistema em manutenção. Tente novamente em instantes.' },
-        {
-          status: 503,
-          headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' },
-        },
+      return responder(
+        NextResponse.json(
+          { erro: 'Sistema em manutenção. Tente novamente em instantes.' },
+          {
+            status: 503,
+            headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' },
+          },
+        ),
       )
     }
     const url = req.nextUrl.clone()
@@ -119,7 +159,7 @@ export function middleware(req: NextRequest) {
     const resposta = NextResponse.redirect(url, 307)
     resposta.headers.set('Retry-After', '300')
     resposta.headers.set('Cache-Control', 'no-store')
-    return resposta
+    return responder(resposta)
   }
 
   // Sondagem de secrets/DB (ex.: /.env, /.git, /phpmyadmin) é registrada e
@@ -128,7 +168,7 @@ export function middleware(req: NextRequest) {
     const destino = req.nextUrl.clone()
     destino.pathname = '/api/v1/seguranca/sonda'
     destino.search = `?rota=${encodeURIComponent(pathname)}`
-    return NextResponse.rewrite(destino)
+    return responder(reescrever(destino))
   }
 
   // O login do admin e os callbacks OAuth são públicos; o resto do admin exige
@@ -137,29 +177,31 @@ export function middleware(req: NextRequest) {
     pathname === '/admin/login' ||
     pathname.startsWith('/admin/login/') ||
     pathname.startsWith('/api/v1/admin/auth/')
-  if (adminLoginPublico) return NextResponse.next()
+  if (adminLoginPublico) return responder(avancar())
 
   const adminProtegido =
     pathname === '/admin' ||
     pathname.startsWith('/admin/') ||
     pathname.startsWith('/api/v1/admin/')
   if (adminProtegido) {
-    if (req.cookies.has('sessao_admin')) return NextResponse.next()
+    if (req.cookies.has('sessao_admin')) return responder(avancar())
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json(
-        { erro: 'Sessão admin inválida ou expirada.' },
-        { status: 401 },
+      return responder(
+        NextResponse.json(
+          { erro: 'Sessão admin inválida ou expirada.' },
+          { status: 401 },
+        ),
       )
     }
     // O guard da página devolve 404; não redirecionar para revelar a entrada.
-    return NextResponse.next()
+    return responder(avancar())
   }
 
   const publica = ROTAS_PUBLICAS.some(
     (rota) => pathname === rota || pathname.startsWith(`${rota}/`),
   )
   if (publica || req.cookies.has('sessao')) {
-    return limparCookiesAdmin(req, NextResponse.next())
+    return responder(limparCookiesAdmin(req, avancar()))
   }
 
   // Visitante sem sessão na raiz: a vitrine pública responde no mesmo
@@ -169,12 +211,14 @@ export function middleware(req: NextRequest) {
     const url = req.nextUrl.clone()
     url.pathname = '/apresentacao'
     url.search = ''
-    return limparCookiesAdmin(req, NextResponse.rewrite(url))
+    return responder(limparCookiesAdmin(req, reescrever(url)))
   }
 
   // API não deve ser redirecionada para uma página: o cliente espera JSON.
   if (pathname.startsWith('/api/')) {
-    return limparCookiesAdmin(req, NextResponse.json(ERRO_SESSAO_API, { status: 401 }))
+    return responder(
+      limparCookiesAdmin(req, NextResponse.json(ERRO_SESSAO_API, { status: 401 })),
+    )
   }
 
   // Visitantes sem sessão começam pelo login. A tela de desenvolvimento
@@ -182,7 +226,7 @@ export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone()
   url.pathname = '/login'
   url.search = ''
-  return limparCookiesAdmin(req, NextResponse.redirect(url))
+  return responder(limparCookiesAdmin(req, NextResponse.redirect(url)))
 }
 
 export const config = {

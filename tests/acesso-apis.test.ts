@@ -38,7 +38,7 @@ import { ERRO_ACESSO } from '../src/lib/auth/acesso'
 import { hashSenha } from '../src/lib/auth/password'
 import { COOKIE_SESSAO, criarSessao } from '../src/lib/auth/session'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { empresas, usuarios, visitas } from '../src/lib/db/schema'
+import { empresas, planosEmpresa, usuarios, visitas } from '../src/lib/db/schema'
 import { ERRO_SESSAO } from '../src/lib/visita/acesso'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
@@ -171,6 +171,11 @@ beforeEach(async () => {
 
   const [empresaPermitida] = await db.insert(empresas).values({ nome: 'Empresa liberada' }).returning()
   const [empresaNegada] = await db.insert(empresas).values({ nome: 'Empresa negada' }).returning()
+  await db.insert(planosEmpresa).values({
+    empresaId: empresaPermitida.id,
+    planoId: 'pro',
+    status: 'ativa',
+  })
   const [usuarioPermitido] = await db
     .insert(usuarios)
     .values({

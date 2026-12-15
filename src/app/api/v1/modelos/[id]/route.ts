@@ -6,6 +6,7 @@ import { db } from '@/lib/db/client'
 import { modelosVisita, visitas } from '@/lib/db/schema'
 import { normalizarCamposModelo } from '@/lib/modelos/tipos'
 import { papelDoUsuario } from '@/lib/organizacao/service'
+import { bloqueioRecursoPlano } from '@/lib/saas/guardas'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -22,6 +23,8 @@ export async function GET(req: Request, { params }: Contexto) {
   const resultado = await acessoOuErro(req)
   if ('resposta' in resultado) return resultado.resposta
   const { acesso } = resultado
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
   const { id } = await params
   if (!UUID.test(id)) return Response.json({ erro: 'Modelo não encontrado.' }, { status: 404 })
 
@@ -43,6 +46,9 @@ export async function PATCH(req: Request, { params }: Contexto) {
   if (!papel || papel === 'leitor') {
     return Response.json({ erro: 'Seu papel atual não permite editar modelos.' }, { status: 403 })
   }
+
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
 
   const { id } = await params
   if (!UUID.test(id)) return Response.json({ erro: 'Modelo não encontrado.' }, { status: 404 })
@@ -82,6 +88,9 @@ export async function DELETE(req: Request, { params }: Contexto) {
   if (!papel || papel === 'leitor') {
     return Response.json({ erro: 'Seu papel atual não permite excluir modelos.' }, { status: 403 })
   }
+
+  const bloqueio = await bloqueioRecursoPlano(acesso.empresaId, 'modelosPersonalizados')
+  if (bloqueio) return bloqueio
 
   const { id } = await params
   if (!UUID.test(id)) return Response.json({ erro: 'Modelo não encontrado.' }, { status: 404 })

@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm'
 import { POST as criarModelo } from '../src/app/api/v1/modelos/route'
 import { criarSessao } from '../src/lib/auth/session'
 import { criarBancoTeste, db, setBancoAtivo } from '../src/lib/db/client'
-import { empresas, modelosVisita, usuarios } from '../src/lib/db/schema'
+import { empresas, modelosVisita, planosEmpresa, usuarios } from '../src/lib/db/schema'
 
 const EMAIL_PERMITIDO_ORIGINAL = process.env.EMAIL_PERMITIDO
 let token = ''
@@ -25,6 +25,11 @@ beforeEach(async () => {
   setBancoAtivo(await criarBancoTeste())
   const [empresa] = await db.insert(empresas).values({ nome: 'Tenant SQL' }).returning()
   empresaId = empresa.id
+  await db.insert(planosEmpresa).values({
+    empresaId,
+    planoId: 'pro',
+    status: 'ativa',
+  })
   const [usuario] = await db
     .insert(usuarios)
     .values({ empresaId, email: 'sql-guard@example.local' })

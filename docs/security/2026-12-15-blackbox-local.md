@@ -42,7 +42,7 @@ Cobertura:
 - Spider (100%) + Active Scan na página inicial (100%).
 - Antes da correção: 35 alertas — 11 Low `X-Powered-By`, 22 Medium CSP (`script-src`/`style-src` `unsafe-inline`), 1 Info `Content-Type` em redirect 307 `/planos`, 1 Info `User Controllable HTML Element Attribute` em `/login?next=`.
 - Depois da correção (`poweredByHeader: false`): **24 alertas**, sem `X-Powered-By`, sem Altos/Críticos.
-- CSP `unsafe-inline`: necessário hoje para scripts inline do Next e estilos inline do app; risco residual documentado.
+- CSP `unsafe-inline`: na rodada seguinte foi substituída por nonce por requisição no middleware (`script-src 'self' 'nonce-…' 'strict-dynamic'`, sem `unsafe-inline`; `style-src 'self'` + `style-src-attr 'unsafe-inline'` para atributos `style` do React). O nonce do cabeçalho foi conferido contra os 40 scripts inline do HTML renderizado localmente; o build passou a renderizar as páginas dinamicamente. O re-scan ZAP não foi repetido após essa mudança (ferramentas temporárias já removidas).
 - `/login?next=`: o valor é sanitizado por `destinoSeguro` e aparece apenas escapado no payload RSC (`\u003cscript\u003e`), sem execução; teste com `next="><script>alert(1)</script>"` confirmou JSON escapado, não HTML ativo.
 - `Content-Type` ausente em `/planos`: resposta 307 do middleware sem corpo; informativo.
 
@@ -79,3 +79,13 @@ Cobertura:
   - `DATABASE_POOL_MAX` configurável (padrão 10) e migração `0026_indices_performance.sql` com índices para fotos, visitas, modelos, sessões e tokens.
 - **Não houve deploy**; produção permanece em `b66d451`. A migração 0026 ainda não foi aplicada em produção.
 - Suíte completa: **85 arquivos / 479 testes passaram**; build e `tsc` limpos.
+
+## Atualização da rodada seguinte (ainda sem deploy)
+
+- CSP com nonce por requisição no middleware e nonce aplicado ao script inline do layout raiz; `next.config.ts` deixou de enviar CSP fixa para não duplicar políticas.
+- Limites do plano Gratuito (2 laudos/dia por organização no fuso de Brasília, lock por transação, cota também no lote offline e reenvio idempotente fora da cota) e bloqueio de modelos personalizados no Gratuito (API e UI), com modelos prontos via `pronto:<id>`.
+- Diálogo acessível de bloqueio de adblock no plano Gratuito (`src/components/BloqueioAdblock.tsx`), com verificação novamente e rota para `/planos`; não aparece em planos pagos nem em `/planos`.
+- Homepage redesenhada, planos pagos com selo "Valor de referência · indisponível hoje" e sem CTA de cadastro; textos de planos/limites atualizados nos 5 idiomas; textos legais revisados com base nas análises em `docs/legal/`.
+- E-mail de relato com seção humana + bloco `AGENT_FEEDBACK_V1` (JSON) e webhook recebendo `agente`/`corpoAgente`.
+- Relatórios desta rodada em `docs/security/2026-12-15-blackbox-local.md`, `docs/operacao-producao.md` e `docs/cloudflare-agentes-email-feedback.md`.
+- Validação final local: **88 arquivos / 502 testes passando**; `npm run build` OK; `tsc` sem erros em `src/`/`mcp/`; smoke local de CSP em `/apresentacao`, `/login` e `/registro` confirmou nonce do header igual ao do HTML, 0 scripts sem nonce, ausência de `unsafe-inline` em `script-src`, `style-src 'self'` + `style-src-attr 'unsafe-inline'` e `/ads.txt` 200.

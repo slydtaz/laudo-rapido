@@ -392,11 +392,14 @@ describe('pentest local - sondagem, cabeçalhos e rotas novas', () => {
     const global = regras.find((regra) => regra.source === '/(.*)')
     expect(global).toBeTruthy()
     const mapa = new Map(global!.headers.map((h) => [h.key, h.value]))
-    const csp = mapa.get('Content-Security-Policy') ?? ''
+    const respostaCsp = middleware(nreq('/login'))
+    const csp = respostaCsp.headers.get('Content-Security-Policy') ?? ''
     expect(csp).toContain("default-src 'self'")
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
+    expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/)
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/)
     expect(mapa.get('X-Content-Type-Options')).toBe('nosniff')
     expect(mapa.get('X-Frame-Options')).toBe('DENY')
     expect(mapa.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin')

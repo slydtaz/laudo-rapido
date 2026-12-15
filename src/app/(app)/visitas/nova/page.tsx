@@ -7,11 +7,13 @@ import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } fr
 import AssinaturaCanvas from '@/components/AssinaturaCanvas'
 import { useToast } from '@/components/ToastProvider'
 import { useT } from '@/lib/i18n/useT'
+import { PREFIXO_MODELO_PRONTO } from '@/lib/modelos/prontos'
 import {
   montarCamposExtras,
   normalizarCamposModelo,
   type CampoModelo,
 } from '@/lib/modelos/tipos'
+import { usePlano } from '@/lib/saas/usePlano'
 import { reduzirFoto } from '@/lib/offline/fotos'
 import { excedeLimite, TAMANHO_MAXIMO_MIDIA } from '@/lib/offline/imagem'
 import {
@@ -23,7 +25,12 @@ import {
 import { proximoRascunho, rascunhoVazio, type RascunhoVisita } from '@/lib/offline/rascunho'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
-type Modelo = { id: string; nome: string; campos: CampoModelo[] }
+type Modelo = {
+  id: string
+  nome: string
+  campos: CampoModelo[]
+  origem: 'salvo' | 'pronto'
+}
 type FotoSelecionada = RascunhoVisita['fotos'][number]
 type Entrega = Awaited<ReturnType<typeof entregasSalvas>>[number]
 type ResultadoSync = Awaited<ReturnType<typeof sincronizarFila>>
@@ -33,6 +40,7 @@ const LIMITE_MB = Math.round(TAMANHO_MAXIMO_MIDIA / 1024 / 1024)
 export default function NovaVisitaPage() {
   const t = useT()
   const { avisar } = useToast()
+  const { dados: dadosPlano, recarregar: recarregarPlano } = usePlano()
   const [clientId, setClientId] = useState('')
   const [empresaId, setEmpresaId] = useState<string | null>(null)
   const [rascunho, setRascunho] = useState<RascunhoVisita>(() => rascunhoVazio())
@@ -46,6 +54,11 @@ export default function NovaVisitaPage() {
   const { cliente, tipo, observacoes, modeloId, valoresCampos, fotos, assinatura, assinaturaChave } = rascunho
   const modeloSelecionado = modelos.find((modelo) => modelo.id === modeloId)
   const camposModelo = modeloSelecionado?.campos ?? []
+  const limiteLaudosDia = dadosPlano?.plano.recursos.limiteLaudosDia ?? null
+  const laudosUsadosHoje = dadosPlano?.uso?.laudosCriadosHoje ?? 0
+  const cotaEsgotada =
+    limiteLaudosDia !== null && laudosUsadosHoje + pendentes >= limiteLaudosDia
+  const modelosPersonalizados = dadosPlano?.plano.recursos.modelosPersonalizados !== false
 
   const atualizarEstado = useCallback(async (tenant: string) => {
     setPendentes(await pendenciasRestantes(tenant))
@@ -60,15 +73,23 @@ export default function NovaVisitaPage() {
       }
       const corpo = (await resposta.json()) as {
         modelos?: Array<{ id: string; nome: string; campos?: unknown }>
+        prontos?: Array<{ id: string; nome: string; campos?: unknown }>
       }
-      const lista = Array.isArray(corpo.modelos) ? corpo.modelos : []
-      setModelos(
-        lista.map((modelo) => ({
-          id: modelo.id,
-          nome: modelo.nome,
-          campos: normalizarCamposModelo(modelo.campos),
-        })),
-      )
+      const salvos = (Array.isArray(corpo.modelos) ? corpo.modelos : []).map((modelo) => ({
+        id: modelo.id,
+        nome: modelo.nome,
+        campos: normalizarCamposModelo(modelo.campos),
+        origem: 'salvo' as const,
+      }))
+      const prontos = (Array.isArray(corpo.prontos) ? corpo.prontos : []).map((modelo) => ({
+        id: `${PREFIXO_MODELO_PRONTO}${modelo.id}`,
+        nome: modelo.nome,
+        campos: normalizarCamposModelo(modelo.campos),
+        origem: 'pronto' as const,
+      }))
+      // No plano Gratuito a API devolve `modelos` vazio e só os prontos; nos
+      // planos pagos os dois grupos ficam disponíveis diretamente.
+      setModelos([...salvos, ...prontos])
     } catch {
       // Modelos são opcionais: o técnico pode digitar o tipo manualmente.
     }
@@ -115,13 +136,14 @@ export default function NovaVisitaPage() {
           const texto = t('visitaEnviadasToast', { n: obtido.enviadas })
           setMensagem(texto)
           avisar(texto)
+          recarregarPlano?.()
         }
         const avisos: string[] = []
         if (obtido.errosTamanho > 0) {
           avisos.push(t('visitaAvisoTamanho', { n: obtido.errosTamanho, limite: LIMITE_MB }))
         }
         if (obtido.falhas > 0) {
-          avisos.push(t('visitaAvisoFalhas', { n: obtido.falhas }))
+          avisos.push(obtido.mensagemPlano ?? t('visitaAvisoFalhas', { n: obtido.falhas }))
         }
         if (avisos.length > 0) {
           setErro(avisos.join(' '))
@@ -134,7 +156,7 @@ export default function NovaVisitaPage() {
         avisar(texto, 'erro')
       },
     })
-  }, [empresaId, pendentes, atualizarEstado, avisar, t])
+  }, [empresaId, pendentes, atualizarEstado, avisar, t, recarregarPlano])
 
   useEffect(() => {
     // UUIDv4 gerado no navegador: chave de idempotência da visita (RF-08).
@@ -142,6 +164,26 @@ export default function NovaVisitaPage() {
     void carregarSessao()
     void carregarModelos()
   }, [carregarSessao, carregarModelos])
+
+  useEffect(() => {
+    // Preseleciona um modelo pronto quando o usuário veio de /modelos ou de
+    // um link "Usar no novo laudo" (`?modelo=pronto:<id>`).
+    if (modelos.length === 0 || typeof window === 'undefined') return
+    const param = new URLSearchParams(window.location.search).get('modelo')
+    if (!param) return
+    const modelo = modelos.find((item) => item.id === param)
+    if (!modelo) return
+    setRascunho((atual) => {
+      if (atual.modeloId) return atual
+      const valoresIniciais: Record<string, string> = {}
+      for (const campo of modelo.campos) {
+        if (campo.tipo !== 'secao' && campo.valorPadrao) {
+          valoresIniciais[String(campo.id)] = campo.valorPadrao
+        }
+      }
+      return { ...atual, modeloId: param, valoresCampos: valoresIniciais }
+    })
+  }, [modelos])
 
   useEffect(() => {
     // Fila e links só são lidos quando o tenant é conhecido: nunca mostramos
@@ -191,6 +233,13 @@ export default function NovaVisitaPage() {
 
     if (!empresaId) {
       setErro(t('visitaAguarde'))
+      return
+    }
+
+    if (cotaEsgotada && limiteLaudosDia !== null) {
+      const texto = t('visitaPlanoLimiteAtingido', { limite: limiteLaudosDia })
+      setErro(texto)
+      avisar(texto, 'erro')
       return
     }
 
@@ -309,6 +358,20 @@ export default function NovaVisitaPage() {
             <span>{t('visitaCamposObrigatorios')}</span>
           </div>
 
+          {limiteLaudosDia !== null && (
+            <p
+              className={`new-visit-alert ${cotaEsgotada ? 'is-error' : 'is-warning'}`}
+              role={cotaEsgotada ? 'alert' : 'status'}
+            >
+              {cotaEsgotada
+                ? t('visitaPlanoLimiteAtingido', { limite: limiteLaudosDia })
+                : t('visitaPlanoLimite', { limite: limiteLaudosDia, usados: laudosUsadosHoje + pendentes })}{' '}
+              <Link href="/planos" className="new-visit-plan-link">
+                {t('visitaPlanoVerPlanos')}
+              </Link>
+            </p>
+          )}
+
           <div className="new-visit-fields">
             <div className="new-visit-field new-visit-field-wide">
               <label htmlFor="cliente" className="label">
@@ -365,13 +428,32 @@ export default function NovaVisitaPage() {
                 className="select"
               >
                 <option value="">{t('visitaSemModelo')}</option>
-                {modelos.map((modelo) => (
-                  <option key={modelo.id} value={modelo.id}>
-                    {modelo.nome}
-                  </option>
-                ))}
+                {modelos.some((modelo) => modelo.origem === 'salvo') && (
+                  <optgroup label={t('visitaModelosSalvos')}>
+                    {modelos
+                      .filter((modelo) => modelo.origem === 'salvo')
+                      .map((modelo) => (
+                        <option key={modelo.id} value={modelo.id}>
+                          {modelo.nome}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+                {modelos.some((modelo) => modelo.origem === 'pronto') && (
+                  <optgroup label={t('visitaModelosProntos')}>
+                    {modelos
+                      .filter((modelo) => modelo.origem === 'pronto')
+                      .map((modelo) => (
+                        <option key={modelo.id} value={modelo.id}>
+                          {modelo.nome}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
               </select>
-              <p className="new-visit-field-hint">{t('visitaModeloDica')}</p>
+              <p className="new-visit-field-hint">
+                {modelosPersonalizados ? t('visitaModeloDica') : t('visitaModelosProntosAviso')}
+              </p>
             </div>
 
             {camposModelo.map((campo) => {
@@ -648,8 +730,18 @@ export default function NovaVisitaPage() {
           )}
 
           <div className="new-visit-form-footer">
-            <p>{!empresaId ? t('visitaAguarde') : t('visitaSalvar')}</p>
-            <button type="submit" className="btn btn-primary new-visit-save-button" disabled={!empresaId}>
+            <p>
+              {!empresaId
+                ? t('visitaAguarde')
+                : cotaEsgotada
+                  ? t('visitaPlanoLimiteAtingido', { limite: limiteLaudosDia ?? 0 })
+                  : t('visitaSalvar')}
+            </p>
+            <button
+              type="submit"
+              className="btn btn-primary new-visit-save-button"
+              disabled={!empresaId || cotaEsgotada}
+            >
               {t('visitaSalvar')}
               <Icon name="arrow-right" size={16} />
             </button>

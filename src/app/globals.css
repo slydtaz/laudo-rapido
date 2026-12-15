@@ -1536,6 +1536,8 @@
   .new-visit-alert { padding: 12px 14px; border-radius: 9px; font-size: 11px; line-height: 1.5; }
   .new-visit-alert.is-error { border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--line)); background: var(--danger-soft); color: var(--danger); }
   .new-visit-alert.is-success { border: 1px solid color-mix(in srgb, var(--success) 28%, var(--line)); background: var(--success-soft); color: var(--success); }
+  .new-visit-alert.is-warning { border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line)); background: var(--brand-soft); color: var(--fg); }
+  .new-visit-plan-link { color: var(--brand-strong); font-weight: 760; text-decoration: underline; text-underline-offset: 2px; }
   .new-visit-form-footer {
     position: static;
     z-index: auto;
@@ -7485,4 +7487,98 @@ textarea.product-textarea {
 }
 @media (max-width: 420px) {
   .feedback-categoria-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Diálogo de bloqueio do plano Gratuito quando o adblock é detectado. */
+.adblock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(7px);
+}
+.adblock-dialog {
+  display: grid;
+  width: min(540px, 100%);
+  max-height: calc(100dvh - 36px);
+  gap: 10px;
+  overflow: auto;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-card-hover);
+}
+.adblock-icone {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.adblock-selo {
+  margin-top: 2px;
+  color: var(--brand-strong);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.adblock-dialog h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.12;
+  letter-spacing: -.03em;
+}
+.adblock-texto,
+.adblock-passos {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.adblock-passos {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 12px;
+}
+.adblock-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line));
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.adblock-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.adblock-acoes .btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  text-decoration: none;
+}
+.adblock-verificar:disabled { cursor: progress; opacity: .7; }
+@media (max-width: 520px) {
+  .adblock-dialog { padding: 20px; }
+  .adblock-acoes { flex-direction: column; }
+  .adblock-acoes .btn { width: 100%; }
 }

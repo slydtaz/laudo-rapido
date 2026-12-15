@@ -54,6 +54,24 @@ describe('mensagem de e-mail do relato', () => {
     expect(mensagem.corpoHtml).toContain('Linha 1<br>')
     expect(mensagem.corpoTexto).toContain('Protocolo: proto-123')
     expect(mensagem.corpoTexto).toContain('Página: /laudos')
+    expect(mensagem.corpoTexto).toContain('=== PARA HUMANOS ===')
+    expect(mensagem.corpoTexto).toContain('=== AGENT_FEEDBACK_V1 (machine-readable) ===')
+    const jsonTexto = mensagem.corpoTexto
+      .split('=== AGENT_FEEDBACK_V1 (machine-readable) ===')[1]
+      .split('=== END_AGENT_FEEDBACK_V1 ===')[0]
+      .trim()
+    const agente = JSON.parse(jsonTexto) as Record<string, unknown>
+    expect(agente.schema).toBe('laudo-rapido.feedback.v1')
+    expect(agente.id).toBe('proto-123')
+    expect(agente.category).toBe('bug')
+    expect(agente.priority_hint).toBe('high')
+    expect(agente.page).toBe('/laudos')
+    expect((agente.reporter as Record<string, unknown>).contact).toBe('contato@exemplo.com')
+    expect((agente.triage as Record<string, unknown>).needs_reply).toBe(true)
+    expect(mensagem.corpoHtml).toContain('data-agent-feedback="v1"')
+    expect(mensagem.corpoHtml).toContain('AGENT_FEEDBACK_V1')
+    expect(mensagem.corpoHtml).toContain('&quot;schema&quot;: &quot;laudo-rapido.feedback.v1&quot;')
+    expect(mensagem.corpoAgente).toBe(JSON.stringify(mensagem.agente, null, 2))
   })
 
   it('usa o destino padrão quando nada está configurado', () => {
@@ -83,6 +101,9 @@ describe('envio do relato por e-mail', () => {
     expect(String(corpo.assunto)).toContain('[LaudoRápido · Erro]')
     expect(String(corpo.corpo)).toContain('Protocolo')
     expect(String(corpo.texto)).toContain('Protocolo: proto-123')
+    expect(String(corpo.texto)).toContain('AGENT_FEEDBACK_V1')
+    expect(String(corpo.corpoAgente)).toContain('"schema": "laudo-rapido.feedback.v1"')
+    expect((corpo.agente as Record<string, unknown>).category).toBe('bug')
   })
 
   it('devolve falhou quando o webhook responde erro', async () => {

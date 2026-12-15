@@ -34,6 +34,7 @@ export default function PlanosPage() {
         <p className="plans-card-kicker">{t('planosEmBreveSelo')}</p>
         <h2 id="planos-em-breve-titulo">{t('planosEmBreveTitulo')}</h2>
         <p className="plans-blocked-text">{t('planosEmBreveTexto')}</p>
+        <p className="plans-blocked-text">{t('planosEmBreveGratuito')}</p>
         {!carregando && nomeAtual && (
           <p className="plans-blocked-current">
             {t('planosEmBreveAtual', { plano: t(nomeAtual) })}

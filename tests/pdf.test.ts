@@ -76,6 +76,13 @@ describe('PDF', () => {
     expect(texto).toContain('Aptidao')
   })
 
+  it('inclui ressalva de documento gerado pelo usuário e não emitido por autoridade', async () => {
+    const bytes = await gerarPdf(visitaFake)
+    const texto = textoDesenhado(bytes)
+    expect(texto).toContain('DocumentogeradopelousuárionoLaudoRápido')
+    expect(texto).toContain('nãoéemitidoporconselhoprofissional')
+  })
+
   it('identifica o prestador no cabeçalho quando o nome é informado', async () => {
     const comPrestador = await gerarPdf({ ...visitaFake, nomePrestador: 'Oficina Central' })
     const semPrestador = await gerarPdf(visitaFake)

@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { acessoOuErro } from '@/lib/auth/acesso'
 import type { VisitaLocal } from '@/lib/offline/queue'
+import { RecursoPlanoLimitado, respostaRecursoPlanoLimitado } from '@/lib/saas/guardas'
+import { LimiteLaudosPlano, respostaLimiteLaudos } from '@/lib/saas/limites'
 import {
   ImagemInvalida,
   TAMANHO_MAXIMO_SYNC_BYTES,
@@ -126,6 +128,12 @@ export async function POST(req: Request) {
     }
     if (erro instanceof ImagemInvalida) {
       return Response.json({ erro: erro.message }, { status: 400 })
+    }
+    if (erro instanceof LimiteLaudosPlano) {
+      return respostaLimiteLaudos(erro)
+    }
+    if (erro instanceof RecursoPlanoLimitado) {
+      return respostaRecursoPlanoLimitado(erro)
     }
     return Response.json({ erro: 'Falha ao sincronizar o lote de visitas.' }, { status: 502 })
   }
