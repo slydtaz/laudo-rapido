@@ -6736,6 +6736,17 @@ textarea.product-textarea {
   cursor: default;
 }
 
+.plans-cancelar {
+  margin-left: auto;
+  min-height: 38px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .plans-reference-note { flex-wrap: wrap; }
+  .plans-cancelar { width: 100%; margin-left: 0; }
+}
+
 .org-central-form,
 .org-convite-cabecalho,
 .org-convite-lateral {

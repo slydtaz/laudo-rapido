@@ -103,10 +103,10 @@ describe('textos honestos da vitrine', () => {
 
   it('usa os itens exatos aprovados para cada plano', () => {
     expect(ptBR.planoGratuitoItens).toBe(
-      'Até 2 laudos por dia;Somente modelos prontos;Fotos e assinatura;Laudo em PDF;Sincronização offline;Com anúncios',
+      'Até 2 laudos por dia;Somente modelos prontos;Fotos e assinatura;Laudo em PDF;Sincronização offline',
     )
     expect(ptBR.planoProItens).toBe(
-      'Tudo do Gratuito;Modelos personalizados;Sem limite diário de laudos;Sem anúncios',
+      'Tudo do Gratuito;Modelos personalizados;Sem limite diário de laudos',
     )
     expect(ptBR.planoEquipeItens).toBe(
       'Tudo do Pro;Uso compartilhado da conta;Organização por empresa',

@@ -17,9 +17,15 @@ function lerDocumentoDaUrl(): DocumentoLegalId {
   return IDS.includes(valor as DocumentoLegalId) ? valor as DocumentoLegalId : 'privacidade'
 }
 
-export default function DocumentosLegais({ logado = false }: { logado?: boolean }) {
+export default function DocumentosLegais({
+  logado = false,
+  inicial = 'privacidade',
+}: {
+  logado?: boolean
+  inicial?: DocumentoLegalId
+}) {
   const t = useT()
-  const [atual, setAtual] = useState<DocumentoLegalId>('privacidade')
+  const [atual, setAtual] = useState<DocumentoLegalId>(inicial)
   const documento = DOCUMENTOS[atual]
 
   useEffect(() => {

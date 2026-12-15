@@ -564,6 +564,104 @@ export const relatos = pgTable(
   ],
 )
 
+/** Checkout hospedado do gateway (Asaas) para contratar plano pago. */
+export const checkoutsAssinatura = pgTable(
+  'checkouts_assinatura',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    planoId: text('plano_id', { enum: ['pro', 'equipe'] }).notNull(),
+    gateway: text('gateway').notNull().default('asaas'),
+    gatewayCheckoutId: text('gateway_checkout_id').notNull(),
+    gatewayUrl: text('gateway_url').notNull(),
+    status: text('status', {
+      enum: ['pendente', 'pago', 'cancelado', 'expirado'],
+    })
+      .notNull()
+      .default('pendente'),
+    externalReference: text('external_reference').notNull(),
+    valorCentavos: integer('valor_centavos').notNull(),
+    criadoPor: uuid('criado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+    expiraEm: timestamp('expira_em', { mode: 'date' }),
+    pagoEm: timestamp('pago_em', { mode: 'date' }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('checkouts_assinatura_gateway_checkout_id_unique').on(
+      tabela.gatewayCheckoutId,
+    ),
+    uniqueIndex('checkouts_assinatura_external_reference_unique').on(
+      tabela.externalReference,
+    ),
+    index('checkouts_assinatura_empresa_status_idx').on(tabela.empresaId, tabela.status),
+  ],
+)
+
+/** Idempotência e trilha dos webhooks recebidos do gateway. */
+export const eventosBilling = pgTable(
+  'eventos_billing',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gateway: text('gateway').notNull().default('asaas'),
+    gatewayEventoId: text('gateway_evento_id').notNull(),
+    tipo: text('tipo').notNull(),
+    status: text('status', {
+      enum: ['recebido', 'processado', 'ignorado', 'erro'],
+    })
+      .notNull()
+      .default('recebido'),
+    empresaId: uuid('empresa_id').references(() => empresas.id, { onDelete: 'set null' }),
+    planoId: text('plano_id'),
+    gatewayCheckoutId: text('gateway_checkout_id'),
+    gatewayAssinaturaId: text('gateway_assinatura_id'),
+    gatewayPagamentoId: text('gateway_pagamento_id'),
+    valorCentavos: integer('valor_centavos'),
+    erro: text('erro'),
+    recebidoEm: timestamp('recebido_em', { mode: 'date' }).defaultNow(),
+    processadoEm: timestamp('processado_em', { mode: 'date' }),
+  },
+  (tabela) => [
+    uniqueIndex('eventos_billing_gateway_evento_id_unique').on(
+      tabela.gateway,
+      tabela.gatewayEventoId,
+    ),
+    index('eventos_billing_empresa_idx').on(tabela.empresaId),
+    index('eventos_billing_status_idx').on(tabela.status),
+  ],
+)
+
+/** Pagamentos individuais do gateway, para auditoria e idempotência de renovação. */
+export const pagamentosBilling = pgTable(
+  'pagamentos_billing',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gateway: text('gateway').notNull().default('asaas'),
+    gatewayPagamentoId: text('gateway_pagamento_id').notNull(),
+    empresaId: uuid('empresa_id')
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    planoId: text('plano_id', { enum: ['gratuito', 'pro', 'equipe', 'empresas'] }).notNull(),
+    gatewayAssinaturaId: text('gateway_assinatura_id'),
+    status: text('status').notNull(),
+    valorCentavos: integer('valor_centavos').notNull(),
+    vencimentoEm: timestamp('vencimento_em', { mode: 'date' }),
+    pagoEm: timestamp('pago_em', { mode: 'date' }),
+    criadoEm: timestamp('criado_em', { mode: 'date' }).defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { mode: 'date' }).defaultNow(),
+  },
+  (tabela) => [
+    uniqueIndex('pagamentos_billing_gateway_pagamento_id_unique').on(
+      tabela.gateway,
+      tabela.gatewayPagamentoId,
+    ),
+    index('pagamentos_billing_empresa_idx').on(tabela.empresaId),
+    index('pagamentos_billing_empresa_criado_idx').on(tabela.empresaId, tabela.criadoEm),
+  ],
+)
+
 export type Empresa = typeof empresas.$inferSelect
 export type Usuario = typeof usuarios.$inferSelect
 export type Pasta = typeof pastas.$inferSelect
@@ -577,3 +675,6 @@ export type TokenAuth = typeof tokensAuth.$inferSelect
 export type PlanoEmpresa = typeof planosEmpresa.$inferSelect
 export type Anuncio = typeof anuncios.$inferSelect
 export type AnuncioEvento = typeof anuncioEventos.$inferSelect
+export type CheckoutAssinatura = typeof checkoutsAssinatura.$inferSelect
+export type EventoBilling = typeof eventosBilling.$inferSelect
+export type PagamentoBilling = typeof pagamentosBilling.$inferSelect

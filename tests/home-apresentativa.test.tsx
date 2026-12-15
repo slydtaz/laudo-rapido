@@ -286,6 +286,20 @@ describe('homepage pública do LaudoRápido', () => {
     expect(previa?.getAttribute('aria-hidden')).toBe('true')
   })
 
+  it('com billing ativo libera Pro e Equipe para assinatura e mantém Enterprise sob consulta', () => {
+    render(<HomeApresentativa billingAtivo />)
+
+    expect(screen.getAllByText('Disponível agora')).toHaveLength(3)
+    expect(screen.getByRole('link', { name: 'Assinar Pro' }).getAttribute('href')).toBe(
+      '/login?next=%2Fplanos',
+    )
+    expect(screen.getByRole('link', { name: 'Assinar Equipe' }).getAttribute('href')).toBe(
+      '/login?next=%2Fplanos',
+    )
+    expect(screen.getAllByText('Indisponível para contratação')).toHaveLength(1)
+    expect(screen.getByText(/Planos Pro e Equipe disponíveis para contratação/)).toBeTruthy()
+  })
+
   it('dá nome acessível a todo link e a todo botão', () => {
     const { container } = render(<HomeApresentativa />)
 

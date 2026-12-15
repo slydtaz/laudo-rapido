@@ -5,42 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 
 import Icon from '@/components/Icon'
 import { detectarAdblock } from '@/lib/anuncios/detector'
-import type { Tradutor } from '@/lib/i18n/useT'
 import { useT } from '@/lib/i18n/useT'
-import type {
-  AnuncioPublico,
-  FormatoAnuncio,
-  PosicaoAnuncio,
-} from '@/lib/saas/anuncios-tipos'
+import type { FormatoAnuncio, PosicaoAnuncio } from '@/lib/saas/anuncios-tipos'
 import { usePlano } from '@/lib/saas/usePlano'
-
-function anuncioPadrao(posicao: PosicaoAnuncio, t: Tradutor): AnuncioPublico {
-  if (posicao === 'historico') {
-    return {
-      id: 'padrao-historico',
-      titulo: t('anuncioPadraoHistoricoTitulo'),
-      corpo: t('anuncioPadraoHistoricoCorpo'),
-      rotulo: 'LaudoRápido',
-      ctaLabel: t('anuncioPadraoHistoricoCta'),
-      ctaUrl: '/planos',
-      imagemUrl: null,
-      formato: 'card',
-      posicao,
-    }
-  }
-
-  return {
-    id: 'padrao-inicio',
-    titulo: t('anuncioPadraoInicioTitulo'),
-    corpo: t('anuncioPadraoInicioCorpo'),
-    rotulo: 'LaudoRápido',
-    ctaLabel: t('anuncioPadraoInicioCta'),
-    ctaUrl: '/planos',
-    imagemUrl: null,
-    formato: 'faixa',
-    posicao,
-  }
-}
 
 function postarEvento(anuncioId: string, tipo: 'impressao' | 'clique') {
   void fetch('/api/v1/anuncios/evento', {
@@ -88,8 +55,6 @@ export default function AnuncioPlanoGratuito({
   }, [gratuito, exibeAnuncios, erro])
 
   const doBanco = dados?.anuncios?.[posicao]?.[0] ?? null
-  const anuncio = doBanco ?? anuncioPadrao(posicao, t)
-  const formatoFinal = formato ?? anuncio.formato
 
   useEffect(() => {
     if (!doBanco || !detectado || bloqueado || fechado || impressaoRegistrada.current) return
@@ -97,7 +62,10 @@ export default function AnuncioPlanoGratuito({
     postarEvento(doBanco.id, 'impressao')
   }, [doBanco, detectado, bloqueado, fechado])
 
-  if (carregando || erro || !gratuito || !exibeAnuncios || fechado) return null
+  // Sem anúncio ativo cadastrado não há fallback promocional de planos.
+  if (carregando || erro || !gratuito || !exibeAnuncios || fechado || !doBanco) return null
+  const anuncio = doBanco
+  const formatoFinal = formato ?? anuncio.formato
 
   const externo = /^https?:\/\//i.test(anuncio.ctaUrl)
   const registrarClique = () => {

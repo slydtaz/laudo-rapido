@@ -47,6 +47,7 @@ describe('runner de migrações', () => {
       '0024_modelos_compartilhados.sql',
       '0025_modelos_tecnicos.sql',
       '0026_indices_performance.sql',
+      '0027_billing_asaas.sql',
     ])
 
     const executarSql = (comando: string) => pglite.exec(comando)

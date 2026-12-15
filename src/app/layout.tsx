@@ -42,6 +42,7 @@ var i={ptBR:'pt-BR',en:'en',es:'es',fr:'fr',de:'de'};r.lang=i[p.idioma]||'pt-BR'
 }catch(e){}})();`
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://laudo-rapido.vercel.app'),
   title: 'LaudoRápido',
   description:
     'Laudos de visita técnica offline, com fotos, assinatura do cliente e entrega em PDF.',

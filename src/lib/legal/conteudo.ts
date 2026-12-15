@@ -49,7 +49,8 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
           'Relatos e feedback: protocolo, categoria, título, descrição, página de origem, contato, e-mail do autor, organização, user-agent e datas, usados para analisar o relato e responder ao autor; o conteúdo é enviado por webhook ao e-mail de suporte configurado.',
           'Segurança e auditoria: eventos de atividade da organização (incluindo título do laudo e nome do cliente, ator, tipo e data), registros de auditoria administrativa com hash e máscara de IP, tentativas de login (chave derivada de IP + e-mail), sessões e tokens de verificação/redefinição, usados para autenticação, prevenção a fraude e segurança.',
           'Comunicações: endereço de e-mail e conteúdo de mensagens transacionais de verificação, redefinição de senha e alertas de laudo, enviados por webhook e provedor de e-mail.',
-          'Publicidade e medição: o plano Gratuito exibe anúncios próprios; impressões e cliques são registrados com o identificador do anúncio, o tipo de evento, a organização e a data, sem IP nem perfilamento nessa medição. O domínio publica o arquivo `ads.txt` autorizando o Google AdSense como vendedor direto; nesta versão ainda não há script de anúncio do Google carregado nas páginas. Se ativarmos anúncios do Google com cookies ou identificadores, haverá aviso e consentimento prévio, com opção de rejeitar e retirar o consentimento.',
+          'Publicidade e medição: nesta versão o app não exibe anúncios e a medição de anúncios está desativada. O domínio publica o arquivo `ads.txt` autorizando o Google AdSense como vendedor direto, mas não há script de anúncio do Google carregado nas páginas. Se ativarmos anúncios próprios ou do Google, atualizaremos esta política e, quando houver cookies ou identificadores de terceiros, haverá aviso e consentimento prévio, com opção de rejeitar e retirar o consentimento.',
+          'Pagamentos (quando planos pagos forem contratados): identificadores de cliente, assinatura e pagamento no Asaas, status, valores, vencimentos e datas. Os dados de cartão são informados diretamente na página hospedada pelo Asaas e não passam pelo LaudoRápido.',
           'Preferências e dados locais: tema, idioma, movimento, sincronização automática, tamanho de texto, rascunhos, fila offline e tokens de entrega ficam no próprio aparelho, conforme detalhado na Política de Cookies.',
         ],
       },
@@ -57,7 +58,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         titulo: 'Bases legais',
         paragrafos: [
           'Execução de contrato para os dados de conta, de visitas, de modelos e de comunicações necessárias para prestar o serviço.',
-          'Legítimo interesse para segurança, prevenção a fraude, manutenção do serviço e medição agregada dos anúncios próprios.',
+          'Legítimo interesse para segurança, prevenção a fraude e manutenção do serviço.',
           'Obrigação legal quando a guarda ou a apresentação de dados for exigida por lei.',
           'Consentimento para cookies ou identificadores de publicidade de terceiros, caso sejam ativados, e para qualquer outro uso futuro que dependa dele. Hoje não há cookies publicitários de terceiros nem uso de dados de terceiros dependente de banner de consentimento.',
         ],
@@ -72,7 +73,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Compartilhamento e operadores',
         paragrafos: [
-          'Usamos Google e GitHub (OAuth) para autenticação, provedor de e-mail por webhook para mensagens de verificação, recuperação e alertas, Cloudflare R2 (bucket privado) para mídia, Vercel para hospedagem e um provedor de Postgres para o banco de dados.',
+          'Usamos Google e GitHub (OAuth) para autenticação, provedor de e-mail por webhook para mensagens de verificação, recuperação e alertas, Cloudflare R2 (bucket privado) para mídia, Vercel para hospedagem, um provedor de Postgres para o banco de dados e, quando o usuário contrata plano pago, o Asaas como gateway de pagamentos para processar a assinatura, as cobranças e os webhooks de confirmação.',
           'O domínio publica `ads.txt` autorizando o Google AdSense como vendedor direto. Enquanto o script do AdSense não estiver ativo, nenhum dado é compartilhado com o Google para publicidade; se ativarmos anúncios de terceiros, o Google atuará como operador para exibição e medição de anúncios, com aviso e consentimento prévio.',
           'Não vendemos dados pessoais e não os compartilhamos para publicidade ou perfilamento de terceiros no estado atual do serviço.',
         ],
@@ -90,6 +91,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
           'Visitas, fotos, assinaturas e modelos são mantidos enquanto a conta estiver ativa ou até pedido de exclusão. Laudos já emitidos preservam o conteúdo registrado mesmo que o modelo seja alterado ou excluído.',
           'Os eventos de atividade da organização são mantidos enquanto a conta estiver ativa. Os registros administrativos de auditoria são mantidos por limite de quantidade; a retenção por plano prevista no catálogo (Gratuito: 7 dias; Pro: 30 dias; Equipe: 90 dias; Enterprise: 365 dias) será aplicada quando o mecanismo correspondente for ativado.',
           'Não existe hoje rotina automática de expurgo; pedidos são atendidos manualmente pelo canal de contato. O pedido de exclusão suspende o acesso imediatamente e encerra as sessões; a eliminação ou anonimização é concluída pela administração conforme os prazos legais e as obrigações de guarda aplicáveis.',
+          'Registros de pagamento, notas e eventos de cobrança podem ser mantidos após o cancelamento para cumprir obrigações legais, fiscais e de defesa do consumidor.',
         ],
       },
       {
@@ -104,7 +106,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         titulo: 'Uso condicional do serviço',
         paragrafos: [
           'O tratamento desses dados é condição para usar o serviço.',
-          'Sem os dados de conta não é possível autenticar; sem os dados da visita e da mídia não é possível gerar e entregar o laudo. Além disso, o plano Gratuito está sujeito aos limites de 2 laudos por dia, uso apenas de modelos prontos e exibição de anúncios.',
+          'Sem os dados de conta não é possível autenticar; sem os dados da visita e da mídia não é possível gerar e entregar o laudo. Além disso, o plano Gratuito está sujeito aos limites de 2 laudos por dia e uso apenas de modelos prontos.',
         ],
       },
       {
@@ -156,9 +158,9 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Planos, limites e recursos',
         paragrafos: [
-          'O plano Gratuito permite criar até 2 laudos por dia por organização, usando somente os modelos prontos da biblioteca oficial, e exibe anúncios próprios. O limite é contado por dia no fuso de Brasília (UTC-3) e é reiniciado à meia-noite desse fuso.',
+          'O plano Gratuito permite criar até 2 laudos por dia por organização, usando somente os modelos prontos da biblioteca oficial. Nesta versão o app não exibe anúncios. O limite é contado por dia no fuso de Brasília (UTC-3) e é reiniciado à meia-noite desse fuso.',
           'O limite não afeta laudos, PDFs nem links `/o/:token` já criados, que continuam acessíveis e exportáveis; modelos personalizados já existentes ficam bloqueados para novos usos e edição no plano Gratuito até a contratação de um plano pago. Ao atingir o limite diário, a criação de novos laudos fica bloqueada até o dia seguinte ou até a contratação de plano pago.',
-          'Os planos pagos estão em desenvolvimento e ainda não podem ser contratados nesta versão. Quando disponíveis, terão anúncios desativados, criação de laudos sem o limite diário do Gratuito e modelos personalizados. Nenhuma cobrança é feita enquanto não houver contratação expressa.',
+          'Os planos pagos estão em desenvolvimento e ainda não podem ser contratados nesta versão. Quando disponíveis, terão criação de laudos sem o limite diário do Gratuito e modelos personalizados. Nenhuma cobrança é feita enquanto não houver contratação expressa.',
         ],
       },
       {
@@ -184,8 +186,8 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Anúncios e bloqueadores',
         paragrafos: [
-          'O plano Gratuito é mantido por anúncios próprios exibidos em áreas do app, fora do laudo, do PDF e da página de entrega. Planos pagos não exibem anúncios.',
-          'O app detecta localmente bloqueadores cosméticos de anúncios por meio de um elemento temporário, sem cookie e sem identificar o usuário. Quando o bloqueador é detectado, o app exibe um diálogo de aviso e limita o uso até que o bloqueador seja desativado; a tela de planos permanece acessível. A detecção pode apresentar falso positivo; se isso ocorrer, verifique extensões ativas ou recarregue a página.',
+          'Nesta versão o app não exibe anúncios e não há detecção de bloqueadores nem limitação de uso por adblock. O domínio publica o arquivo `ads.txt` autorizando o Google AdSense como vendedor direto, sem script de anúncio carregado.',
+          'Se ativarmos anúncios no futuro, atualizaremos estes termos e a Política de Cookies, informaremos onde aparecem e, quando houver cookies ou identificadores de terceiros, pediremos consentimento prévio com opção de rejeitar. A tela de planos continuará acessível.',
         ],
       },
       {
@@ -199,7 +201,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         titulo: 'Limitações',
         paragrafos: [
           'O funcionamento offline depende do aparelho e do armazenamento local; falhas de sincronização podem atrasar a disponibilidade do laudo no servidor.',
-          'O plano Gratuito está sujeito ao limite de 2 laudos por dia, ao uso apenas de modelos prontos e à exibição de anúncios, sem aplicação retroativa a laudos já emitidos. Há limites práticos para tamanho de mídia e o serviço pode ficar indisponível por manutenção ou falha de infraestrutura, sem promessa de SLA nesta versão.',
+          'O plano Gratuito está sujeito ao limite de 2 laudos por dia e ao uso apenas de modelos prontos, sem aplicação retroativa a laudos já emitidos. Há limites práticos para tamanho de mídia e o serviço pode ficar indisponível por manutenção ou falha de infraestrutura, sem promessa de SLA nesta versão.',
         ],
       },
       {
@@ -236,6 +238,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         paragrafos: [
           'Cookie é um pequeno arquivo que o site guarda no navegador. O armazenamento local cumpre papel parecido, mas fica em áreas próprias do navegador, como localStorage e IndexedDB, e não é enviado a cada requisição.',
           'Nesta política listamos os mecanismos usados pelo LaudoRápido nesta versão e o que cada um faz.',
+          'O checkout de planos pagos ocorre em página hospedada pelo Asaas; cookies e armazenamento usados nesse domínio seguem a política do próprio gateway.',
         ],
       },
       {
@@ -255,9 +258,9 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
       {
         titulo: 'Publicidade, analytics e rastreadores',
         paragrafos: [
-          'O plano Gratuito exibe anúncios próprios do LaudoRápido, entregues pelo nosso domínio, sem cookies publicitários de terceiros, pixels, perfilamento ou rastreadores de terceiros nesta versão. Não há analytics de terceiros. A medição de impressões e cliques é feita no servidor e associada ao anúncio, ao tipo de evento e à organização, sem IP nem identificação individual do usuário nessa medição.',
-          'O domínio publica o arquivo `ads.txt` autorizando o Google AdSense como vendedor direto. Nesta versão ainda não há script de anúncio do Google carregado nas páginas; se ativarmos anúncios do Google com cookies ou identificadores, informaremos os operadores e finalidades, pediremos consentimento prévio com opção de rejeitar tudo e ofereceremos forma simples de retirar o consentimento.',
-          'Planos pagos não exibem anúncios. A detecção de bloqueador usa um elemento temporário na página, sem cookie, sem identificar o usuário e sem enviar o resultado ao servidor; no plano Gratuito ela pode exibir um diálogo de aviso e limitar o uso até o bloqueador ser desativado.',
+          'Nesta versão o app não exibe anúncios e não há cookies publicitários, pixels, perfilamento ou analytics de terceiros. A medição first-party de anúncios está desativada.',
+          'O domínio publica o arquivo `ads.txt` autorizando o Google AdSense como vendedor direto, mas não há script de anúncio do Google carregado nas páginas. Se ativarmos anúncios próprios ou do Google, atualizaremos esta política e, quando houver cookies ou identificadores de terceiros, informaremos os operadores e finalidades, pediremos consentimento prévio com opção de rejeitar tudo e ofereceremos forma simples de retirar o consentimento.',
+          'Nesta versão não há detecção de bloqueador de anúncios nem diálogo de bloqueio por adblock.',
         ],
       },
       {

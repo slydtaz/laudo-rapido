@@ -8,6 +8,7 @@ Guia operacional para manter o site no ar com segurança. Não contém segredos.
 - **Banco:** Postgres gerenciado (Supabase) configurado nas variáveis `DATABASE_URL` / `POSTGRES_*` da Vercel.
 - **Mídia:** Cloudflare R2 em bucket privado; o servidor entrega fotos/assinaturas autenticado.
 - **E-mails:** webhooks Make (`EMAIL_WEBHOOK_URL` para autenticação; `RELATOS_EMAIL_WEBHOOK_URL` para relatos/feedback). Cada relato é enviado em duas partes: texto humano e bloco estruturado `AGENT_FEEDBACK_V1` (`agente`/`corpoAgente`), pronto para triagem por agente.
+- **Pagamentos:** gateway Asaas preparado atrás de `BILLING_ATIVO`; rotas `/api/v1/planos/checkout`, `/api/v1/planos/cancelar` e webhook `/api/webhooks/asaas`. Detalhes em `docs/billing-asaas.md`.
 - **OAuth:** Google e GitHub (login de usuários) e OAuth do admin; callbacks de produção cadastrados nos respectivos consoles.
 - **Painel admin:** `/admin` com 3 fatores (`ADMIN_FATORES=google,github,senha`), entrada por link assinado e bloqueio por IP. Sem sessão admin, `/admin` e `/api/v1/admin/*` respondem 404/401.
 - **PWA:** instalável pelo navegador; não há publicação em Play Store (decisão do dono).
@@ -74,7 +75,9 @@ Guia operacional para manter o site no ar com segurança. Não contém segredos.
 - **Gratuito:** até 2 laudos criados por organização por dia (fuso de Brasília, UTC-3), somente modelos prontos e anúncios próprios. O limite é aplicado no servidor em `criarVisita` e no lote offline (`sincronizarLote`), com lock da organização para evitar corrida; reenvios idempotentes não consomem cota. Laudos, PDFs e links `/o/:token` já criados continuam acessíveis.
 - **Modelos personalizados:** criar, editar, excluir, compartilhar e importar modelos exige plano pago (`modelosPersonalizados`); no Gratuito a API retorna apenas os modelos prontos e os modelos da organização ficam bloqueados. O construtor `/modelos/novo` e a edição mostram aviso de bloqueio.
 - **Planos pagos:** ainda em desenvolvimento, sem checkout nem cobrança; a tela `/planos` informa os limites do Gratuito e o status.
-- **Adblock:** no plano Gratuito, o bloqueador cosmético é detectado localmente por elemento temporário; quando detectado, `BloqueioAdblock` exibe um diálogo acessível com opção de verificar novamente ou abrir `/planos` (onde o diálogo não aparece). Planos pagos não exibem o diálogo.
+- **Anúncios e adblock (estado atual):** os anúncios próprios e o diálogo de bloqueio por adblock foram desativados enquanto os planos pagos não estão disponíveis. `AnuncioPlanoGratuito` e `BloqueioAdblock` continuam no código, mas não são montados no app; o componente de anúncio também não tem mais fallback promocional de planos (só exibiria anúncio ativo cadastrado no banco). O `ads.txt` do AdSense continua publicado, sem script do Google carregado.
+- **Planos pagos (Asaas):** integração pronta e desligada por padrão. Ver `docs/billing-asaas.md`; só ativar com `BILLING_ATIVO=1` + chaves do Asaas + migração `0027_billing_asaas.sql` + webhook configurado + textos legais atualizados.
+- **SEO/Google:** `/robots.txt` e `/sitemap.xml` são gerados por `src/app/robots.ts` e `src/app/sitemap.ts`; a homepage tem JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`) e os documentos legais agora são renderizados no servidor conforme `?doc=`, com canonical próprio. Propriedade do Google Search Console `https://laudo-rapido.vercel.app/` verificada como `siteOwner`.
 
 ## CSP e renderização
 

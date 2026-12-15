@@ -1,6 +1,7 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
+import { billingAtivo, PLANOS_PAGAVEIS } from '@/lib/billing/config'
 import { anunciosDoPlano } from '@/lib/saas/anuncios'
-import { obterPlanoEfetivo } from '@/lib/saas/assinatura'
+import { obterPlanoEfetivo, obterRegistroPlano } from '@/lib/saas/assinatura'
 import { contarLaudosCriadosNoDia } from '@/lib/saas/limites'
 
 /**
@@ -12,8 +13,10 @@ export async function GET(req: Request) {
   if ('resposta' in resultado) return resultado.resposta
 
   const plano = await obterPlanoEfetivo(resultado.acesso.empresaId)
+  const registro = await obterRegistroPlano(resultado.acesso.empresaId)
   const anuncios = await anunciosDoPlano(plano.id)
   const laudosCriadosHoje = await contarLaudosCriadosNoDia(resultado.acesso.empresaId)
+  const ativo = billingAtivo()
 
   return Response.json(
     {
@@ -27,6 +30,16 @@ export async function GET(req: Request) {
       uso: {
         laudosCriadosHoje,
         limiteLaudosDia: plano.recursos.limiteLaudosDia,
+      },
+      billing: {
+        ativo,
+        gateway: ativo ? 'asaas' : null,
+        planos: ativo ? [...PLANOS_PAGAVEIS] : [],
+      },
+      assinatura: {
+        origem: registro?.origem ?? null,
+        gerenciada: Boolean(registro?.gatewayAssinaturaId && registro.origem === 'gateway'),
+        statusGateway: registro?.status ?? null,
       },
       anuncios,
     },

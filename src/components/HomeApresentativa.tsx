@@ -110,16 +110,20 @@ const PROVAS: Prova[] = [
 ]
 
 /** Vitrine de planos: derivada do catálogo do app para não divergir dos preços e itens. */
-const PLANOS: PlanoVitrine[] = CATALOGO_PLANOS.map((plano) => ({
-  id: plano.id,
-  nome: ptBR[plano.nome],
-  preco: ptBR[plano.preco],
-  periodo: plano.semPeriodo ? undefined : ptBR.planoPorMes,
-  descricao: ptBR[plano.dica],
-  itens: ptBR[plano.itens].split(';').filter(Boolean),
-  destaque: plano.destaque,
-  disponivel: plano.id === 'gratuito',
-}))
+function planosDaVitrine(billingAtivo: boolean): PlanoVitrine[] {
+  return CATALOGO_PLANOS.map((plano) => ({
+    id: plano.id,
+    nome: ptBR[plano.nome],
+    preco: ptBR[plano.preco],
+    periodo: plano.semPeriodo ? undefined : ptBR.planoPorMes,
+    descricao: ptBR[plano.dica],
+    itens: ptBR[plano.itens].split(';').filter(Boolean),
+    destaque: plano.destaque,
+    disponivel:
+      plano.id === 'gratuito' ||
+      (billingAtivo && (plano.id === 'pro' || plano.id === 'equipe')),
+  }))
+}
 
 /** Privacidade: só afirmações que o app e os documentos legais sustentam. */
 const PRIVACIDADE: Item[] = [
@@ -168,7 +172,7 @@ const FAQ: Array<{ pergunta: string; resposta: string }> = [
   {
     pergunta: 'Quais são os limites do plano Gratuito?',
     resposta:
-      'O plano Gratuito permite criar até 2 laudos por dia por organização, usando somente os modelos prontos, e exibe anúncios. Laudos, PDFs e links já criados continuam acessíveis; os modelos personalizados ficam para os planos pagos.',
+      'O plano Gratuito permite criar até 2 laudos por dia por organização, usando somente os modelos prontos. Laudos, PDFs e links já criados continuam acessíveis; os modelos personalizados ficam para os planos pagos.',
   },
   {
     pergunta: 'Os planos são cobrados?',
@@ -195,7 +199,24 @@ const FAQ: Array<{ pergunta: string; resposta: string }> = [
  * por código de convite de organização. Todo o movimento acontece em CSS, sem
  * JavaScript no cliente.
  */
-export default function HomeApresentativa() {
+export default function HomeApresentativa({
+  billingAtivo = false,
+}: {
+  billingAtivo?: boolean
+}) {
+  const planos = planosDaVitrine(billingAtivo)
+  const faq = billingAtivo
+    ? FAQ.map((item) =>
+        item.pergunta === 'Os planos são cobrados?'
+          ? {
+              ...item,
+              resposta:
+                'Os planos Pro e Equipe são cobrados mensalmente via Asaas e podem ser cancelados quando você quiser. O plano Gratuito continua sem cobrança; o Enterprise é sob consulta.',
+            }
+          : item,
+      )
+    : FAQ
+
   return (
     <div className="lp-page" id="topo" lang="pt-BR">
       <header className="lp-header">
@@ -475,8 +496,9 @@ export default function HomeApresentativa() {
                 Escolha o plano que combina com o seu serviço
               </h2>
               <p className="lp-section-text">
-                O plano Gratuito já está disponível. Os planos pagos estão em
-                preparação e serão adicionados em breve.
+                {billingAtivo
+                  ? 'O plano Gratuito está disponível e os planos Pro e Equipe podem ser contratados.'
+                  : 'O plano Gratuito já está disponível. Os planos pagos estão em preparação e serão adicionados em breve.'}
               </p>
             </header>
 
@@ -484,11 +506,15 @@ export default function HomeApresentativa() {
               <span aria-hidden="true">
                 <Icon name="info" size={17} />
               </span>
-              <span>Apenas o plano Gratuito está disponível por enquanto. Estamos trabalhando nos planos pagos — volte em breve.</span>
+              <span>
+                {billingAtivo
+                  ? 'Planos Pro e Equipe disponíveis para contratação. Enterprise sob consulta.'
+                  : 'Apenas o plano Gratuito está disponível por enquanto. Estamos trabalhando nos planos pagos — volte em breve.'}
+              </span>
             </p>
 
             <div className="lp-plans">
-              {PLANOS.map((plano) => (
+              {planos.map((plano) => (
                 <article
                   className={
                     plano.destaque ? 'lp-plan is-featured lp-rv' : 'lp-plan lp-rv'
@@ -522,9 +548,16 @@ export default function HomeApresentativa() {
                       </li>
                     ))}
                   </ul>
-                  {plano.disponivel ? (
+                  {plano.disponivel && plano.id === 'gratuito' ? (
                     <Link href="/registro" className="btn btn-soft lp-plan-cta">
                       Começar grátis
+                    </Link>
+                  ) : plano.disponivel ? (
+                    <Link
+                      href="/login?next=%2Fplanos"
+                      className="btn btn-soft lp-plan-cta"
+                    >
+                      Assinar {plano.nome}
                     </Link>
                   ) : (
                     <span
@@ -606,7 +639,7 @@ export default function HomeApresentativa() {
             </header>
 
             <div className="lp-faq lp-rv">
-              {FAQ.map((item) => (
+              {faq.map((item) => (
                 <details className="lp-faq-item" key={item.pergunta}>
                   <summary>
                     <span>{item.pergunta}</span>

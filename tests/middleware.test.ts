@@ -30,6 +30,7 @@ const LIBERADAS = [
   '/o',
   '/api/health',
   '/api/cron',
+  '/api/webhooks/asaas',
   '/api/v1/convites',
   '/api/v1/auth/demo-links',
   '/api/v1/auth/login',

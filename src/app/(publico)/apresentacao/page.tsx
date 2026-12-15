@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 
 import HomeApresentativa from '@/components/HomeApresentativa'
+import { billingAtivo } from '@/lib/billing/config'
 
 import './apresentacao.css'
 
@@ -12,16 +14,28 @@ import './apresentacao.css'
  * `/apresentacao` sem trocar a URL), então aqui não há dados de usuário nem
  * chamada de API: só a apresentação honesta do produto.
  */
+const BASE = 'https://laudo-rapido.vercel.app'
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://laudo-rapido.vercel.app'),
-  title: 'LaudoRápido — Laudos de visita técnica que funcionam sem internet',
+  metadataBase: new URL(BASE),
+  title: 'LaudoRápido - Laudo de visita técnica online e offline em PDF',
   description:
-    'Registre a visita técnica, tire fotos, colha a assinatura do cliente na tela e gere o laudo em PDF. Funciona offline e sincroniza depois, com histórico, pastas e compartilhamento por permissão.',
+    'Registre a visita técnica, tire fotos, colha a assinatura do cliente na tela e gere o laudo em PDF. Funciona sem internet e sincroniza depois, com histórico, pastas e compartilhamento por permissão.',
+  applicationName: 'LaudoRápido',
+  keywords: [
+    'laudo de visita técnica',
+    'laudo técnico online',
+    'laudo offline',
+    'relatório de visita técnica',
+    'laudo em PDF',
+    'app de laudo técnico',
+    'LaudoRápido',
+  ],
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: 'LaudoRápido — Laudos de visita técnica offline em PDF',
+    title: 'LaudoRápido - Laudo de visita técnica offline em PDF',
     description:
       'Laudos de visita técnica que funcionam sem internet: fotos, assinatura do cliente, PDF, histórico com pastas e equipe com permissões.',
     type: 'website',
@@ -29,8 +43,58 @@ export const metadata: Metadata = {
     url: '/',
     siteName: 'LaudoRápido',
   },
+  twitter: {
+    card: 'summary',
+    title: 'LaudoRápido - Laudo de visita técnica offline em PDF',
+    description:
+      'Registre visitas técnicas com fotos e assinatura, mesmo sem internet, e entregue o laudo em PDF.',
+  },
 }
 
-export default function PaginaApresentacao() {
-  return <HomeApresentativa />
+const DADOS_ESTRUTURADOS = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${BASE}/#organization`,
+      name: 'LaudoRápido',
+      url: `${BASE}/`,
+      email: 'macedoartur1250@gmail.com',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${BASE}/#website`,
+      url: `${BASE}/`,
+      name: 'LaudoRápido',
+      inLanguage: 'pt-BR',
+      publisher: { '@id': `${BASE}/#organization` },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${BASE}/#app`,
+      name: 'LaudoRápido',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      url: `${BASE}/`,
+      description:
+        'Aplicativo para registrar visitas técnicas com fotos e assinatura offline, gerar laudos em PDF e compartilhar por permissão.',
+      inLanguage: 'pt-BR',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
+      publisher: { '@id': `${BASE}/#organization` },
+    },
+  ],
+})
+
+export default async function PaginaApresentacao() {
+  const nonce = (await headers()).get('x-nonce') ?? undefined
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: DADOS_ESTRUTURADOS }}
+      />
+      <HomeApresentativa billingAtivo={billingAtivo()} />
+    </>
+  )
 }

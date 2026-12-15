@@ -30,5 +30,15 @@ export type RespostaPlano = {
     laudosCriadosHoje: number
     limiteLaudosDia: number | null
   }
+  billing?: {
+    ativo: boolean
+    gateway: 'asaas' | null
+    planos: Array<'pro' | 'equipe'>
+  }
+  assinatura?: {
+    origem: 'manual' | 'gateway' | null
+    gerenciada: boolean
+    statusGateway: string | null
+  }
   anuncios: Partial<Record<PosicaoAnuncio, AnuncioPublico[]>>
 }
