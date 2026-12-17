@@ -41,5 +41,16 @@ describe('cabeçalhos de segurança', () => {
     expect(valor('Referrer-Policy')).toBe('strict-origin-when-cross-origin')
     expect(valor('X-Frame-Options')).toBe('DENY')
     expect(valor('Strict-Transport-Security')).toContain('max-age=')
+    expect(valor('Permissions-Policy')).toContain('camera=()')
+    expect(valor('Permissions-Policy')).toContain('microphone=()')
+
+    const sw = regras.find((regra) => regra.source === '/sw.js')
+    expect(
+      sw?.headers.find((header) => header.key === 'Cache-Control')?.value,
+    ).toContain('must-revalidate')
+    const icone = regras.find((regra) => regra.source === '/icon-512.png')
+    expect(
+      icone?.headers.find((header) => header.key === 'Cache-Control')?.value,
+    ).toContain('max-age=86400')
   })
 })

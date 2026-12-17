@@ -3,7 +3,7 @@
 **Base:** LGPD art. 37; Res. CD/ANPD nº 2/2022, art. 9º (forma simplificada permitida a agentes de pequeno porte).
 **Finalidade:** registrar o que é tratado, por quê, com qual base legal, por quanto tempo e com quais operadores.
 
-**Atualizado em:** 30/11/2026
+**Atualizado em:** 17/12/2026
 **Controlador:** Artur Fernandes Macêdo Vinhas — pessoa física, sem CNPJ informado.
 
 ## Bases legais usadas (LGPD art. 7º)
@@ -30,6 +30,7 @@ Não há tratamento baseado em consentimento nesta versão, porque não há cook
 | 10 | Entrega pública do laudo | token opaco da URL `/o/:token`, dados da visita e mídia no PDF | Destinatário do laudo | V | Entregar o PDF sem expor identificadores na URL | Vercel, Supabase, Cloudflare R2 | Enquanto a visita existir; **sem expiração de token implementada** | O token é a credencial. Ver "Ajustes de retenção" |
 | 11 | Preferências locais | tema, idioma, movimento, sincronização automática, tamanho de texto | Usuário técnico | IX (usabilidade) | Guardar preferência no próprio aparelho | Nenhum (sem transmissão ao servidor) | Até o usuário limpar o dispositivo | Service worker não guarda dados em cache offline |
 | 12 | Atendimento a titular / exercício de direitos | e-mail e dados necessários à solicitação | Titular | II | Cumprir LGPD art. 18 e responder em prazo legal | Provedor de e-mail | Registro mínimo do atendimento; prazo de resposta: imediato na forma simplificada ou até 15 dias na declaração clara e completa (art. 19) | Canal: `CONTATO` em `src/lib/legal/conteudo.ts`; operador identificado em 22/11/2026: Make (webhook) |
+| 13 | Administração da plataforma | nome, e-mail, organização, papel, status, verificação de e-mail e data de criação das contas | Usuários técnicos cadastrados | IX | Administrar contas, prestar suporte, prevenir abuso e auditar a plataforma | Supabase, Vercel | Enquanto a conta estiver ativa ou até pedido de exclusão | Visível apenas no painel admin autenticado, limitado às 500 contas mais recentes; acesso administrativo exige fatores e é auditado |
 
 ## Compartilhamento e transferência
 

@@ -60,6 +60,14 @@ const DADOS_ESTRUTURADOS = JSON.stringify({
       name: 'LaudoRápido',
       url: `${BASE}/`,
       email: 'macedoartur1250@gmail.com',
+      logo: {
+        '@type': 'ImageObject',
+        url: `${BASE}/icon-512.png`,
+        contentUrl: `${BASE}/icon-512.png`,
+        width: 512,
+        height: 512,
+        caption: 'LaudoRápido',
+      },
     },
     {
       '@type': 'WebSite',
@@ -78,6 +86,7 @@ const DADOS_ESTRUTURADOS = JSON.stringify({
       url: `${BASE}/`,
       description:
         'Aplicativo para registrar visitas técnicas com fotos e assinatura offline, gerar laudos em PDF e compartilhar por permissão.',
+      image: `${BASE}/icon-512.png`,
       inLanguage: 'pt-BR',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
       publisher: { '@id': `${BASE}/#organization` },

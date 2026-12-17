@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import ProvedorConfiguracao from '@/components/ProvedorConfiguracao'
 import NavegacaoApp from '@/components/NavegacaoApp'
+import StatusBanco from '@/components/StatusBanco'
 import { exigirAcesso } from '@/lib/auth/acesso'
 
 /**
@@ -21,6 +22,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
   return (
     <ProvedorConfiguracao>
       <NavegacaoApp>{children}</NavegacaoApp>
+      <StatusBanco />
     </ProvedorConfiguracao>
   )
 }

@@ -174,10 +174,10 @@ export default function LaudoCompartilhar({ visitaId }: { visitaId: string }) {
         <p className="product-disabled-note" role="alert">{erro}</p>
       )}
       {mensagem && (
-        <p className="product-notice" role="status">
+        <div className="product-notice" role="status">
           <span className="product-notice-icon"><Icon name="check-circle" size={17} /></span>
           <div><strong>{mensagem}</strong></div>
-        </p>
+        </div>
       )}
 
       {carregando ? (

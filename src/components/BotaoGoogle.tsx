@@ -1,19 +1,21 @@
 'use client'
 
-import Link from 'next/link'
-
 import { useT } from '@/lib/i18n/useT'
 
 type Props = {
   rotulo?: string
 }
 
-/** Link direto para o fluxo OAuth; sem JS, o navegador ainda completa a navegação. */
+/**
+ * Link direto para o fluxo OAuth. É um `<a>` de propósito: um `<Link>` do
+ * Next faria prefetch do endpoint OAuth antes do clique, criando requisições
+ * desnecessárias (e possivelmente estado de login) sem o usuário pedir.
+ */
 export default function BotaoGoogle({ rotulo }: Props) {
   const t = useT()
 
   return (
-    <Link
+    <a
       href="/api/v1/auth/google"
       className="btn btn-soft inline-flex min-h-11 w-full items-center justify-center gap-3"
     >
@@ -24,6 +26,6 @@ export default function BotaoGoogle({ rotulo }: Props) {
         <path fill="#EA4335" d="M12 5.98c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.5l3.33 2.58C7.18 7.74 9.39 5.98 12 5.98Z" />
       </svg>
       <span>{rotulo ?? t('googleContinuar')}</span>
-    </Link>
+    </a>
   )
 }

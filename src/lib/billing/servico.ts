@@ -277,16 +277,6 @@ function maiorData(a: Date | null | undefined, b: Date | null | undefined): Date
   return a.getTime() >= b.getTime() ? a : b
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const REF_EXTERNA = /^lr:([0-9a-fA-F-]{36}):(pro|equipe):[A-Za-z0-9_-]{1,64}$/
-
-function extrairReferencia(valor: string | null): { empresaId: string; planoId: PlanoPagavel } | null {
-  if (!valor) return null
-  const achado = REF_EXTERNA.exec(valor)
-  if (!achado || !UUID.test(achado[1])) return null
-  return { empresaId: achado[1], planoId: achado[2] as PlanoPagavel }
-}
-
 function extrairDados(evento: EventoAsaas): DadosEvento {
   const checkout = objeto(evento.checkout)
   const payment = objeto(evento.payment)
@@ -332,14 +322,40 @@ async function buscarCheckoutPorId(id: string): Promise<CheckoutAssinatura | nul
   return linha ?? null
 }
 
+async function buscarCheckoutPorReferencia(
+  referencia: string,
+): Promise<CheckoutAssinatura | null> {
+  const [linha] = await db
+    .select()
+    .from(checkoutsAssinatura)
+    .where(
+      and(
+        eq(checkoutsAssinatura.gateway, GATEWAY),
+        eq(checkoutsAssinatura.externalReference, referencia),
+      ),
+    )
+    .limit(1)
+  return linha ?? null
+}
+
+/**
+ * Resolve o tenant/plano do evento apenas por vínculos locais já existentes:
+ * checkout pelo id, checkout pela referência externa que nós emitimos,
+ * assinatura/pagamento/cliente já registrados. O externalReference do evento
+ * nunca escolhe um tenant sozinho — só vale se corresponder a um checkout
+ * local, senão um webhook válido poderia ativar o plano de qualquer empresa.
+ */
 async function resolverAlvo(dados: DadosEvento): Promise<AlvoBilling | null> {
-  const ref = extrairReferencia(dados.externalReference)
-  const checkout = dados.checkoutId ? await buscarCheckoutPorId(dados.checkoutId) : null
-  const empresaId = ref?.empresaId ?? checkout?.empresaId ?? null
+  const checkoutPorId = dados.checkoutId ? await buscarCheckoutPorId(dados.checkoutId) : null
+  const checkoutPorReferencia =
+    !checkoutPorId && dados.externalReference
+      ? await buscarCheckoutPorReferencia(dados.externalReference)
+      : null
+  const checkout = checkoutPorId ?? checkoutPorReferencia
 
   let registro: PlanoEmpresa | null = null
-  if (empresaId) {
-    registro = await obterRegistroPlano(empresaId)
+  if (checkout) {
+    registro = await obterRegistroPlano(checkout.empresaId)
   } else if (dados.assinaturaId) {
     const [linha] = await db
       .select()
@@ -347,7 +363,9 @@ async function resolverAlvo(dados: DadosEvento): Promise<AlvoBilling | null> {
       .where(eq(planosEmpresa.gatewayAssinaturaId, dados.assinaturaId))
       .limit(1)
     registro = linha ?? null
-  } else if (dados.pagamentoId) {
+  }
+
+  if (!checkout && !registro && dados.pagamentoId) {
     const [pagamento] = await db
       .select()
       .from(pagamentosBilling)
@@ -361,7 +379,7 @@ async function resolverAlvo(dados: DadosEvento): Promise<AlvoBilling | null> {
     if (pagamento) registro = await obterRegistroPlano(pagamento.empresaId)
   }
 
-  if (!registro && dados.clienteId) {
+  if (!checkout && !registro && dados.clienteId) {
     const [linha] = await db
       .select()
       .from(planosEmpresa)
@@ -371,10 +389,9 @@ async function resolverAlvo(dados: DadosEvento): Promise<AlvoBilling | null> {
     registro = linha ?? null
   }
 
-  const empresaFinal = empresaId ?? registro?.empresaId ?? checkout?.empresaId ?? null
+  const empresaFinal = checkout?.empresaId ?? registro?.empresaId ?? null
   if (!empresaFinal) return null
 
-  const planoRef = ref?.planoId ?? checkout?.planoId ?? null
   const planoRegistro =
     registro && (registro.planoId === 'pro' || registro.planoId === 'equipe')
       ? registro.planoId
@@ -382,7 +399,7 @@ async function resolverAlvo(dados: DadosEvento): Promise<AlvoBilling | null> {
 
   return {
     empresaId: empresaFinal,
-    planoId: (planoRef ?? planoRegistro) as PlanoPagavel | null,
+    planoId: (checkout?.planoId ?? planoRegistro) as PlanoPagavel | null,
     checkout,
     registro,
   }
@@ -480,6 +497,23 @@ type ResultadoProcessamento = {
   status: 'processado' | 'ignorado'
   empresaId?: string | null
   planoId?: string | null
+  valorCentavos?: number | null
+}
+
+function validarValorEvento(
+  dados: DadosEvento,
+  esperadoCentavos: number,
+): number {
+  // Rejeita subpagamento (ex.: R$ 0,01), mas tolera acréscimos legítimos de
+  // juros/encargos; a ativação e a auditoria usam sempre o valor canônico.
+  if (dados.valorCentavos !== null && dados.valorCentavos < esperadoCentavos) {
+    throw new ErroBilling(
+      'VALOR_DIVERGENTE',
+      400,
+      'Valor do evento é menor que o checkout/plano.',
+    )
+  }
+  return esperadoCentavos
 }
 
 async function executarEvento(evento: EventoAsaas): Promise<ResultadoProcessamento> {
@@ -515,52 +549,55 @@ async function executarEvento(evento: EventoAsaas): Promise<ResultadoProcessamen
     if (!checkout || !empresaId || !planoId || !ehPlanoPagavel(planoId)) {
       return { status: 'ignorado' }
     }
+    const dadosPlano = dadosPlanoPagavel(planoId)
+    const valorCanonico = checkout.valorCentavos || dadosPlano.valorCentavos
+    const valorCentavos = validarValorEvento(dados, valorCanonico)
     await db
       .update(checkoutsAssinatura)
       .set({ status: 'pago', pagoEm: agora, atualizadoEm: agora })
       .where(eq(checkoutsAssinatura.id, checkout.id))
-    const dadosPlano = dadosPlanoPagavel(planoId)
     await ativarPlanoGateway({
       empresaId,
       planoId,
       clienteId: dados.clienteId,
       assinaturaId: dados.assinaturaId,
       periodoFim: adicionarDias(agora, 30),
-      valorCentavos: checkout.valorCentavos || dadosPlano.valorCentavos,
+      valorCentavos,
     })
-    return { status: 'processado', empresaId, planoId }
+    return { status: 'processado', empresaId, planoId, valorCentavos }
   }
 
   if (evento.event === 'PAYMENT_CONFIRMED' || evento.event === 'PAYMENT_RECEIVED') {
     if (!alvo || !alvo.planoId) return { status: 'ignorado', empresaId: alvo?.empresaId }
     const planoId = alvo.planoId
     const statusPagamento = evento.event === 'PAYMENT_RECEIVED' ? 'recebido' : 'confirmado'
+    const dadosPlano = dadosPlanoPagavel(planoId)
+    const valorEsperado = alvo.checkout?.valorCentavos || dadosPlano.valorCentavos
+    const valorCentavos = validarValorEvento(dados, valorEsperado)
     await registrarPagamento(dados, alvo, planoId, statusPagamento)
     const base = dados.vencimento && dados.vencimento.getTime() > agora.getTime()
       ? dados.vencimento
       : agora
-    const dadosPlano = dadosPlanoPagavel(planoId)
     await ativarPlanoGateway({
       empresaId: alvo.empresaId,
       planoId,
       clienteId: dados.clienteId,
       assinaturaId: dados.assinaturaId,
       periodoFim: adicionarDias(base, 30),
-      valorCentavos: dados.valorCentavos ?? dadosPlano.valorCentavos,
+      valorCentavos,
     })
-    if (dados.checkoutId) {
+    if (alvo.checkout) {
       await db
         .update(checkoutsAssinatura)
         .set({ status: 'pago', pagoEm: dados.pagoEm ?? agora, atualizadoEm: agora })
         .where(
           and(
-            eq(checkoutsAssinatura.gateway, GATEWAY),
-            eq(checkoutsAssinatura.gatewayCheckoutId, dados.checkoutId),
+            eq(checkoutsAssinatura.id, alvo.checkout.id),
             eq(checkoutsAssinatura.status, 'pendente'),
           ),
         )
     }
-    return { status: 'processado', empresaId: alvo.empresaId, planoId }
+    return { status: 'processado', empresaId: alvo.empresaId, planoId, valorCentavos }
   }
 
   if (evento.event === 'PAYMENT_OVERDUE') {
@@ -685,7 +722,7 @@ export async function processarEventoAsaas(evento: EventoAsaas): Promise<{
         gatewayCheckoutId: dados.checkoutId,
         gatewayAssinaturaId: dados.assinaturaId,
         gatewayPagamentoId: dados.pagamentoId,
-        valorCentavos: dados.valorCentavos,
+        valorCentavos: resultado.valorCentavos ?? dados.valorCentavos,
         erro: null,
         processadoEm: new Date(),
       })

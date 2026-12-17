@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 import RodapeLegal from '@/components/RodapeLegal'
-import StatusBanco from '@/components/StatusBanco'
 import ToastProvider from '@/components/ToastProvider'
 import AmbientEffects from '@/components/AmbientEffects'
 
@@ -53,8 +52,15 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
   },
   icons: {
-    icon: '/icon-192.png',
-    apple: '/icon-192.png',
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
+      { url: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 }
 
@@ -90,7 +96,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <div id="conteudo" tabIndex={-1}>
               {children}
             </div>
-            <StatusBanco />
             <RodapeLegal />
           </ToastProvider>
         </ProvedorPreferencias>

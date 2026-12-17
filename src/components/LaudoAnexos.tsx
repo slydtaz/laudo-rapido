@@ -187,7 +187,7 @@ export default function LaudoAnexos({ visitaId }: { visitaId: string | null }) {
       </header>
 
       {erro && <p className="product-disabled-note" role="alert">{erro}</p>}
-      {mensagem && <p className="product-notice" role="status"><div><strong>{mensagem}</strong></div></p>}
+      {mensagem && <div className="product-notice" role="status"><div><strong>{mensagem}</strong></div></div>}
 
       {carregando ? (
         <section className="product-card" aria-busy="true"><p>Carregando anexos…</p></section>

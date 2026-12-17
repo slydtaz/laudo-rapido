@@ -339,6 +339,139 @@ describe('webhook Asaas', () => {
     expect(planoCancelado.gatewayAssinaturaId).toBeNull()
   })
 
+  it('ignora PAYMENT_CONFIRMED com externalReference sem checkout local', async () => {
+    configurarAsaas()
+    const segredo = process.env.ASAAS_WEBHOOK_SECRET!
+    const referencia = `lr:${empresaId}:pro:forjado`
+    const resposta = await webhookPost(
+      new Request('http://localhost/api/webhooks/asaas', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'asaas-access-token': segredo,
+        },
+        body: JSON.stringify({
+          id: 'evt_forjado',
+          event: 'PAYMENT_CONFIRMED',
+          payment: {
+            id: 'pay_forjado',
+            value: 0.01,
+            dueDate: '2027-01-15',
+            customer: 'cus_forjado',
+            subscription: 'sub_forjado',
+            externalReference: referencia,
+          },
+          subscription: {
+            id: 'sub_forjado',
+            customer: 'cus_forjado',
+            externalReference: referencia,
+            status: 'ACTIVE',
+          },
+        }),
+      }),
+    )
+    expect(resposta.status).toBe(200)
+    expect(((await resposta.json()) as { status: string }).status).toBe('ignorado')
+    expect(await db.select().from(planosEmpresa)).toHaveLength(0)
+  })
+
+  it('rejeita CHECKOUT_PAID com valor divergente do checkout local', async () => {
+    configurarAsaas()
+    const checkout = await criarCheckoutPendente('chk-divergente', 'pro')
+    const segredo = process.env.ASAAS_WEBHOOK_SECRET!
+    const resposta = await webhookPost(
+      new Request('http://localhost/api/webhooks/asaas', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'asaas-access-token': segredo,
+        },
+        body: JSON.stringify({
+          id: 'evt_divergente',
+          event: 'CHECKOUT_PAID',
+          checkout: {
+            id: checkout.gatewayCheckoutId,
+            customer: 'cus_1',
+            value: 0.01,
+          },
+        }),
+      }),
+    )
+    expect(resposta.status).toBe(400)
+    expect(await db.select().from(planosEmpresa)).toHaveLength(0)
+    const [checkoutAtual] = await db.select().from(checkoutsAssinatura)
+    expect(checkoutAtual.status).toBe('pendente')
+  })
+
+  it('aceita CHECKOUT_PAID com acréscimo legítimo e registra o valor canônico', async () => {
+    configurarAsaas()
+    const checkout = await criarCheckoutPendente('chk-acrescimo', 'pro')
+    const segredo = process.env.ASAAS_WEBHOOK_SECRET!
+    const resposta = await webhookPost(
+      new Request('http://localhost/api/webhooks/asaas', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'asaas-access-token': segredo,
+        },
+        body: JSON.stringify({
+          id: 'evt_acrescimo',
+          event: 'CHECKOUT_PAID',
+          checkout: {
+            id: checkout.gatewayCheckoutId,
+            customer: 'cus_1',
+            value: 35,
+          },
+        }),
+      }),
+    )
+    expect(resposta.status).toBe(200)
+    expect(((await resposta.json()) as { status: string }).status).toBe('processado')
+    const [plano] = await db.select().from(planosEmpresa)
+    expect(plano.precoCentavos).toBe(2990)
+    const [evento] = await db.select().from(eventosBilling)
+    expect(evento.valorCentavos).toBe(2990)
+  })
+
+  it('aceita PAYMENT_CONFIRMED quando a referência pertence a um checkout local', async () => {
+    configurarAsaas()
+    const checkout = await criarCheckoutPendente('chk-referencia', 'pro')
+    const segredo = process.env.ASAAS_WEBHOOK_SECRET!
+    const resposta = await webhookPost(
+      new Request('http://localhost/api/webhooks/asaas', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'asaas-access-token': segredo,
+        },
+        body: JSON.stringify({
+          id: 'evt_referencia',
+          event: 'PAYMENT_CONFIRMED',
+          payment: {
+            id: 'pay_referencia',
+            value: 29.9,
+            dueDate: '2027-01-15',
+            customer: 'cus_ref',
+            subscription: 'sub_ref',
+            externalReference: checkout.externalReference,
+          },
+          subscription: {
+            id: 'sub_ref',
+            customer: 'cus_ref',
+            externalReference: checkout.externalReference,
+            status: 'ACTIVE',
+          },
+        }),
+      }),
+    )
+    expect(resposta.status).toBe(200)
+    expect(((await resposta.json()) as { status: string }).status).toBe('processado')
+    const [plano] = await db.select().from(planosEmpresa)
+    expect(plano).toMatchObject({ empresaId, planoId: 'pro', status: 'ativa', origem: 'gateway' })
+    const [checkoutAtual] = await db.select().from(checkoutsAssinatura)
+    expect(checkoutAtual.status).toBe('pago')
+  })
+
   it('marca evento desconhecido como ignorado sem erro', async () => {
     configurarAsaas()
     const resposta = await webhookPost(

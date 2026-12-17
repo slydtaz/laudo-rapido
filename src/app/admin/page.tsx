@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
-import { sql } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 
 import AdminShell from '@/components/admin/AdminShell'
 import AtividadeChart, { type DiaAtividade } from '@/components/admin/AtividadeChart'
@@ -13,13 +13,16 @@ import BloqueiosPanel, {
 import RelatosPanel, {
   type RelatoLinha,
 } from '@/components/admin/RelatosPanel'
+import UsuariosPanel, {
+  type UsuarioAdminLinha,
+} from '@/components/admin/UsuariosPanel'
 import MarcaLaudo from '@/components/MarcaLaudo'
 import { CATEGORIAS_ADMIN, categoriaDoEvento } from '@/lib/admin/eventos'
 import { exigirAdmin } from '@/lib/admin/guarda'
 import { mascararIp } from '@/lib/admin/ip'
 import { listarBloqueiosAdmin, listarEventosAdmin } from '@/lib/admin/store'
 import { db } from '@/lib/db/client'
-import { planosEmpresa, usuarios } from '@/lib/db/schema'
+import { empresas, planosEmpresa, usuarios } from '@/lib/db/schema'
 import { rotuloCategoriaRelato } from '@/lib/relatos/email'
 import { CATEGORIAS_RELATO, listarRelatos } from '@/lib/relatos/store'
 
@@ -27,6 +30,7 @@ import { sairAdmin } from './acoes'
 
 const ABAS = [
   { id: 'visao', rotulo: 'Visão geral' },
+  { id: 'usuarios', rotulo: 'Usuários' },
   { id: 'relatos', rotulo: 'Relatos' },
   { id: 'ips', rotulo: 'Tráfego e IPs' },
   { id: 'apis', rotulo: 'APIs e integridade' },
@@ -35,6 +39,7 @@ const ABAS = [
 ] as const
 
 const PRECOS: Record<string, number> = { pro: 2990, equipe: 7990, empresas: 0 }
+const LIMITE_USUARIOS_ADMIN = 500
 
 const FORMATO_DATA_HORA = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -161,6 +166,7 @@ export default async function AdminPage({
     bloqueiosR,
     relatosR,
     cabecalhosR,
+    usuariosListaR,
   ] = await Promise.allSettled([
     db.execute(sql`
       select
@@ -203,6 +209,21 @@ export default async function AdminPage({
     listarBloqueiosAdmin(),
     listarRelatos(200),
     headers(),
+    db
+      .select({
+        id: usuarios.id,
+        nome: usuarios.nome,
+        email: usuarios.email,
+        papel: usuarios.papel,
+        statusMembro: usuarios.statusMembro,
+        criadoEm: usuarios.criadoEm,
+        emailVerificadoEm: usuarios.emailVerificadoEm,
+        empresaNome: empresas.nome,
+      })
+      .from(usuarios)
+      .leftJoin(empresas, eq(usuarios.empresaId, empresas.id))
+      .orderBy(sql`${usuarios.criadoEm} desc nulls last`, asc(usuarios.email))
+      .limit(LIMITE_USUARIOS_ADMIN),
   ])
 
   const resumo =
@@ -243,6 +264,7 @@ export default async function AdminPage({
   const eventos = eventosR.status === 'fulfilled' ? eventosR.value : []
   const bloqueios = bloqueiosR.status === 'fulfilled' ? bloqueiosR.value : []
   const relatos = relatosR.status === 'fulfilled' ? relatosR.value : []
+  const usuariosLista = usuariosListaR.status === 'fulfilled' ? usuariosListaR.value : []
 
   const cabecalhos = cabecalhosR.status === 'fulfilled' ? cabecalhosR.value : null
   const host = cabecalhos?.get('host') || '—'
@@ -338,6 +360,16 @@ export default async function AdminPage({
   const relatosAbertos = relatos.filter(
     (relato) => relato.status === 'novo' || relato.status === 'em-analise',
   ).length
+  const usuariosPainel: UsuarioAdminLinha[] = usuariosLista.map((usuario) => ({
+    id: usuario.id,
+    nome: usuario.nome?.trim() || '(sem nome)',
+    email: usuario.email,
+    empresa: usuario.empresaNome || '—',
+    papel: usuario.papel,
+    statusMembro: usuario.statusMembro,
+    criadoEmLabel: usuario.criadoEm ? dataHora(usuario.criadoEm.toISOString()) : '—',
+    verificado: Boolean(usuario.emailVerificadoEm),
+  }))
 
   const integracoes = [
     { nome: 'Banco de dados', ok: Boolean(process.env.DATABASE_URL), detalhe: 'DATABASE_URL' },
@@ -674,6 +706,9 @@ export default async function AdminPage({
 
   const paineis = {
     visao: painelVisao,
+    usuarios: (
+      <UsuariosPanel usuarios={usuariosPainel} limite={LIMITE_USUARIOS_ADMIN} />
+    ),
     relatos: (
       <RelatosPanel
         relatos={relatosPainel}

@@ -335,6 +335,93 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', aoTeclar)
   }, [maisAberto, fecharFolha])
 
+  // Enquanto a folha "Mais" está aberta, a página ao fundo não pode rolar:
+  // sem isso o rodapé legal sobe por trás do backdrop e aparece sobre a folha.
+  useEffect(() => {
+    if (!maisAberto) return
+    const conteudo = folhaRef.current?.querySelector<HTMLElement>('.app-sheet-conteudo')
+    let ultimoToqueY: number | null = null
+
+    const podeRolarConteudo = (deltaY: number) => {
+      if (!conteudo) return false
+      const maximo = conteudo.scrollHeight - conteudo.clientHeight
+      if (maximo <= 1 || deltaY === 0) return false
+      if (deltaY > 0) return conteudo.scrollTop < maximo - 0.5
+      return conteudo.scrollTop > 0.5
+    }
+
+    const aoRolarRoda = (evento: WheelEvent) => {
+      if (evento.ctrlKey) return
+      const alvo = evento.target
+      if (alvo instanceof Node && conteudo?.contains(alvo) && podeRolarConteudo(evento.deltaY)) {
+        return
+      }
+      evento.preventDefault()
+    }
+
+    const aoIniciarToque = (evento: TouchEvent) => {
+      ultimoToqueY =
+        evento.touches.length === 1 ? (evento.touches[0]?.clientY ?? null) : null
+    }
+
+    const aoMoverToque = (evento: TouchEvent) => {
+      if (evento.touches.length !== 1) {
+        ultimoToqueY = null
+        return
+      }
+      const y = evento.touches[0]?.clientY ?? 0
+      const anterior = ultimoToqueY
+      ultimoToqueY = y
+      const alvo = evento.target
+      if (
+        anterior !== null &&
+        alvo instanceof Node &&
+        conteudo?.contains(alvo) &&
+        podeRolarConteudo(anterior - y)
+      ) {
+        return
+      }
+      if (evento.cancelable) evento.preventDefault()
+    }
+
+    const aoTeclarRolagem = (evento: KeyboardEvent) => {
+      if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(evento.key)) {
+        return
+      }
+      const alvo = evento.target
+      if (alvo instanceof Element && alvo.closest('input, textarea, select, [contenteditable="true"]')) {
+        return
+      }
+      if (evento.key === ' ' && alvo instanceof Element && alvo.closest('button, a')) {
+        return
+      }
+      if (alvo instanceof Node && conteudo?.contains(alvo)) return
+      evento.preventDefault()
+    }
+
+    // Cobre arrasto de scrollbar, foco/scrollIntoView e inércia que escapem
+    // dos eventos acima sem mexer em overflow de html/body (evita layout shift).
+    const posicaoInicial = window.scrollY
+    const aoRolarFundo = () => {
+      if (window.scrollY !== posicaoInicial) {
+        if (typeof window.scrollTo === 'function') window.scrollTo(0, posicaoInicial)
+      }
+    }
+
+    document.addEventListener('wheel', aoRolarRoda, { passive: false })
+    document.addEventListener('touchstart', aoIniciarToque, { passive: true })
+    document.addEventListener('touchmove', aoMoverToque, { passive: false })
+    document.addEventListener('keydown', aoTeclarRolagem)
+    window.addEventListener('scroll', aoRolarFundo, { passive: true })
+    return () => {
+      document.removeEventListener('wheel', aoRolarRoda)
+      document.removeEventListener('touchstart', aoIniciarToque)
+      document.removeEventListener('touchmove', aoMoverToque)
+      document.removeEventListener('keydown', aoTeclarRolagem)
+      window.removeEventListener('scroll', aoRolarFundo)
+    }
+  }, [maisAberto])
+
   useEffect(() => {
     function aoClicarFora(evento: PointerEvent) {
       const alvo = evento.target

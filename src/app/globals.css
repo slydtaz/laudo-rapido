@@ -3433,6 +3433,7 @@
 /* Fatia 0 — alinhamento, rodapé, abas, densidade e gradiente. */
 @layer components {
   body:has(.app-shell) > footer {
+    z-index: 0;
     margin-left: 224px;
     border-top: 1px solid var(--line);
   }
@@ -4105,6 +4106,8 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    overflow: hidden;
+    overscroll-behavior: contain;
     background: rgb(5 6 10 / 48%);
     backdrop-filter: blur(4px);
     animation: lr-fade-in 160ms ease both;
@@ -4141,6 +4144,8 @@
     display: grid;
     gap: 16px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 14px 17px 22px;
   }
 

@@ -17,6 +17,28 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/sw.js',
+        headers: [
+          // O navegador precisa revalidar o service worker para detectar updates.
+          { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
+        ],
+      },
+      {
+        source: '/manifest.webmanifest',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }],
+      },
+      ...['/favicon.ico', '/favicon-48x48.png', '/favicon-96x96.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/brand/laudo-rapido-icon.png'].map(
+        (source) => ({
+          source,
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=86400, stale-while-revalidate=604800',
+            },
+          ],
+        }),
+      ),
+      {
         source: '/(.*)',
         headers: [
           // A Content-Security-Policy é definida por requisição no middleware
@@ -27,6 +49,11 @@ const nextConfig: NextConfig = {
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
+          },
+          {
+            key: 'Permissions-Policy',
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
           },
         ],
       },

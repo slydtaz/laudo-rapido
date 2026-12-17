@@ -11,6 +11,7 @@ export default function RegistradorSW() {
   const t = useT()
   const [mostrarAtualizar, setMostrarAtualizar] = useState(false)
   const workerRef = useRef<ServiceWorker | null>(null)
+  const registroRef = useRef<ServiceWorkerRegistration | null>(null)
   const aceitouAtualizacaoRef = useRef(false)
   const recarregadoRef = useRef(false)
   const avisarRef = useRef(avisar)
@@ -60,13 +61,23 @@ export default function RegistradorSW() {
       location.reload()
     }
 
+    const anunciarAtualizacao = (novo: ServiceWorker | null | undefined) => {
+      if (cancelado || !novo || novo.state !== 'installed') return
+      // Na primeira instalação não existe controller: o worker ativa sozinho e
+      // não há nada para o usuário atualizar. Sem esta guarda o botão
+      // "Atualizar" aparecia no login e ficava sem efeito.
+      if (!navigator.serviceWorker.controller) return
+      if (workerRef.current === novo) return
+      workerRef.current = novo
+      avisarRef.current(mensagemRef.current, 'info')
+      setMostrarAtualizar(true)
+    }
+
     const aoStateChange = () => {
       if (cancelado || !worker) return
 
-      if (!workerRef.current && worker.state === 'installed') {
-        workerRef.current = worker
-        avisarRef.current(mensagemRef.current, 'info')
-        setMostrarAtualizar(true)
+      if (worker.state === 'installed') {
+        anunciarAtualizacao(worker)
         return
       }
 
@@ -97,8 +108,15 @@ export default function RegistradorSW() {
       .then((reg) => {
         if (cancelado) return
         registro = reg
+        registroRef.current = reg
         reg.addEventListener('updatefound', aoUpdateFound)
-        if (reg.installing) aoUpdateFound()
+        if (reg.waiting) {
+          worker = reg.waiting
+          worker.addEventListener('statechange', aoStateChange)
+          anunciarAtualizacao(reg.waiting)
+        } else if (reg.installing) {
+          aoUpdateFound()
+        }
       })
       .catch(() => {
         // Instalação do PWA é conveniência: a falha não impede o uso do app.
@@ -112,16 +130,32 @@ export default function RegistradorSW() {
     }
   }, [])
 
+  function aplicarAtualizacao() {
+    if (aceitouAtualizacaoRef.current) return
+    const pendente = registroRef.current?.waiting ?? workerRef.current
+    if (!pendente) return
+    aceitouAtualizacaoRef.current = true
+    setMostrarAtualizar(false)
+    if (pendente.state === 'installed') {
+      pendente.postMessage({ type: 'SKIP_WAITING' })
+      return
+    }
+    if (
+      (pendente.state === 'activated' || pendente.state === 'redundant') &&
+      !recarregadoRef.current
+    ) {
+      recarregadoRef.current = true
+      location.reload()
+    }
+  }
+
   if (!mostrarAtualizar) return null
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center sm:bottom-24">
+    <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center pb-[env(safe-area-inset-bottom)] sm:bottom-6">
       <button
         type="button"
-        onClick={() => {
-          aceitouAtualizacaoRef.current = true
-          workerRef.current?.postMessage({ type: 'SKIP_WAITING' })
-        }}
+        onClick={aplicarAtualizacao}
         className="pwa-atualizar"
       >
         {t('pwaBotao')}

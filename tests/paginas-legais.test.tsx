@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import DocumentosLegaisPage from '@/app/(publico)/documentos/DocumentosLegais'
 import ProvedorPreferencias from '@/components/ProvedorPreferencias'
 
-const VIGENCIA = '15/12/2026'
+const VIGENCIA = '17/12/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 
 function renderizar() {

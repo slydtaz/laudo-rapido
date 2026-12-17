@@ -197,7 +197,11 @@ export default function FormularioLogin({
           <Link href="/" className="link inline-flex min-h-11 items-center">
             {t('voltarInicio')}
           </Link>
-          <Link href="/planos" className="link inline-flex min-h-11 items-center">
+          <Link
+            href="/planos"
+            prefetch={false}
+            className="link inline-flex min-h-11 items-center"
+          >
             {t('planos')}
           </Link>
         </div>

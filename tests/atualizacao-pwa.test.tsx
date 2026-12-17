@@ -37,6 +37,7 @@ function criarMockServiceWorker() {
 
   const registration = {
     installing: worker as typeof worker | null,
+    waiting: null as (typeof worker | null),
     addEventListener: vi.fn((nome: string, callback: Ouvinte) =>
       registrarOuvinte(ouvintesRegistro, nome, callback),
     ),
@@ -50,6 +51,7 @@ function criarMockServiceWorker() {
   const register = vi.fn().mockResolvedValue(registration)
   const serviceWorker = {
     register,
+    controller: { scriptURL: '/sw.js' } as { scriptURL: string } | null,
     addEventListener: vi.fn((nome: string, callback: Ouvinte) =>
       registrarOuvinte(ouvintesSW, nome, callback),
     ),
@@ -67,6 +69,13 @@ function criarMockServiceWorker() {
     dispararRegistro: (nome: string) => disparar(ouvintesRegistro, nome),
     dispararWorker: (nome: string) => disparar(ouvintesWorker, nome),
   }
+}
+
+async function aguardarRegistro(mock: ReturnType<typeof criarMockServiceWorker>) {
+  await waitFor(() => {
+    expect(mock.register).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' })
+    expect(mock.registration.addEventListener).toHaveBeenCalled()
+  })
 }
 
 function renderRegistrador() {
@@ -102,12 +111,9 @@ describe('aviso de atualização do PWA', () => {
     delete (window.navigator as unknown as { serviceWorker?: unknown }).serviceWorker
   })
 
-  it('avisa a nova versão, envia SKIP_WAITING e recarrega uma única vez', async () => {
+  it('avisa a nova versão, envia SKIP_WAITING, esconde o botão e recarrega uma única vez', async () => {
     renderRegistrador()
-
-    await waitFor(() => {
-      expect(mock.register).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' })
-    })
+    await aguardarRegistro(mock)
 
     mock.dispararRegistro('updatefound')
     mock.worker.state = 'installed'
@@ -116,6 +122,7 @@ describe('aviso de atualização do PWA', () => {
     expect(await screen.findByText('Nova versão disponível')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
+    expect(screen.queryByRole('button', { name: 'Atualizar' })).toBeNull()
     expect(mock.worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
 
     mock.dispararSW('controllerchange')
@@ -123,12 +130,35 @@ describe('aviso de atualização do PWA', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  it('não recarrega com controllerchange anterior ao aceite do usuário', async () => {
+  it('não mostra o botão Atualizar na primeira instalação do service worker', async () => {
+    mock.serviceWorker.controller = null
+    renderRegistrador()
+    await aguardarRegistro(mock)
+
+    mock.dispararRegistro('updatefound')
+    mock.worker.state = 'installed'
+    mock.dispararWorker('statechange')
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('button', { name: 'Atualizar' })).toBeNull()
+    expect(screen.queryByText('Nova versão disponível')).toBeNull()
+    expect(mock.worker.postMessage).not.toHaveBeenCalled()
+  })
+
+  it('mostra o aviso quando já existe um worker em waiting para assumir', async () => {
+    mock.registration.installing = null
+    mock.registration.waiting = mock.worker
+    mock.worker.state = 'installed'
     renderRegistrador()
 
-    await waitFor(() => {
-      expect(mock.register).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' })
-    })
+    expect(await screen.findByText('Nova versão disponível')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
+    expect(mock.worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+  })
+
+  it('não recarrega com controllerchange anterior ao aceite do usuário', async () => {
+    renderRegistrador()
+    await aguardarRegistro(mock)
 
     mock.dispararRegistro('updatefound')
     mock.worker.state = 'installed'
@@ -150,10 +180,7 @@ describe('aviso de atualização do PWA', () => {
 
   it('recarrega quando o worker ativa após o aceite, mesmo sem controllerchange', async () => {
     renderRegistrador()
-
-    await waitFor(() => {
-      expect(mock.register).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' })
-    })
+    await aguardarRegistro(mock)
 
     mock.dispararRegistro('updatefound')
     mock.worker.state = 'installed'

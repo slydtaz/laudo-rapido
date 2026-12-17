@@ -10,7 +10,7 @@ export type DocumentoLegal = {
   secoes: SecaoLegal[]
 }
 
-const VIGENCIA = '15/12/2026'
+const VIGENCIA = '17/12/2026'
 const AVISO_PTBR = 'A versão em português do Brasil prevalece em caso de divergência.'
 const CONTATO = 'macedoartur1250@gmail.com'
 const CONTROLADOR = 'Artur Fernandes Macêdo Vinhas'
@@ -48,6 +48,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
           'Colaboração: histórico de versões do laudo, comentários, propostas de alteração e permissões de acesso, usados para manter o trabalho em equipe e a rastreabilidade das alterações.',
           'Relatos e feedback: protocolo, categoria, título, descrição, página de origem, contato, e-mail do autor, organização, user-agent e datas, usados para analisar o relato e responder ao autor; o conteúdo é enviado por webhook ao e-mail de suporte configurado.',
           'Segurança e auditoria: eventos de atividade da organização (incluindo título do laudo e nome do cliente, ator, tipo e data), registros de auditoria administrativa com hash e máscara de IP, tentativas de login (chave derivada de IP + e-mail), sessões e tokens de verificação/redefinição, usados para autenticação, prevenção a fraude e segurança.',
+          'Administração da plataforma: administradores autorizados podem consultar, no painel administrativo, a relação de contas cadastradas (nome, e-mail, organização, papel, status, verificação de e-mail e data de criação), usada exclusivamente para administração, suporte, segurança e auditoria, com acesso restrito.',
           'Comunicações: endereço de e-mail e conteúdo de mensagens transacionais de verificação, redefinição de senha e alertas de laudo, enviados por webhook e provedor de e-mail.',
           'Publicidade e medição: nesta versão o app não exibe anúncios e a medição de anúncios está desativada. O domínio publica o arquivo `ads.txt` autorizando o Google AdSense como vendedor direto, mas não há script de anúncio do Google carregado nas páginas. Se ativarmos anúncios próprios ou do Google, atualizaremos esta política e, quando houver cookies ou identificadores de terceiros, haverá aviso e consentimento prévio, com opção de rejeitar e retirar o consentimento.',
           'Pagamentos (quando planos pagos forem contratados): identificadores de cliente, assinatura e pagamento no Asaas, status, valores, vencimentos e datas. Os dados de cartão são informados diretamente na página hospedada pelo Asaas e não passam pelo LaudoRápido.',
@@ -58,7 +59,7 @@ export const DOCUMENTOS: Record<'privacidade' | 'termos' | 'cookies', DocumentoL
         titulo: 'Bases legais',
         paragrafos: [
           'Execução de contrato para os dados de conta, de visitas, de modelos e de comunicações necessárias para prestar o serviço.',
-          'Legítimo interesse para segurança, prevenção a fraude e manutenção do serviço.',
+          'Legítimo interesse para segurança, prevenção a fraude, administração da plataforma e manutenção do serviço.',
           'Obrigação legal quando a guarda ou a apresentação de dados for exigida por lei.',
           'Consentimento para cookies ou identificadores de publicidade de terceiros, caso sejam ativados, e para qualquer outro uso futuro que dependa dele. Hoje não há cookies publicitários de terceiros nem uso de dados de terceiros dependente de banner de consentimento.',
         ],
