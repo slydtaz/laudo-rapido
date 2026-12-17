@@ -9,11 +9,11 @@
 |---|---|
 | `src/components/HomeApresentativa.tsx` | `98D41257425DF78F39C8F62DC03E3AF50E352FC39618BF0DEFE07AC8CC5CCEA4` |
 | `src/app/(publico)/apresentacao/apresentacao.css` | `05BBFDBF9346FB0574813FC1A27D0A71C611742303F97787CB46CD18D3CEF715` |
-| `src/app/(publico)/apresentacao/page.tsx` | `6C9B847B8BA1ECD678D47168ACB937F13BAEA6CEF57412C700AAD8019295E500` (atualizado na limpeza de console: `suppressHydrationWarning` no JSON-LD) |
+| `src/app/(publico)/apresentacao/page.tsx` | `1920E2231B8BD12DD0A0CCB5D9C6E496977A7143DACCF1EE8E6A140CEC621E50` (alterado depois em `console-e-csp.md` e `og-image.md`; a home em si não mudou) |
 | `tests/home-apresentativa.test.tsx` | `C99B4E3F1C8C587D7454F292AB7D6B4DC03F9A3B28E220F5E9B0207F8BDE0FB1` |
 | `tests/home-mobile.test.ts` | `4E6669CA2DF44178F6BBE1B79D143BA6E7448CDE18A8BD9D97905B743A8BB886` |
 | `tests/ui-mobile-tablet.test.tsx` | `3DD92EC3B194DAEFE4FE3C19223A313BD0DABA39C8EBEA431D07233FCC69ABC1` |
-| `tests/icones-site.test.ts` | `4D34F117552ED64AB03CEA339727BC47E289CA44076D858EEDD1120A3B1D8F79` |
+| `tests/icones-site.test.ts` | `67E0F90F7B69D4131C0B61357D8EF215619F59C10F378A545CDCF368DE93EC42` (ganhou o teste de og:image em `og-image.md`) |
 
 Se qualquer hash acima mudar, revalidar os itens abaixo antes de confiar nesta nota.
 

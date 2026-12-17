@@ -42,12 +42,26 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     url: '/',
     siteName: 'LaudoRápido',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'LaudoRápido — laudo de visita técnica pronto, mesmo sem internet',
+      },
+    ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'LaudoRápido - Laudo de visita técnica offline em PDF',
     description:
       'Registre visitas técnicas com fotos e assinatura, mesmo sem internet, e entregue o laudo em PDF.',
+    images: [
+      {
+        url: '/og-image.png',
+        alt: 'LaudoRápido — laudo de visita técnica pronto, mesmo sem internet',
+      },
+    ],
   },
 }
 

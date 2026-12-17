@@ -7,7 +7,7 @@
 
 | Arquivo | Hash |
 |---|---|
-| `next.config.ts` | `FF555C8B66932D848846C6919BF756CCB26BD1B9231374469663604709835CD4` (atualizado depois em `seo-metadados.md`: `htmlLimitedBots`; `Permissions-Policy` inalterada) |
+| `next.config.ts` | `4A67DC44DD460AB208D044CCC9F0C3CADDEBC79A90025F1051245F33979D111C` (mudou depois em `seo-metadados.md` e `og-image.md`; `Permissions-Policy` inalterada) |
 | `src/app/layout.tsx` | `8B46F3E382A6D5A3C0421E83D0D5E7D87263C994162EB7040BD5938771573046` |
 | `src/app/(publico)/apresentacao/page.tsx` | `6C9B847B8BA1ECD678D47168ACB937F13BAEA6CEF57412C700AAD8019295E500` |
 | `src/middleware.ts` | `73322FEA9EFED7176BBCB354328551680A38D9C88A3158AAAF887171FCB0E8CB` |

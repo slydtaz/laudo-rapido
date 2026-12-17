@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 describe('ícones e logo para busca do Google', () => {
@@ -40,5 +41,30 @@ describe('ícones e logo para busca do Google', () => {
     expect(home).toContain('url: `${BASE}/icon-512.png`')
     expect(home).toContain('width: 512')
     expect(home).toContain('height: 512')
+  })
+
+  it('publica imagem de compartilhamento 1200x630 leve e a declara na home com cache', async () => {
+    const arquivo = path.join(process.cwd(), 'public', 'og-image.png')
+    expect(existsSync(arquivo)).toBe(true)
+    const bytes = readFileSync(arquivo).length
+    expect(bytes).toBeGreaterThan(20_000)
+    expect(bytes).toBeLessThan(150_000)
+    const meta = await sharp(arquivo).metadata()
+    expect(meta.width).toBe(1200)
+    expect(meta.height).toBe(630)
+
+    const home = readFileSync(
+      path.join(process.cwd(), 'src/app/(publico)/apresentacao/page.tsx'),
+      'utf8',
+    )
+    expect(home).toContain("'/og-image.png'")
+    expect(home).toContain("card: 'summary_large_image'")
+    expect(home).toContain('width: 1200')
+    expect(home).toContain('height: 630')
+    // Alt acompanha a promessa do H1 (paridade mínima de copy).
+    expect(home.lastIndexOf('mesmo sem internet')).toBeGreaterThan(-1)
+
+    const config = readFileSync(path.join(process.cwd(), 'next.config.ts'), 'utf8')
+    expect(config).toContain("'/og-image.png'")
   })
 })

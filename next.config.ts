@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
         source: '/manifest.webmanifest',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }],
       },
-      ...['/favicon.ico', '/favicon-48x48.png', '/favicon-96x96.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/brand/laudo-rapido-icon.png'].map(
+      ...['/favicon.ico', '/favicon-48x48.png', '/favicon-96x96.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/brand/laudo-rapido-icon.png', '/og-image.png'].map(
         (source) => ({
           source,
           headers: [

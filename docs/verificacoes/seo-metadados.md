@@ -7,7 +7,7 @@
 
 | Arquivo | Hash |
 |---|---|
-| `next.config.ts` | `FF555C8B66932D848846C6919BF756CCB26BD1B9231374469663604709835CD4` |
+| `next.config.ts` | `4A67DC44DD460AB208D044CCC9F0C3CADDEBC79A90025F1051245F33979D111C` (mudou depois em `og-image.md` só na lista de cache; `htmlLimitedBots` inalterado) |
 
 ## O que foi feito
 
