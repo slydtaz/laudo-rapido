@@ -1,5 +1,5 @@
 import { acessoOuErro } from '@/lib/auth/acesso'
-import { configuracaoSchema } from '@/lib/configuracao/modelo'
+import { configuracaoSchema } from '@/lib/configuracao/validacao'
 import { lerConfiguracao, salvarConfiguracao } from '@/lib/configuracao/servico'
 import { exigirGestor, SemPermissaoOrganizacao } from '@/lib/organizacao/service'
 

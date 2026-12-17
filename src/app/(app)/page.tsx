@@ -9,7 +9,6 @@ import Skeleton from '@/components/Skeleton'
 import { usePreferencias } from '@/components/ProvedorPreferencias'
 import type { Idioma } from '@/lib/config/preferencias'
 import { useT } from '@/lib/i18n/useT'
-import { entregasSalvas, pendenciasRestantes } from '@/lib/offline/queue'
 
 type EstadoResumo = 'carregando' | 'pronto' | 'erro'
 type ResumoLocal = { pendentes: number; entregues: number }
@@ -79,9 +78,11 @@ export default function HomePage() {
           })
           .catch(() => '')
 
+        // Dexie/fila offline só depois da sessão: tira ~30 kB (gzip) do JS inicial.
+        const filaPromise = import('@/lib/offline/queue')
         const [pendentes, entregas, nome] = await Promise.all([
-          pendenciasRestantes(sessao.empresaId),
-          entregasSalvas(sessao.empresaId),
+          filaPromise.then(({ pendenciasRestantes }) => pendenciasRestantes(sessao.empresaId!)),
+          filaPromise.then(({ entregasSalvas }) => entregasSalvas(sessao.empresaId!)),
           perfilPromise,
         ])
 

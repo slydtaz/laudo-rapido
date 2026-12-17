@@ -16,12 +16,7 @@ import {
 import { usePlano } from '@/lib/saas/usePlano'
 import { reduzirFoto } from '@/lib/offline/fotos'
 import { excedeLimite, TAMANHO_MAXIMO_MIDIA } from '@/lib/offline/imagem'
-import {
-  enfileirarVisita,
-  entregasSalvas,
-  pendenciasRestantes,
-  sincronizarFila,
-} from '@/lib/offline/queue'
+import type * as FilaOffline from '@/lib/offline/queue'
 import { proximoRascunho, rascunhoVazio, type RascunhoVisita } from '@/lib/offline/rascunho'
 import { executarOtimista } from '@/lib/ui/acao-otimista'
 
@@ -32,8 +27,8 @@ type Modelo = {
   origem: 'salvo' | 'pronto'
 }
 type FotoSelecionada = RascunhoVisita['fotos'][number]
-type Entrega = Awaited<ReturnType<typeof entregasSalvas>>[number]
-type ResultadoSync = Awaited<ReturnType<typeof sincronizarFila>>
+type Entrega = Awaited<ReturnType<typeof FilaOffline.entregasSalvas>>[number]
+type ResultadoSync = Awaited<ReturnType<typeof FilaOffline.sincronizarFila>>
 
 const LIMITE_MB = Math.round(TAMANHO_MAXIMO_MIDIA / 1024 / 1024)
 
@@ -61,6 +56,7 @@ export default function NovaVisitaPage() {
   const modelosPersonalizados = dadosPlano?.plano.recursos.modelosPersonalizados !== false
 
   const atualizarEstado = useCallback(async (tenant: string) => {
+    const { pendenciasRestantes, entregasSalvas } = await import('@/lib/offline/queue')
     setPendentes(await pendenciasRestantes(tenant))
     setEntregas(await entregasSalvas(tenant))
   }, [])
@@ -124,6 +120,7 @@ export default function NovaVisitaPage() {
     await executarOtimista({
       aplicar: () => pendentes,
       executar: async () => {
+        const { sincronizarFila } = await import('@/lib/offline/queue')
         const obtido = await sincronizarFila(empresaId)
         setResultado(obtido)
         await atualizarEstado(empresaId)
@@ -283,6 +280,7 @@ export default function NovaVisitaPage() {
         avisar(t('visitaSalva'))
       },
       executar: async () => {
+        const { enfileirarVisita } = await import('@/lib/offline/queue')
         await enfileirarVisita(
           {
             clientId: id,
