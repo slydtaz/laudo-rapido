@@ -19,14 +19,20 @@
 
 ## Achados a investigar (suspeitos, ainda não corrigidos)
 
-1. **Contraste no painel de privacidade da home**: `.lp-main h3` (especificidade 0,1,1) vence `.lp-privacy-title` (0,1,0); título computado `rgb(27, 21, 38)` sobre painel roxo (~1,55:1). Confirmado por `getComputedStyle` no dev local e presente também no CSS de produção (commit `4858371`).
+1. ~~**Contraste no painel de privacidade da home**~~ **Corrigido** em `docs/verificacoes/home-publica.md`:
+   `.lp-main .lp-privacy-title { color: var(--on-deep) }` (≈9,9:1 claro / 13,7:1 escuro).
 2. ~~**Aviso de Permissions-Policy**~~ **Corrigido** em `docs/verificacoes/console-e-csp.md`:
    `interest-cohort` não é mais reconhecida pelo Chromium e foi removida de `next.config.ts`.
 3. ~~**Dev local**~~ **Corrigido** em `docs/verificacoes/console-e-csp.md`: erros de CSP `style-src`
    do Next DevTools (liberado só em `NODE_ENV=development`) e aviso de hidratação do `nonce`
    (`suppressHydrationWarning` nos dois `<script>` inline). Produção segue com CSP estrita.
 4. **Animações infinitas na home**: 7 elementos com `animation-iteration-count: infinite` (aurora a/b, badge, mock, barra da fila, 2 etiquetas flutuantes) — candidato a remoção junto com o remake (WCAG 2.2.2 e custo de pintura).
-5. **Home secundária abaixo do hero em produção**: era ocultada por `animation-timeline: view()` (`lp-rv`) até rolar; screenshot full-page de produção sai em branco. Já removida nas alterações locais em andamento.
+5. ~~**Home secundária abaixo do hero em produção**~~ **Corrigido** em `docs/verificacoes/home-publica.md`:
+   conteúdo era ocultado por `animation-timeline: view()` (`lp-rv`) até rolar; removido no remake.
+6. ~~**Metadados fora do `<head>`**~~ **Mitigado para bots** em `docs/verificacoes/seo-metadados.md`:
+   `htmlLimitedBots` estreito coloca `title`/`description`/`canonical` no `<head>` de Googlebot,
+   HeadlessChrome, Bingbot, WhatsApp, Twitterbot e Facebook; Chrome comum segue com streaming
+   (causa-raiz: layout dinâmico por nonce).
 
 ## Observações
 

@@ -32,6 +32,8 @@ Se qualquer hash acima mudar, revalidar os itens abaixo antes de confiar nesta n
 
 ## Fora do escopo desta nota (próximas ideias)
 
-- Metadados (`description`, `canonical`, `title`) saindo no `<body>` em páginas dinâmicas (streaming metadata do Next) — vale para home e demais páginas.
-- Avisos de console em dev (`interest-cohort`, hidratação do `nonce`, `<style>` do Next DevTools).
+- Metadados (`description`, `canonical`, `title`) no `<body>` em páginas dinâmicas para Chrome comum
+  (streaming metadata do Next) — bots/scrapers já recebem no `<head>` (ver `seo-metadados.md`).
+- Avisos de console em dev (`interest-cohort`, hidratação do `nonce`, `<style>` do Next DevTools) —
+  **corrigidos** em `console-e-csp.md`.
 - TBT/main-thread do Lighthouse local (investigar canvas global/JS compartilhado).

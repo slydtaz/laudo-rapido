@@ -3,6 +3,12 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   // Não anuncia o framework no cabeçalho X-Powered-By.
   poweredByHeader: false,
+  // Páginas dinâmicas (nonce por requisição) recebem metadados em streaming no
+  // <body>; estes user agents esperam o metadata resolver e o recebem no <head>.
+  // Base: HTML_LIMITED_BOT_UA_RE do Next 15.5 + Googlebot puro + HeadlessChrome
+  // (UA do Lighthouse). Revisar a lista em upgrades do Next.
+  htmlLimitedBots:
+    /Googlebot|HeadlessChrome|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   // A rota de migração lê os arquivos SQL versionados em runtime.
   outputFileTracingIncludes: {
     '/api/cron/migracoes': ['./migrations/**/*.sql'],
