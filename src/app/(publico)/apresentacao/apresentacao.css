@@ -184,6 +184,18 @@ html:has(.lp-page) {
   isolation: isolate;
   overflow: hidden;
   padding-block: clamp(2.25rem, 5vw, 4.5rem) clamp(2.5rem, 5vw, 4.25rem);
+  background: var(--bg);
+}
+
+/* Gradientes do topo numa camada própria que se dissolve antes da borda
+   inferior: sem isso o brilho é cortado reto pelo overflow do hero e deixa
+   uma emenda visível contra o fundo da página (desktop e celular). */
+.lp-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
   background:
     radial-gradient(
       42rem 26rem at 88% -12%,
@@ -195,6 +207,8 @@ html:has(.lp-page) {
       color-mix(in srgb, var(--accent-soft) 72%, transparent),
       transparent 74%
     );
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
 }
 
 .lp-aurora {
@@ -204,6 +218,8 @@ html:has(.lp-page) {
   height: 78%;
   overflow: hidden;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
 }
 
 .lp-aurora-blob {
