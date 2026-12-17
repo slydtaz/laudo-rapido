@@ -1,0 +1,37 @@
+# Homepage pública — remake "dossiê de campo"
+
+**Data:** 2026-12-17  
+**Status:** verificado localmente (aguardando revisão do dono; sem deploy)
+
+## Arquivos e hashes (SHA-256)
+
+| Arquivo | Hash |
+|---|---|
+| `src/components/HomeApresentativa.tsx` | `98D41257425DF78F39C8F62DC03E3AF50E352FC39618BF0DEFE07AC8CC5CCEA4` |
+| `src/app/(publico)/apresentacao/apresentacao.css` | `05BBFDBF9346FB0574813FC1A27D0A71C611742303F97787CB46CD18D3CEF715` |
+| `src/app/(publico)/apresentacao/page.tsx` | `1022BF93CC1CE7929DAA9A5D541DEAF3387466542D03DBF7EA2B9A3B0B414680` |
+| `tests/home-apresentativa.test.tsx` | `C99B4E3F1C8C587D7454F292AB7D6B4DC03F9A3B28E220F5E9B0207F8BDE0FB1` |
+| `tests/home-mobile.test.ts` | `4E6669CA2DF44178F6BBE1B79D143BA6E7448CDE18A8BD9D97905B743A8BB886` |
+| `tests/ui-mobile-tablet.test.tsx` | `3DD92EC3B194DAEFE4FE3C19223A313BD0DABA39C8EBEA431D07233FCC69ABC1` |
+| `tests/icones-site.test.ts` | `4D34F117552ED64AB03CEA339727BC47E289CA44076D858EEDD1120A3B1D8F79` |
+
+Se qualquer hash acima mudar, revalidar os itens abaixo antes de confiar nesta nota.
+
+## O que foi verificado
+
+- **Testes direcionados** (`npx vitest run tests/home-apresentativa.test.tsx tests/home-mobile.test.ts tests/ui-mobile-tablet.test.tsx tests/icones-site.test.ts`): 4 arquivos / 26 testes passando, sem alterar testes existentes.
+- **Build** (`npm run build`, 2026-12-17): concluído sem erros; rota `/apresentacao` como dinâmica (usa `headers()` para nonce), first load JS compartilhado 103 kB.
+- **Servidor de produção local** (`next start -p 3017`): `/apresentacao` HTTP 200, sem erros de console no navegador (Playwright, build de produção).
+- **Lighthouse (build de produção local, categoria mobile)**: acessibilidade **1,00**, boas práticas **1,00**, SEO **0,91** (falha `meta-description` por metadado streamado no `<body>` — problema global do Next em páginas dinâmicas, fora do escopo da home; registrado em `00-comandos-base.md`), performance **0,71** em máquina sob carga (LCP 1,5 s, CLS 0, TBT 2,39 s — investigar depois).
+- **Responsividade** (Playwright, 320/360/390/430/768/820/1024/1440 × claro/escuro): `scrollWidth - clientWidth = 0`, nenhum elemento visível fora da viewport, cabeçalho sem sobreposição, navegação em 1 linha em todas as larguras, alvos de 44 px na nav/CTA/marca; altura da página: 5360 px (1440), 8759 px (390, −537 px ante o parcial), 9354 px (320).
+- **Contraste** (pior caso calculado): claro — fg/bg 16,3; muted/bg 6,25; brand-strong/bg 6,53; on-deep/brand-mid 9,89; deep-muted/brand-mid 6,59; status "Disponível agora" 5,00. Escuro — fg/bg 17,9; muted/bg 9,36; brand-strong/bg 10,71; on-deep/brand-mid 13,74; deep-muted/brand-mid 7,20; status 7,14. O bug antigo do título de privacidade (`#1B1526` sobre `#4C1D95`, ≈1,6:1) foi corrigido (`.lp-main .lp-privacy-title { color: var(--on-deep) }`).
+- **Movimento**: 0 elementos com `animation-iteration-count: infinite`; com `data-motion='reduzido'`, 0 animações ativas, assinatura em `stroke-dashoffset: 0` e barra da fila em `scaleX(1)`; `@media (prefers-reduced-motion: reduce)` cobre o caso sem JS.
+- **FAQ**: abre ao clique (`details.open = true`, resposta visível) e o foco por teclado mostra outline `solid 2px` no `summary`.
+- **Revisão independente**: eixos Standards e Spec sem bloqueadores. Corrigidos nos dois eixos: cores fixas `rgb()/rgba()` → tokens; alvos de 44 px no cabeçalho; `translate:none`/hover também em `[data-motion='reduzido']`; `line-height` no breakpoint ≤359; contraste da numeração de canto; texto da spec alinhado ao implementado.
+- **Screenshots** (fora do repositório, pasta de trabalho do agente): `home-remake/final-prod-1440-top.png`, `home-remake/novo-1440-full.png`, `home-remake/novo-1440-dark-full.png`, `home-remake/novo-390-full.png`.
+
+## Fora do escopo desta nota (próximas ideias)
+
+- Metadados (`description`, `canonical`, `title`) saindo no `<body>` em páginas dinâmicas (streaming metadata do Next) — vale para home e demais páginas.
+- Avisos de console em dev (`interest-cohort`, hidratação do `nonce`, `<style>` do Next DevTools).
+- TBT/main-thread do Lighthouse local (investigar canvas global/JS compartilhado).

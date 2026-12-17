@@ -194,10 +194,11 @@ const FAQ: Array<{ pergunta: string; resposta: string }> = [
 /**
  * Homepage pública do LaudoRápido.
  *
- * É uma vitrine estática de produto: não busca dados, não pede sessão e não
- * promete cobrança. O cadastro é gratuito e também há entrada por login e
- * por código de convite de organização. Todo o movimento acontece em CSS, sem
- * JavaScript no cliente.
+ * É uma vitrine estática de produto, desenhada como um dossiê de campo:
+ * seções numeradas, ficha do laudo no topo e rótulos técnicos. Não busca
+ * dados, não pede sessão e não promete cobrança. O cadastro é gratuito e
+ * também há entrada por login e por código de convite de organização. Todo o
+ * movimento é feito em CSS, sem componentes de cliente nesta página.
  */
 export default function HomeApresentativa({
   billingAtivo = false,
@@ -250,7 +251,6 @@ export default function HomeApresentativa({
           <div className="lp-aurora" aria-hidden="true">
             <span className="lp-aurora-blob is-a" />
             <span className="lp-aurora-blob is-b" />
-            <span className="lp-aurora-blob is-c" />
           </div>
           <div className="lp-grid-lines" aria-hidden="true" />
 
@@ -267,14 +267,14 @@ export default function HomeApresentativa({
               </h1>
 
               <p className="lp-hero-text">
-                O LaudoRápido registra cliente, tipo de visita e observações, anexa as
-                fotos, colhe a assinatura do cliente na tela e transforma tudo em PDF.
-                Funciona sem conexão e sincroniza depois — com histórico, pastas e
-                compartilhamento por permissão.
+                Registre cliente, tipo de visita e observações, anexe as fotos e
+                colha a assinatura do cliente na tela. O LaudoRápido transforma
+                tudo em PDF e sincroniza quando a conexão voltar — com histórico,
+                pastas e compartilhamento por permissão.
               </p>
 
               <div className="lp-hero-actions">
-                <Link href="/registro" className="btn btn-primary lp-btn-lg lp-btn-glow">
+                <Link href="/registro" className="btn btn-primary lp-btn-lg">
                   Criar conta grátis
                   <Icon name="arrow-right" size={17} />
                 </Link>
@@ -298,8 +298,8 @@ export default function HomeApresentativa({
               <p className="lp-hero-note">
                 <Icon name="info" size={15} />
                 <span>
-                  O cadastro é gratuito e leva menos de um minuto. Recebeu um código
-                  de convite?{' '}
+                  O cadastro é gratuito e leva menos de um minuto. Recebeu um
+                  código de convite?{' '}
                   <Link href="/convite/codigo" className="lp-inline-link">
                     Usar código de convite
                   </Link>
@@ -308,15 +308,17 @@ export default function HomeApresentativa({
               </p>
             </div>
 
-            {/* Mockup decorativo do laudo: nenhuma informação real é exposta aqui. */}
+            {/* Ficha decorativa do laudo: nenhuma informação real é exposta aqui. */}
             <div className="lp-hero-visual" aria-hidden="true">
               <div className="lp-mock">
+                <span className="lp-mock-clip" />
+
                 <div className="lp-mock-window">
                   <div className="lp-mock-bar">
                     <span />
                     <span />
                     <span />
-                    <small>Visita técnica</small>
+                    <small>LaudoRápido · Visita técnica</small>
                   </div>
                   <div className="lp-mock-body">
                     <div className="lp-mock-head">
@@ -327,6 +329,17 @@ export default function HomeApresentativa({
                       <span className="lp-mock-status">
                         <Icon name="check-circle" size={13} />
                         Sincronizado
+                      </span>
+                    </div>
+
+                    <div className="lp-mock-meta">
+                      <span>
+                        <small>Cliente</small>
+                        <strong>Unidade Centro</strong>
+                      </span>
+                      <span>
+                        <small>Registro</small>
+                        <strong>Hoje · 14:32</strong>
                       </span>
                     </div>
 
@@ -364,7 +377,10 @@ export default function HomeApresentativa({
                     </div>
 
                     <div className="lp-mock-queue">
-                      <span className="lp-mock-label">Fila de sincronização</span>
+                      <div className="lp-mock-queue-head">
+                        <span className="lp-mock-label">Fila de sincronização</span>
+                        <small>Enviado</small>
+                      </div>
                       <span className="lp-mock-bar-track">
                         <span />
                       </span>
@@ -398,8 +414,11 @@ export default function HomeApresentativa({
 
         <section className="lp-section" id="recursos" aria-labelledby="lp-recursos-title">
           <div className="lp-shell">
-            <header className="lp-section-head lp-rv">
-              <p className="lp-eyebrow">Recursos</p>
+            <header className="lp-section-head">
+              <p className="lp-eyebrow">
+                <span className="lp-eyebrow-num" aria-hidden="true">01</span>
+                Recursos
+              </p>
               <h2 id="lp-recursos-title" className="lp-section-title">
                 Tudo o que o técnico precisa para fechar a visita
               </h2>
@@ -410,11 +429,14 @@ export default function HomeApresentativa({
             </header>
 
             <div className="lp-grid">
-              {RECURSOS.map((item) => (
+              {RECURSOS.map((item, indice) => (
                 <article
-                  className={item.destaque ? 'lp-card is-destaque lp-rv' : 'lp-card lp-rv'}
+                  className={item.destaque ? 'lp-card is-destaque' : 'lp-card'}
                   key={item.titulo}
                 >
+                  <span className="lp-card-num" aria-hidden="true">
+                    {String(indice + 1).padStart(2, '0')}
+                  </span>
                   <span className="lp-card-icon">
                     <Icon name={item.icone} size={20} />
                   </span>
@@ -457,9 +479,12 @@ export default function HomeApresentativa({
           id="como-funciona"
           aria-labelledby="lp-passos-title"
         >
-          <div className="lp-shell">
-            <header className="lp-section-head lp-rv">
-              <p className="lp-eyebrow">Como funciona</p>
+          <div className="lp-shell lp-steps-layout">
+            <header className="lp-section-head lp-steps-head">
+              <p className="lp-eyebrow">
+                <span className="lp-eyebrow-num" aria-hidden="true">02</span>
+                Como funciona
+              </p>
               <h2 id="lp-passos-title" className="lp-section-title">
                 Da visita à entrega em quatro passos
               </h2>
@@ -471,7 +496,7 @@ export default function HomeApresentativa({
 
             <ol className="lp-steps" role="list">
               {PASSOS.map((passo, indice) => (
-                <li className="lp-step lp-rv" key={passo.titulo}>
+                <li className="lp-step" key={passo.titulo}>
                   <div className="lp-step-top">
                     <span className="lp-step-index" aria-hidden="true">
                       {indice + 1}
@@ -480,8 +505,10 @@ export default function HomeApresentativa({
                       <Icon name={passo.icone} size={19} />
                     </span>
                   </div>
-                  <h3 className="lp-step-title">{passo.titulo}</h3>
-                  <p className="lp-step-text">{passo.texto}</p>
+                  <div className="lp-step-body">
+                    <h3 className="lp-step-title">{passo.titulo}</h3>
+                    <p className="lp-step-text">{passo.texto}</p>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -490,8 +517,11 @@ export default function HomeApresentativa({
 
         <section className="lp-section" id="planos" aria-labelledby="lp-planos-title">
           <div className="lp-shell">
-            <header className="lp-section-head lp-rv">
-              <p className="lp-eyebrow">Planos</p>
+            <header className="lp-section-head">
+              <p className="lp-eyebrow">
+                <span className="lp-eyebrow-num" aria-hidden="true">03</span>
+                Planos
+              </p>
               <h2 id="lp-planos-title" className="lp-section-title">
                 Escolha o plano que combina com o seu serviço
               </h2>
@@ -502,7 +532,7 @@ export default function HomeApresentativa({
               </p>
             </header>
 
-            <p className="lp-note lp-rv" role="note">
+            <p className="lp-note" role="note">
               <span aria-hidden="true">
                 <Icon name="info" size={17} />
               </span>
@@ -517,7 +547,7 @@ export default function HomeApresentativa({
               {planos.map((plano) => (
                 <article
                   className={
-                    plano.destaque ? 'lp-plan is-featured lp-rv' : 'lp-plan lp-rv'
+                    plano.destaque ? 'lp-plan is-featured' : 'lp-plan'
                   }
                   key={plano.nome}
                 >
@@ -579,8 +609,11 @@ export default function HomeApresentativa({
           aria-labelledby="lp-privacidade-title"
         >
           <div className="lp-shell">
-            <header className="lp-section-head lp-rv">
-              <p className="lp-eyebrow">Privacidade e LGPD</p>
+            <header className="lp-section-head">
+              <p className="lp-eyebrow">
+                <span className="lp-eyebrow-num" aria-hidden="true">04</span>
+                Privacidade e LGPD
+              </p>
               <h2 id="lp-privacidade-title" className="lp-section-title">
                 Seus dados de visita são tratados com cuidado
               </h2>
@@ -590,7 +623,7 @@ export default function HomeApresentativa({
               </p>
             </header>
 
-            <div className="lp-privacy-panel lp-rv">
+            <div className="lp-privacy-panel">
               <div className="lp-privacy-grid">
                 {PRIVACIDADE.map((item) => (
                   <article className="lp-privacy-item" key={item.titulo}>
@@ -627,8 +660,11 @@ export default function HomeApresentativa({
 
         <section className="lp-section" id="duvidas" aria-labelledby="lp-duvidas-title">
           <div className="lp-shell lp-faq-grid">
-            <header className="lp-section-head lp-faq-head lp-rv">
-              <p className="lp-eyebrow">Dúvidas</p>
+            <header className="lp-section-head lp-faq-head">
+              <p className="lp-eyebrow">
+                <span className="lp-eyebrow-num" aria-hidden="true">05</span>
+                Dúvidas
+              </p>
               <h2 id="lp-duvidas-title" className="lp-section-title">
                 Perguntas frequentes
               </h2>
@@ -638,12 +674,12 @@ export default function HomeApresentativa({
               </p>
             </header>
 
-            <div className="lp-faq lp-rv">
+            <div className="lp-faq">
               {faq.map((item) => (
                 <details className="lp-faq-item" key={item.pergunta}>
                   <summary>
-                    <span>{item.pergunta}</span>
                     <Icon name="plus" size={16} className="lp-faq-marker" />
+                    <span>{item.pergunta}</span>
                   </summary>
                   <p>{item.resposta}</p>
                 </details>
@@ -654,7 +690,7 @@ export default function HomeApresentativa({
 
         <section className="lp-cta-section" aria-labelledby="lp-cta-title">
           <div className="lp-shell">
-            <div className="lp-cta lp-rv">
+            <div className="lp-cta">
               <span className="lp-cta-grid" aria-hidden="true" />
               <div className="lp-cta-copy">
                 <p className="lp-cta-kicker">LaudoRápido</p>
@@ -671,7 +707,7 @@ export default function HomeApresentativa({
                 </p>
               </div>
               <div className="lp-cta-actions">
-                <Link href="/registro" className="btn btn-primary lp-btn-lg lp-btn-glow">
+                <Link href="/registro" className="btn btn-primary lp-btn-lg">
                   Criar conta grátis
                   <Icon name="arrow-right" size={17} />
                 </Link>

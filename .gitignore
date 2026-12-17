@@ -21,3 +21,6 @@ drizzle/
 # Pedidos e saídas geradas por agentes
 .opencode-requests/
 graphify-out/
+
+# Conselho de agentes (rascunhos locais de decisoes)
+.agent-council/
