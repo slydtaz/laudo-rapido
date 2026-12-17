@@ -72,6 +72,22 @@ describe('store do admin em Postgres', () => {
     expect(await admin.ipBloqueadoAdmin('203.0.113.20')).toBe(false)
   })
 
+  it('bloqueia pelo hash da auditoria sem precisar do IP completo', async () => {
+    const ip = '203.0.113.77'
+    const ipHash = hashIpAdmin(ip)
+    const bloqueio = await admin.bloquearIpHashAdmin({
+      ipHash,
+      ipMascara: '203.0.113.x',
+      motivo: 'Bloqueio pela auditoria',
+      horas: 24,
+      criadoPor: 'admin',
+    })
+    expect(bloqueio.ipHash).toBe(ipHash)
+    expect(await admin.ipBloqueadoAdmin(ip)).toBe(true)
+    await admin.desbloquearIpAdmin(ipHash)
+    expect(await admin.ipBloqueadoAdmin(ip)).toBe(false)
+  })
+
   it('revoga sessão admin até expirar e renova o registro', async () => {
     const futuro = new Date(Date.now() + 60_000).toISOString()
     const passado = new Date(Date.now() - 60_000).toISOString()

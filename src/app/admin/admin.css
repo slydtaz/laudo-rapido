@@ -841,3 +841,31 @@ body:has(.admin-root) > footer {
   background: var(--success-soft);
   color: var(--success);
 }
+
+/* Auditoria: bloqueio direto pelo hash, sem precisar do IP completo. */
+.admin-ip-hash {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.admin-auditoria-bloquear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.admin-auditoria-bloquear select {
+  min-height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 10px;
+}
+.admin-auditoria-bloquear .admin-btn {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 10px;
+}

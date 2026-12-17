@@ -129,14 +129,14 @@ export async function ipBloqueadoAdmin(ip: string): Promise<boolean> {
   }
 }
 
-export async function bloquearIpAdmin(entrada: {
-  ip: string
+export async function bloquearIpHashAdmin(entrada: {
+  ipHash: string
+  ipMascara: string
   motivo: string
   horas: number | null
   criadoPor: string
 }): Promise<BloqueioAdmin> {
   return serial(async () => {
-    const ipHash = hashIpAdmin(entrada.ip)
     const agora = new Date()
     const expiraEm =
       entrada.horas === null
@@ -144,16 +144,31 @@ export async function bloquearIpAdmin(entrada: {
         : new Date(agora.getTime() + entrada.horas * 60 * 60 * 1000).toISOString()
     const bloqueios = await lerJson<BloqueioAdmin[]>('bloqueios.json', [])
     const novo: BloqueioAdmin = {
-      ipHash,
-      ipMascara: mascararIp(entrada.ip),
+      ipHash: entrada.ipHash,
+      ipMascara: entrada.ipMascara.slice(0, 80),
       motivo: entrada.motivo.slice(0, 300),
       criadoEm: agora.toISOString(),
       expiraEm,
-      criadoPor: entrada.criadoPor,
+      criadoPor: entrada.criadoPor.slice(0, 120),
     }
-    const semDuplicado = bloqueios.filter((b) => b.ipHash !== ipHash)
+    const semDuplicado = bloqueios.filter((b) => b.ipHash !== entrada.ipHash)
     await gravarJson('bloqueios.json', [novo, ...semDuplicado].slice(0, 500))
     return novo
+  })
+}
+
+export async function bloquearIpAdmin(entrada: {
+  ip: string
+  motivo: string
+  horas: number | null
+  criadoPor: string
+}): Promise<BloqueioAdmin> {
+  return bloquearIpHashAdmin({
+    ipHash: hashIpAdmin(entrada.ip),
+    ipMascara: mascararIp(entrada.ip),
+    motivo: entrada.motivo,
+    horas: entrada.horas,
+    criadoPor: entrada.criadoPor,
   })
 }
 

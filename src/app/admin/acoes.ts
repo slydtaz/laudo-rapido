@@ -8,6 +8,7 @@ import { mascararIp } from '@/lib/admin/ip'
 import { apagarSessaoAdmin } from '@/lib/admin/sessao'
 import {
   bloquearIpAdmin,
+  bloquearIpHashAdmin,
   desbloquearIpAdmin,
   registrarEventoAdmin,
 } from '@/lib/admin/store'
@@ -53,6 +54,41 @@ export async function bloquearIp(formData: FormData) {
   })
   revalidatePath('/admin')
   redirect('/admin?aba=ips&ok=bloqueado')
+}
+
+export async function bloquearIpAuditoria(formData: FormData) {
+  const { sessao, ip, ipHash: ipHashAtual } = await exigirAdmin()
+  const ipHash = String(formData.get('ipHash') || '').trim().toLowerCase()
+  const ipMascara = String(formData.get('ipMascara') || '').trim().slice(0, 80)
+  const motivoBruto = String(formData.get('motivo') || '').trim().slice(0, 300)
+  const motivo = motivoBruto || 'Bloqueio manual pela auditoria'
+  const horasBrutas = Number(formData.get('horas') ?? 24)
+  const permanente = horasBrutas === 0
+  const horas = permanente
+    ? null
+    : Number.isFinite(horasBrutas)
+      ? Math.max(1, Math.min(720, Math.round(horasBrutas)))
+      : 24
+
+  if (!/^[0-9a-f]{64}$/.test(ipHash) || !ipMascara || ipHash === ipHashAtual) {
+    redirect('/admin?aba=auditoria&erro=ip')
+  }
+
+  await bloquearIpHashAdmin({
+    ipHash,
+    ipMascara,
+    motivo,
+    horas,
+    criadoPor: sessao.googleEmail || sessao.githubLogin || 'admin',
+  })
+  await registrarEventoAdmin({
+    tipo: 'ip-bloqueado',
+    severidade: 'alto',
+    ip,
+    detalhe: `bloqueio de ${ipMascara} ${permanente ? 'permanente' : `por ${horas}h`}: ${motivo}`,
+  })
+  revalidatePath('/admin')
+  redirect('/admin?aba=auditoria&ok=bloqueado')
 }
 
 export async function desbloquearIp(formData: FormData) {

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react'
 
+import { bloquearIpAuditoria } from '@/app/admin/acoes'
+
 export type EventoAuditoria = {
   id: string
   quando: string
@@ -43,13 +45,16 @@ export default function AuditoriaPanel({
   categorias,
   tipos,
   iniciais,
+  bloqueados = [],
 }: {
   eventos: EventoAuditoria[]
   categorias: Array<{ id: string; rotulo: string }>
   tipos: string[]
   iniciais: FiltrosAuditoria
+  bloqueados?: string[]
 }) {
   const [filtros, setFiltros] = useState<FiltrosAuditoria>(iniciais)
+  const hashesBloqueados = useMemo(() => new Set(bloqueados), [bloqueados])
   const rotuloCategoria = useMemo(
     () => new Map(categorias.map((categoria) => [categoria.id, categoria.rotulo])),
     [categorias],
@@ -174,6 +179,7 @@ export default function AuditoriaPanel({
                 <th>Severidade</th>
                 <th>IP</th>
                 <th>Detalhe</th>
+                <th>Ação</th>
               </tr>
             </thead>
             <tbody>
@@ -186,8 +192,38 @@ export default function AuditoriaPanel({
                     <span className={`admin-sev admin-sev-${evento.severidade}`} />
                     {evento.severidade}
                   </td>
-                  <td><code>{evento.ipMascara}</code></td>
+                  <td>
+                    <code>{evento.ipMascara}</code>
+                    <small className="admin-ip-hash" title={evento.ipHash}>
+                      {evento.ipHash.slice(0, 12)}…
+                    </small>
+                  </td>
                   <td>{evento.detalhe}</td>
+                  <td>
+                    {hashesBloqueados.has(evento.ipHash) ? (
+                      <span className="admin-relato-pill is-novo">Bloqueado</span>
+                    ) : (
+                      <form action={bloquearIpAuditoria} className="admin-auditoria-bloquear">
+                        <input type="hidden" name="ipHash" value={evento.ipHash} />
+                        <input type="hidden" name="ipMascara" value={evento.ipMascara} />
+                        <input
+                          type="hidden"
+                          name="motivo"
+                          value={`Bloqueio pela auditoria: ${evento.tipo}`}
+                        />
+                        <select name="horas" defaultValue="24" aria-label="Duração do bloqueio">
+                          <option value="1">1h</option>
+                          <option value="24">24h</option>
+                          <option value="168">7 dias</option>
+                          <option value="720">30 dias</option>
+                          <option value="0">Permanente</option>
+                        </select>
+                        <button type="submit" className="admin-btn admin-btn-perigo">
+                          Bloquear
+                        </button>
+                      </form>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

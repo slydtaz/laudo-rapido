@@ -80,6 +80,12 @@ export default function BloqueiosPanel({
       </div>
       <section className="admin-card">
         <header><h2>Bloquear IP</h2></header>
+        <p className="admin-nota">
+          O IP completo não é exibido nem armazenado no painel por privacidade. Para bloquear um
+          IP visto na auditoria, use o botão <strong>Bloquear</strong> na linha do evento — o
+          bloqueio usa o hash. Use o campo abaixo apenas se tiver o IP completo obtido em outro
+          log.
+        </p>
         <form action={bloquearIp} className="admin-form">
           <label>IP<input name="ip" placeholder="203.0.113.10" required /></label>
           <label>Motivo<input name="motivo" placeholder="Tentativas de login" required maxLength={300} /></label>

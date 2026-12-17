@@ -44,6 +44,18 @@ export async function bloquearIpAdmin(entrada: {
   return (usandoArquivoLocal() ? arquivo.bloquearIpAdmin : banco.bloquearIpAdmin)(entrada)
 }
 
+export async function bloquearIpHashAdmin(entrada: {
+  ipHash: string
+  ipMascara: string
+  motivo: string
+  horas: number | null
+  criadoPor: string
+}): Promise<BloqueioAdmin> {
+  return (usandoArquivoLocal() ? arquivo.bloquearIpHashAdmin : banco.bloquearIpHashAdmin)(
+    entrada,
+  )
+}
+
 export async function desbloquearIpAdmin(ipHash: string): Promise<void> {
   return (usandoArquivoLocal() ? arquivo.desbloquearIpAdmin : banco.desbloquearIpAdmin)(ipHash)
 }

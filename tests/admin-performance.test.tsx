@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/app/admin/acoes', () => ({
   bloquearIp: vi.fn(),
+  bloquearIpAuditoria: vi.fn(),
   desbloquearIp: vi.fn(),
   atualizarRelato: vi.fn(),
 }))

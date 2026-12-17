@@ -141,25 +141,25 @@ export async function ipBloqueadoAdmin(ip: string): Promise<boolean> {
   }
 }
 
-export async function bloquearIpAdmin(entrada: {
-  ip: string
+export async function bloquearIpHashAdmin(entrada: {
+  ipHash: string
+  ipMascara: string
   motivo: string
   horas: number | null
   criadoPor: string
 }): Promise<BloqueioAdmin> {
-  const ipHash = hashIpAdmin(entrada.ip)
   const agora = new Date()
   const expiraEm =
     entrada.horas === null
       ? null
       : new Date(agora.getTime() + entrada.horas * 60 * 60 * 1000)
   const valores = {
-    ipHash,
-    ipMascara: mascararIp(entrada.ip),
+    ipHash: entrada.ipHash,
+    ipMascara: entrada.ipMascara.slice(0, 80),
     motivo: entrada.motivo.slice(0, 300),
     criadoEm: agora,
     expiraEm,
-    criadoPor: entrada.criadoPor,
+    criadoPor: entrada.criadoPor.slice(0, 120),
   }
   const [linha] = await db
     .insert(adminBloqueios)
@@ -176,6 +176,21 @@ export async function bloquearIpAdmin(entrada: {
     })
     .returning()
   return bloqueioDaLinha(linha)
+}
+
+export async function bloquearIpAdmin(entrada: {
+  ip: string
+  motivo: string
+  horas: number | null
+  criadoPor: string
+}): Promise<BloqueioAdmin> {
+  return bloquearIpHashAdmin({
+    ipHash: hashIpAdmin(entrada.ip),
+    ipMascara: mascararIp(entrada.ip),
+    motivo: entrada.motivo,
+    horas: entrada.horas,
+    criadoPor: entrada.criadoPor,
+  })
 }
 
 export async function desbloquearIpAdmin(ipHash: string): Promise<void> {

@@ -728,6 +728,7 @@ export default async function AdminPage({
         eventos={eventosPainel}
         categorias={categoriasPainel}
         tipos={tiposEvento}
+        bloqueados={bloqueios.map((bloqueio) => bloqueio.ipHash)}
         iniciais={{
           q: busca,
           tipo: filtroTipo,
