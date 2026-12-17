@@ -684,6 +684,7 @@ export default function NavegacaoApp({ children }: { children: ReactNode }) {
             aria-modal="true"
             aria-label={t('navMais')}
           >
+            <span className="app-sheet-grabber" aria-hidden="true" />
             <header className="app-sheet-cabecalho">
               <div>
                 <strong>{t('navMais')}</strong>

@@ -2002,3 +2002,14 @@ html:has(.lp-page) {
 [data-motion='reduzido'] .lp-faq-item::details-content {
   transition: none !important;
 }
+
+/* Respiro vertical um pouco mais curto para a leitura no celular. */
+@media (max-width: 479px) {
+  .lp-section {
+    padding-block: 2.6rem;
+  }
+
+  .lp-cta-section {
+    padding-block: 2.4rem 2.8rem;
+  }
+}

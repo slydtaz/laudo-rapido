@@ -869,3 +869,45 @@ body:has(.admin-root) > footer {
   padding: 0 9px;
   font-size: 10px;
 }
+
+/* Toque e legibilidade do admin em celular/tablet. */
+@media (max-width: 760px) {
+  .admin-root input,
+  .admin-root select,
+  .admin-root textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .admin-btn {
+    min-height: 44px;
+  }
+
+  .admin-filtro-limpar {
+    min-height: 44px;
+  }
+
+  .admin-rail-nav button,
+  .admin-rail-link,
+  .admin-rail-sair {
+    min-height: 44px;
+  }
+
+  .admin-filtros {
+    align-items: stretch;
+  }
+
+  .admin-filtros label {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+
+  .admin-auditoria-bloquear {
+    flex-wrap: nowrap;
+  }
+
+  .admin-auditoria-bloquear select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

@@ -7598,3 +7598,148 @@ textarea.product-textarea {
   .adblock-acoes { flex-direction: column; }
   .adblock-acoes .btn { width: 100%; }
 }
+
+/* Melhorias mobile/tablet: navegação inferior fixa, dock no tablet e toque. */
+@media (max-width: 860px) {
+  .app-shell .app-mobile-nav {
+    position: fixed;
+    z-index: 60;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    min-height: 56px;
+    margin: 0;
+    padding: 4px 6px max(4px, env(safe-area-inset-bottom));
+    overflow: hidden;
+    border-top: 1px solid var(--deep-line);
+    border-bottom: 0;
+    border-radius: 0;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--brand-deep) 92%, var(--brand)),
+      var(--brand-deep)
+    );
+    box-shadow: 0 -10px 28px -18px rgb(0 0 0 / 58%);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    touch-action: manipulation;
+  }
+
+  .app-shell .app-mobile-nav .app-nav-link {
+    min-height: 52px;
+    flex: initial;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 3px;
+    border-radius: 12px;
+    font-size: 9.5px;
+    line-height: 1.15;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  .app-shell .app-mobile-nav .app-nav-link > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-shell .app-mobile-nav .app-nav-link svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .app-shell .app-mobile-nav .app-nav-link.is-active {
+    background: color-mix(in srgb, var(--brand) 28%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--brand) 42%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 10%);
+    color: var(--on-deep);
+  }
+
+  body:has(.app-shell) > footer {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.app-shell) .toast-stack {
+    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  body:has(.app-shell) .db-banner {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.app-shell):has(.db-banner) .toast-stack {
+    bottom: calc(170px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .app-sheet-grabber {
+    display: block;
+    width: 40px;
+    height: 4px;
+    flex: 0 0 auto;
+    margin: 9px auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--line-strong) 55%, transparent);
+  }
+
+  .app-sheet-cabecalho {
+    padding-top: 10px;
+  }
+
+  .app-shell .app-sheet-cabecalho .app-control-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .app-shell .app-sheet-grupo-links .app-nav-link {
+    min-height: 44px;
+  }
+
+  .app-shell .app-sheet-opcao {
+    min-height: 44px;
+  }
+
+  .app-sheet-conteudo {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 641px) and (max-width: 860px) {
+  .app-shell .app-mobile-nav {
+    width: min(560px, calc(100% - 24px));
+    left: 50%;
+    right: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 5px;
+    border: 1px solid var(--deep-line);
+    border-radius: 18px;
+    box-shadow: 0 16px 38px -20px rgb(0 0 0 / 62%);
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell .app-page-content > main {
+    padding: 16px 16px 28px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 860px) {
+  .app-shell .app-page-content > main {
+    padding: 20px 24px 32px;
+  }
+}
+
+@media (min-width: 861px) {
+  .app-sheet-grabber {
+    display: none;
+  }
+}
