@@ -20,8 +20,11 @@
 ## Achados a investigar (suspeitos, ainda não corrigidos)
 
 1. **Contraste no painel de privacidade da home**: `.lp-main h3` (especificidade 0,1,1) vence `.lp-privacy-title` (0,1,0); título computado `rgb(27, 21, 38)` sobre painel roxo (~1,55:1). Confirmado por `getComputedStyle` no dev local e presente também no CSS de produção (commit `4858371`).
-2. **Aviso de Permissions-Policy**: `interest-cohort` não é mais reconhecida pelo Chromium (aviso no console). Diretiva em `next.config.ts`.
-3. **Dev local**: erros de CSP `style-src 'self'` vindos do Next DevTools (inline styles) e aviso de hidratação do React por `nonce` em `<script>` inline (o navegador oculta o atributo `nonce` no DOM). Verificar se afeta produção ou apenas desenvolvimento.
+2. ~~**Aviso de Permissions-Policy**~~ **Corrigido** em `docs/verificacoes/console-e-csp.md`:
+   `interest-cohort` não é mais reconhecida pelo Chromium e foi removida de `next.config.ts`.
+3. ~~**Dev local**~~ **Corrigido** em `docs/verificacoes/console-e-csp.md`: erros de CSP `style-src`
+   do Next DevTools (liberado só em `NODE_ENV=development`) e aviso de hidratação do `nonce`
+   (`suppressHydrationWarning` nos dois `<script>` inline). Produção segue com CSP estrita.
 4. **Animações infinitas na home**: 7 elementos com `animation-iteration-count: infinite` (aurora a/b, badge, mock, barra da fila, 2 etiquetas flutuantes) — candidato a remoção junto com o remake (WCAG 2.2.2 e custo de pintura).
 5. **Home secundária abaixo do hero em produção**: era ocultada por `animation-timeline: view()` (`lp-rv`) até rolar; screenshot full-page de produção sai em branco. Já removida nas alterações locais em andamento.
 

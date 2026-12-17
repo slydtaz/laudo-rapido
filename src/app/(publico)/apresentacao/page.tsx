@@ -100,6 +100,7 @@ export default async function PaginaApresentacao() {
     <>
       <script
         type="application/ld+json"
+        suppressHydrationWarning
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: DADOS_ESTRUTURADOS }}
       />

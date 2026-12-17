@@ -84,7 +84,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${sora.variable} ${dmSans.variable}`}
     >
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }} />
+        <script
+          suppressHydrationWarning
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: SCRIPT_PREFERENCIAS }}
+        />
       </head>
       <body>
         <a href="#conteudo" className="skip-link">

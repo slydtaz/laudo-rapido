@@ -113,9 +113,10 @@ export function montarCsp(nonce: string): string {
     "frame-ancestors 'none'",
     "form-action 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${desenvolvimento ? " 'unsafe-eval'" : ''}`,
-    // Estilos inline via atributo `style` (React) ainda são usados pelo app;
-    // style-src-attr cobre só atributos e mantém style-src sem unsafe-inline.
-    "style-src 'self'",
+    // Em desenvolvimento o Next DevTools injeta <style> em runtime (sem nonce
+    // possível); em produção o style-src continua 'self'. Estilos inline via
+    // atributo `style` (React) são cobertos por style-src-attr.
+    desenvolvimento ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
