@@ -39,7 +39,11 @@ export default function AdminEntryCard() {
         <strong>Painel administrativo</strong>
         <p>Acesso restrito com Google, GitHub e senha.</p>
       </div>
-      <Link href="/api/v1/conta/admin/entrada" className="btn btn-soft home-admin-action">
+      <Link
+        href="/api/v1/conta/admin/entrada"
+        prefetch={false}
+        className="btn btn-soft home-admin-action"
+      >
         Abrir admin
         <Icon name="arrow-right" size={14} />
       </Link>

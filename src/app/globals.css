@@ -1253,7 +1253,7 @@
   .home-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
   .home-section-heading h2 { font-size: 15px; }
   .home-section-heading p { margin-top: 4px; color: var(--muted); font-size: 10px; }
-  .home-section-link { display: inline-flex; align-items: center; gap: 8px; color: var(--brand); font-size: 11px; font-weight: 700; text-decoration: none; }
+  .home-section-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--brand); font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .home-section-link:hover { color: var(--fg); }
   .home-metric-grid {
     display: flex;
@@ -1689,8 +1689,8 @@
   .settings-preferences-card .select{min-height:44px;background:var(--bg);border-color:var(--line);color:var(--fg);font-size:11px}
   .settings-preferences-card .btn{min-height:40px}
   .settings-auto-sync{display:flex;align-items:flex-start;gap:11px;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-  .settings-auto-sync input{width:20px;height:20px;flex:0 0 auto;margin:0;accent-color:var(--brand)}
-  .settings-auto-sync label{font-size:10px;font-weight:750}
+  .settings-auto-sync input{width:24px;height:24px;flex:0 0 auto;margin:0;accent-color:var(--brand)}
+  .settings-auto-sync label{display:inline-flex;align-items:center;min-height:24px;font-size:10px;font-weight:750;cursor:pointer}
   .settings-auto-sync p{margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5}
   .settings-content-wrap{display:grid;gap:14px}
   .settings-content-wrap>.card{border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}
@@ -1977,14 +1977,14 @@
   .auth-card .btn:active:not(:disabled) { transform: translateY(0) scale(.99); }
   .auth-card .btn:disabled { opacity: .72; cursor: progress; }
   .auth-password-control { position: relative; }
-  .auth-password-control .input { padding-right: 48px; }
+  .auth-password-control .input { padding-right: 52px; }
   .auth-password-toggle {
     position: absolute;
     top: 50%;
-    right: 7px;
+    right: 4px;
     display: grid;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     place-items: center;
     border: 0;
     border-radius: 8px;
